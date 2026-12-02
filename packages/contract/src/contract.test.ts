@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { answerSchema, quizLevelSchema } from "./index.ts";
+import {
+  accountDetailsInputSchema,
+  answerSchema,
+  birthYearRange,
+  childProfileInputSchema,
+  quizLevelSchema,
+} from "./index.ts";
 
 describe("answer shapes", () => {
   it("accepts every answer type", () => {
@@ -52,5 +58,35 @@ describe("quiz level", () => {
   it("rejects a reversed or out-of-range age range", () => {
     expect(quizLevelSchema.safeParse({ ages: { min: 9, max: 8 }, label: null, curriculum: null }).success).toBe(false);
     expect(quizLevelSchema.safeParse({ ages: { min: 2, max: 8 }, label: null, curriculum: null }).success).toBe(false);
+  });
+});
+
+describe("account details", () => {
+  const details = { firstName: " Alex ", lastName: null, city: null, country: "AU", timeZone: "Australia/Sydney" };
+
+  it("trims names and accepts known countries and time zones", () => {
+    expect(accountDetailsInputSchema.parse(details).firstName).toBe("Alex");
+  });
+
+  it("rejects blank names, unknown countries and unknown time zones", () => {
+    for (const change of [{ firstName: "   " }, { country: "XX" }, { country: "au" }, { timeZone: "Mars/Olympus" }]) {
+      expect(accountDetailsInputSchema.safeParse({ ...details, ...change }).success).toBe(false);
+    }
+  });
+});
+
+describe("child profile", () => {
+  const { earliest, latest } = birthYearRange();
+
+  it("accepts a birth year for ages 1 to 60", () => {
+    for (const birthYear of [earliest, latest]) {
+      expect(childProfileInputSchema.safeParse({ name: "Mia", birthYear }).success).toBe(true);
+    }
+  });
+
+  it("rejects a missing birth year or one outside ages 1 to 60", () => {
+    for (const birthYear of [null, undefined, earliest - 1, latest + 1, 2015.5]) {
+      expect(childProfileInputSchema.safeParse({ name: "Mia", birthYear }).success).toBe(false);
+    }
   });
 });

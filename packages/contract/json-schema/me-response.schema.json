@@ -128,22 +128,16 @@
                 "type": "string",
                 "minLength": 1
               },
-              "yearLevel": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+              "birthYear": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
               }
             },
             "required": [
               "profileId",
               "name",
-              "yearLevel"
+              "birthYear"
             ],
             "additionalProperties": false
           }

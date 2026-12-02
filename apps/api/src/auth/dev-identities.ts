@@ -7,7 +7,7 @@ export type DevIdentity = {
     firstName: string;
     lastName: string;
     isAppOwner: boolean;
-    children: { name: string; yearLevel: string | null }[];
+    children: { name: string; birthYear: number }[];
   } | null;
 };
 
@@ -22,8 +22,8 @@ export const DEV_IDENTITIES: DevIdentity[] = [
       lastName: "Morgan",
       isAppOwner: true,
       children: [
-        { name: "Mia", yearLevel: "Year 3" },
-        { name: "Leo", yearLevel: "Year 6" },
+        { name: "Mia", birthYear: 2018 },
+        { name: "Leo", birthYear: 2015 },
       ],
     },
   },
@@ -36,7 +36,7 @@ export const DEV_IDENTITIES: DevIdentity[] = [
       firstName: "Sam",
       lastName: "Taylor",
       isAppOwner: false,
-      children: [{ name: "Ava", yearLevel: null }],
+      children: [{ name: "Ava", birthYear: 2016 }],
     },
   },
   {

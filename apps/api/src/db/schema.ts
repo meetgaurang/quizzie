@@ -1,5 +1,5 @@
 import { DESCRIPTIVE_EVALUATIONS, RESULT_VISIBILITIES } from "@quizzie/contract";
-import { boolean, index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, pgEnum, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const resultVisibility = pgEnum("result_visibility", RESULT_VISIBILITIES);
 export const descriptiveEvaluation = pgEnum("descriptive_evaluation", DESCRIPTIVE_EVALUATIONS);
@@ -35,7 +35,7 @@ export const childProfiles = pgTable(
       .notNull()
       .references(() => accounts.id, { onDelete: "cascade" }),
     name: text().notNull(),
-    yearLevel: text(),
+    birthYear: smallint().notNull(),
     ...timestamps,
   },
   (table) => [index().on(table.accountId)],

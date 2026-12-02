@@ -2,7 +2,7 @@ import type { AuthConfig } from "@quizzie/contract";
 import { createLocalJWKSet } from "jose";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.ts";
-import { DEV_IDENTITIES } from "./auth/dev-identities.ts";
+import { DEV_IDENTITIES, type DevIdentity } from "./auth/dev-identities.ts";
 import { createDevIssuer, type DevIssuer, generateSigningKey } from "./auth/dev-issuer.ts";
 import { createTokenVerifier } from "./auth/verify.ts";
 import { loadConfig } from "./config.ts";
@@ -169,8 +169,8 @@ describe("GET /me", () => {
     const [samAccount] = await db.insert(accounts).values({ authUserId: sam.userId }).returning();
     if (!alexAccount || !samAccount) throw new Error("Seed failed");
     await db.insert(childProfiles).values([
-      { accountId: alexAccount.id, name: "Mia", yearLevel: "Year 3" },
-      { accountId: samAccount.id, name: "Ava" },
+      { accountId: alexAccount.id, name: "Mia", birthYear: 2018 },
+      { accountId: samAccount.id, name: "Ava", birthYear: 2016 },
     ]);
 
     const app = await appWith(issuer);
@@ -181,6 +181,102 @@ describe("GET /me", () => {
     });
     expect(response.json().account).toMatchObject({ firstName: "Alex", needsDetails: false });
     expect(response.json().account.profiles.map((profile: { name: string }) => profile.name)).toEqual(["Mia"]);
+  });
+});
+
+async function signedIn(identity: DevIdentity) {
+  const app = await appWith(issuer);
+  const headers = { authorization: `Bearer ${await tokenFor(identity)}` };
+  return {
+    send: (method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: object) =>
+      app.inject({ method, url, headers, ...(payload ? { payload } : {}) }),
+  };
+}
+
+const details = { firstName: "Jordan", lastName: null, city: null, country: "NZ", timeZone: "Pacific/Auckland" };
+
+describe("account details and settings", () => {
+  it("saves the details a new parent enters", async () => {
+    const alexApi = await signedIn(alex);
+    expect((await alexApi.send("GET", "/me")).json().account.needsDetails).toBe(true);
+    const response = await alexApi.send("PUT", "/me/details", { ...details, firstName: "  Jordan " });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().account).toMatchObject({ ...details, needsDetails: false });
+  });
+
+  it("rejects an unknown country or time zone", async () => {
+    const alexApi = await signedIn(alex);
+    for (const change of [{ country: "XX" }, { timeZone: "Mars/Olympus" }, { firstName: "" }]) {
+      expect((await alexApi.send("PUT", "/me/details", { ...details, ...change })).statusCode).toBe(400);
+    }
+  });
+
+  it("saves the account settings", async () => {
+    const settings = {
+      resultVisibility: "score_only",
+      descriptiveEvaluationDefault: "manual",
+      allowAnswerUpload: true,
+    };
+    const response = await (await signedIn(alex)).send("PUT", "/me/settings", settings);
+    expect(response.json().account.settings).toEqual(settings);
+  });
+
+  it("needs a token", async () => {
+    const app = await appWith(issuer);
+    expect((await app.inject({ method: "PUT", url: "/me/details", payload: details })).statusCode).toBe(401);
+  });
+});
+
+describe("child profiles", () => {
+  it("adds, renames and removes a child", async () => {
+    const alexApi = await signedIn(alex);
+    const added = await alexApi.send("POST", "/profiles", { name: "Mia", birthYear: 2018 });
+    expect(added.statusCode).toBe(201);
+    const [mia] = added.json().account.profiles;
+    expect(mia).toMatchObject({ name: "Mia", birthYear: 2018 });
+
+    const renamed = await alexApi.send("PUT", `/profiles/${mia.profileId}`, { name: "Mia Rose", birthYear: 2017 });
+    expect(renamed.json().account.profiles).toEqual([{ profileId: mia.profileId, name: "Mia Rose", birthYear: 2017 }]);
+
+    const removed = await alexApi.send("DELETE", `/profiles/${mia.profileId}`);
+    expect(removed.json().account.profiles).toEqual([]);
+  });
+
+  it("keeps another account's child out of reach", async () => {
+    const alexApi = await signedIn(alex);
+    const samApi = await signedIn(sam);
+    const [mia] = (await alexApi.send("POST", "/profiles", { name: "Mia", birthYear: 2018 })).json().account.profiles;
+
+    expect(
+      (await samApi.send("PUT", `/profiles/${mia.profileId}`, { name: "Taken", birthYear: 2018 })).statusCode,
+    ).toBe(404);
+    expect((await samApi.send("DELETE", `/profiles/${mia.profileId}`)).statusCode).toBe(404);
+    expect((await alexApi.send("GET", "/me")).json().account.profiles).toEqual([mia]);
+  });
+
+  it("answers 404 for a profile id that isn't a uuid", async () => {
+    expect((await (await signedIn(alex)).send("DELETE", "/profiles/not-a-uuid")).statusCode).toBe(404);
+  });
+
+  it("needs a birth year for ages 1 to 60", async () => {
+    const alexApi = await signedIn(alex);
+    const thisYear = new Date().getUTCFullYear();
+    for (const birthYear of [null, thisYear, thisYear - 61]) {
+      expect((await alexApi.send("POST", "/profiles", { name: "Baby", birthYear })).statusCode).toBe(400);
+    }
+    expect((await alexApi.send("POST", "/profiles", { name: "Baby" })).statusCode).toBe(400);
+  });
+
+  it("stops at 10 children", async () => {
+    const alexApi = await signedIn(alex);
+    for (let child = 1; child <= 10; child++) {
+      expect((await alexApi.send("POST", "/profiles", { name: `Child ${child}`, birthYear: 2015 })).statusCode).toBe(
+        201,
+      );
+    }
+    const eleventh = await alexApi.send("POST", "/profiles", { name: "Child 11", birthYear: 2015 });
+    expect(eleventh.statusCode).toBe(409);
+    expect(eleventh.json().error).toBe("too_many_profiles");
   });
 });
 
