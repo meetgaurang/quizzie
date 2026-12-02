@@ -19,5 +19,19 @@ In v1 a **parent** makes and manages quizzes, a **child** takes them, and the **
 - how long attempts and their answers are kept: every answer to every question in every attempt is stored, so a retention rule (e.g. archive or delete after two years) is worth deciding before launch, also as a privacy commitment for children's data ([Attempts](data-and-accounts.md#attempts))
 - whether a child's answers are saved as they go, so a closed tab or a flat battery doesn't lose the attempt, or only sent at submit. Saving as they go would use the same answer shapes ([Answer shapes](app-contract.md#answer-shapes))
 - which AWS service runs the API: App Runner or ECS Fargate ([Hosting](architecture.md#hosting))
-- the remaining stack choices: database access library, PDF and image processing, UI component library, testing tools and infrastructure as code ([Tech stack](architecture.md#tech-stack))
+- the remaining stack choices: PDF and image processing, testing tools and infrastructure as code ([Tech stack](architecture.md#tech-stack))
 - whether a quiz level's `label` and `curriculum` improve AI grading, or only the age range matters. To settle it once AI grading exists, grade 20–30 teacher-marked answers three ways (no level, ages only, ages with label and curriculum) and compare with the teacher's marks. If they make no difference, keep them for display and stop sending them to the AI ([Contract B request](ai-contract.md#contract-b-request))
+- whether to offer evaluation templates for descriptive answers: text instructions telling the AI how to judge, with a section each for `short`, `long` and `essay`. The idea:
+  - The built-in templates would be a neutral "Quizzie standard" default, plus NAPLAN-style and 6+1-Trait-style options.
+  - The template would be chosen per account as a default and overridden per quiz. It would be sent once per grading call in `gradingContext`.
+  - Rubrics stay: the rubric decides the points, and the template guides how its criteria are judged.
+
+  Still to decide:
+  - whether parents can write their own templates
+  - whether the template also shapes the rubric when the AI writes it
+  - whether a question can override the quiz's template
+  - whether essays get a genre (narrative, persuasive, informative)
+  - how templates interact with the rule that spelling isn't marked down
+  - whether we may use the NAPLAN and "6+1 Trait" names, since "6+1 Trait" is a trademark of Education Northwest and the NAPLAN marking guides are published by ACARA. Template text would be our own, not copied
+
+  ([Question fields per type](ai-contract.md#question-fields-per-type), [Contract B request](ai-contract.md#contract-b-request))
