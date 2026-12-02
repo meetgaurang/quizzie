@@ -53,17 +53,21 @@ The database is in a private network next to the API and is not reachable from t
 - Supabase stores the parent's email and password; Quizzie never handles passwords. Child profiles are Quizzie data only, so Supabase holds no information about children.
 - The app owner's role is a flag on the app owner's account, checked by the API.
 - All quiz data goes through the Quizzie API; the browser talks to Supabase only to sign in, so the server stays in control of what reaches the browser ([Answer key stays on the server](app-contract.md#answer-key-stays-on-the-server)).
-- Which sign-in methods parents get in v1 (email and password, an emailed link, Google) is not decided yet.
+- **Parents sign in with email and password in v1**, with email confirmation and password reset. Google or an emailed sign-in link can be added later without changing the API.
+- **Supabase sends the confirmation and reset emails.** Its built-in email service sends only a few messages an hour, and only to the project's team members, so before launch the project must send through Quizzie's own email service (for example Amazon SES, set up as custom SMTP in Supabase).
+- **The Supabase project's Data API stays turned off.** Quizzie keeps no data in Supabase's database, so it needs no public database endpoint there. Row Level Security is turned on for new tables as a safety net.
+- **The web app learns how to sign in from the API.** `GET /auth/config` returns either development mode or the Supabase project URL and publishable key, which are designed to be public. Only the API's config decides which sign-in the web app shows.
 
 ### Signing in during local development
 
-Supabase is not set up yet. Until it is, local development uses a **development-only token issuer** in the API, so the API checks tokens the same way it will in production:
+The API's `AUTH_MODE` setting decides which sign-in it trusts:
 
-- A development sign-in route lets you pick a test parent from the seed data and returns a JWT signed with a local key pair. The token carries the same claims a Supabase access token does (`sub`, `email`, `role`, `aud`).
-- The API publishes the local public key as a JWKS and verifies the token against it, with the same code it uses for Supabase. The issuer and JWKS addresses come from config.
-- Everything after verification works as in production: the account is created on first sign-in, and every ownership and permission check runs. Several test parents make it possible to try cases between accounts, such as copying a global quiz or another parent's child being out of reach.
-- **It can't reach production.** The dev sign-in route and its key exist only when a development setting is on, and the API refuses to start if that setting is on in production.
-- Adding Supabase later means changing the issuer and JWKS addresses in config and replacing the web app's sign-in screen. The API's checks don't change.
+- **`supabase`**: the API checks tokens against the Supabase project in `SUPABASE_URL`. The issuer and the signing keys' address are worked out from that URL, and the web app shows the email and password screens. Production always uses this mode.
+- **`development`**: a **development-only token issuer** in the API, so local work and tests don't need Supabase or real email. It's the default in `.env.example`.
+  - A development sign-in route lets you pick a test parent from the seed data and returns a JWT signed with a local key pair. The token carries the same claims a Supabase access token does (`sub`, `email`, `role`, `aud`).
+  - The API verifies the token against the local public key, with the same code it uses for Supabase tokens.
+  - Everything after verification works as in production: the account is created on first sign-in, and every ownership and permission check runs. Several test parents make it possible to try cases between accounts, such as copying a global quiz or another parent's child being out of reach.
+  - **It can't reach production.** The dev sign-in route and its key exist only in this mode, and the API refuses to start in this mode when `APP_ENV` is `production`.
 
 ## Uploaded files are temporary
 

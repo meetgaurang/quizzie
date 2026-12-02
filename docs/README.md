@@ -15,7 +15,7 @@ In v1 a **parent** makes and manages quizzes, a **child** takes them, and the **
 
 ## Still open
 
-- which sign-in methods parents get ([Signing in](architecture.md#signing-in))
+- setting up Quizzie's own email service for Supabase's confirmation and password reset emails before launch ([Signing in](architecture.md#signing-in))
 - how long attempts and their answers are kept: every answer to every question in every attempt is stored, so a retention rule (e.g. archive or delete after two years) is worth deciding before launch, also as a privacy commitment for children's data ([Attempts](data-and-accounts.md#attempts))
 - whether a child's answers are saved as they go, so a closed tab or a flat battery doesn't lose the attempt, or only sent at submit. Saving as they go would use the same answer shapes ([Answer shapes](app-contract.md#answer-shapes))
 - which AWS service runs the API: App Runner or ECS Fargate ([Hosting](architecture.md#hosting))

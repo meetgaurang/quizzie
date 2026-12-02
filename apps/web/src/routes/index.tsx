@@ -4,18 +4,18 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getMe, UnauthorizedError } from "@/lib/api";
-import { clearAccessToken, readAccessToken } from "@/lib/session";
+import { getAccessToken, signOut } from "@/lib/auth";
 
 export const Route = createFileRoute("/")({
-  beforeLoad: () => {
-    if (!readAccessToken()) throw redirect({ to: "/sign-in" });
+  beforeLoad: async () => {
+    if (!(await getAccessToken())) throw redirect({ to: "/sign-in" });
   },
   loader: async () => {
     try {
       return await getMe();
     } catch (error) {
       if (error instanceof UnauthorizedError) {
-        clearAccessToken();
+        await signOut({ everywhere: false });
         throw redirect({ to: "/sign-in" });
       }
       throw error;
@@ -40,9 +40,9 @@ function AccountPage() {
   const { account } = Route.useLoaderData();
   const router = useRouter();
 
-  function signOut() {
-    clearAccessToken();
-    void router.navigate({ to: "/sign-in" });
+  async function handleSignOut() {
+    await signOut();
+    await router.navigate({ to: "/sign-in" });
   }
 
   const name = [account.firstName, account.lastName].filter(Boolean).join(" ");
@@ -63,7 +63,7 @@ function AccountPage() {
             {account.firstName ? `Hi, ${account.firstName}` : "Welcome to Quizzie"}
           </h1>
         </div>
-        <Button variant="outline" onClick={signOut}>
+        <Button variant="outline" onClick={() => void handleSignOut()}>
           Sign out
         </Button>
       </header>

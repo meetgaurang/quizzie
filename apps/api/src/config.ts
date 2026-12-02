@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-const booleanFlag = z.enum(["true", "false"]).transform((value) => value === "true");
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
 
 const configSchema = z
   .object({
@@ -9,15 +10,31 @@ const configSchema = z
     PORT: z.coerce.number().int().positive().default(3000),
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
     DATABASE_URL: z.url(),
-    AUTH_ISSUER: z.url(),
-    AUTH_AUDIENCE: z.string().min(1),
-    AUTH_JWKS_URL: z.url(),
-    DEV_SIGN_IN_ENABLED: booleanFlag.default(false),
+    AUTH_MODE: z.enum(["development", "supabase"]),
+    SUPABASE_URL: optional(z.url()),
+    SUPABASE_PUBLISHABLE_KEY: optional(z.string().min(1)),
   })
-  .refine((config) => !(config.APP_ENV === "production" && config.DEV_SIGN_IN_ENABLED), {
-    message: "DEV_SIGN_IN_ENABLED must not be true when APP_ENV is production",
-    path: ["DEV_SIGN_IN_ENABLED"],
+  .refine((config) => !(config.APP_ENV === "production" && config.AUTH_MODE === "development"), {
+    message: "AUTH_MODE must not be development when APP_ENV is production",
+    path: ["AUTH_MODE"],
+  })
+  .refine((config) => config.AUTH_MODE !== "supabase" || (config.SUPABASE_URL && config.SUPABASE_PUBLISHABLE_KEY), {
+    message: "SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are needed when AUTH_MODE is supabase",
+    path: ["AUTH_MODE"],
   });
+
+export const TOKEN_AUDIENCE = "authenticated";
+
+export type AuthSettings =
+  | { mode: "development"; issuer: string; audience: string }
+  | {
+      mode: "supabase";
+      issuer: string;
+      audience: string;
+      jwksUrl: string;
+      supabaseUrl: string;
+      publishableKey: string;
+    };
 
 export type Config = {
   appEnv: "development" | "test" | "production";
@@ -25,8 +42,7 @@ export type Config = {
   port: number;
   logLevel: string;
   databaseUrl: string;
-  auth: { issuer: string; audience: string; jwksUrl: string };
-  devSignInEnabled: boolean;
+  auth: AuthSettings;
 };
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
@@ -39,7 +55,21 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     port: config.PORT,
     logLevel: config.LOG_LEVEL,
     databaseUrl: config.DATABASE_URL,
-    auth: { issuer: config.AUTH_ISSUER, audience: config.AUTH_AUDIENCE, jwksUrl: config.AUTH_JWKS_URL },
-    devSignInEnabled: config.DEV_SIGN_IN_ENABLED,
+    auth: authSettings(config),
+  };
+}
+
+function authSettings(config: z.infer<typeof configSchema>): AuthSettings {
+  if (config.AUTH_MODE === "development") {
+    return { mode: "development", issuer: `http://${config.HOST}:${config.PORT}/dev/auth`, audience: TOKEN_AUDIENCE };
+  }
+  const supabaseUrl = (config.SUPABASE_URL ?? "").replace(/\/+$/, "");
+  return {
+    mode: "supabase",
+    issuer: `${supabaseUrl}/auth/v1`,
+    audience: TOKEN_AUDIENCE,
+    jwksUrl: `${supabaseUrl}/auth/v1/.well-known/jwks.json`,
+    supabaseUrl,
+    publishableKey: config.SUPABASE_PUBLISHABLE_KEY ?? "",
   };
 }
