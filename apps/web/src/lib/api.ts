@@ -1,12 +1,12 @@
 import { type MeResponse, meResponseSchema } from "@quizzie/contract";
 import { z } from "zod";
-import { readAccessToken } from "./session";
+import { getAccessToken } from "./auth";
 
 export class UnauthorizedError extends Error {}
 
 async function apiFetch(path: string, init: RequestInit = {}): Promise<unknown> {
   const headers = new Headers(init.headers);
-  const token = readAccessToken();
+  const token = await getAccessToken();
   if (token) headers.set("authorization", `Bearer ${token}`);
   if (init.body) headers.set("content-type", "application/json");
   const response = await fetch(`/api${path}`, { ...init, headers });

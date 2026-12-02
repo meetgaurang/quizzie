@@ -27,7 +27,14 @@ pnpm dev
 
 Then open http://localhost:5173 and sign in as a test parent. The API runs on http://127.0.0.1:3000, and the web app reaches it through `/api`.
 
-Sign-in uses a development-only token issuer instead of Supabase ([Signing in during local development](docs/architecture.md#signing-in-during-local-development)). The API refuses to start with it enabled in production.
+### Signing in
+
+`AUTH_MODE` in `apps/api/.env` picks the sign-in ([Signing in during local development](docs/architecture.md#signing-in-during-local-development)):
+
+- `development` (the default): pick a test parent, no password. The API refuses to start this way in production.
+- `supabase`: real email and password accounts. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from the Supabase project (**Project Settings → API Keys**). In Supabase, **Authentication → URL Configuration** must have `http://localhost:5173` as the Site URL or in the Redirect URLs, or the confirmation and password reset links won't come back to the app.
+
+The API reloads when `.env` changes. Reload the web app after switching.
 
 ## Checks
 

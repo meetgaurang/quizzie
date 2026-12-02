@@ -1,3 +1,4 @@
+import type { AuthConfig } from "@quizzie/contract";
 import { createLocalJWKSet } from "jose";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.ts";
@@ -11,6 +12,11 @@ import { accounts, childProfiles } from "./db/schema.ts";
 
 const databaseUrl = process.env.DATABASE_URL ?? "";
 const auth = { issuer: "http://test.local/dev/auth", audience: "authenticated" };
+const supabaseAuthConfig: AuthConfig = {
+  mode: "supabase",
+  supabaseUrl: "https://example.supabase.co",
+  publishableKey: "sb_publishable_test",
+};
 const { db, pool } = createDatabase(databaseUrl);
 
 const [alex, sam] = DEV_IDENTITIES;
@@ -23,6 +29,7 @@ async function appWith(devIssuer: DevIssuer | null, verifyingIssuer: DevIssuer =
     db,
     verifyToken: createTokenVerifier(createLocalJWKSet(verifyingIssuer.jwks()), auth),
     devIssuer,
+    authConfig: devIssuer ? { mode: "development" } : supabaseAuthConfig,
     logLevel: "silent",
   });
   await app.ready();
@@ -48,21 +55,38 @@ afterAll(async () => {
 });
 
 describe("config", () => {
-  const base = {
-    DATABASE_URL: "postgres://u:p@localhost:5432/db",
-    AUTH_ISSUER: "https://example.test/auth/v1",
-    AUTH_AUDIENCE: "authenticated",
-    AUTH_JWKS_URL: "https://example.test/auth/v1/.well-known/jwks.json",
+  const base = { DATABASE_URL: "postgres://u:p@localhost:5432/db" };
+  const supabase = {
+    AUTH_MODE: "supabase",
+    SUPABASE_URL: "https://abc.supabase.co/",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
   };
 
   it("refuses development sign-in in production", () => {
-    expect(() => loadConfig({ ...base, APP_ENV: "production", DEV_SIGN_IN_ENABLED: "true" })).toThrow(
-      /DEV_SIGN_IN_ENABLED/,
-    );
+    expect(() => loadConfig({ ...base, APP_ENV: "production", AUTH_MODE: "development" })).toThrow(/AUTH_MODE/);
   });
 
-  it("leaves development sign-in off unless it is turned on", () => {
-    expect(loadConfig({ ...base, APP_ENV: "production" }).devSignInEnabled).toBe(false);
+  it("needs the Supabase project in supabase mode", () => {
+    expect(() =>
+      loadConfig({
+        ...base,
+        APP_ENV: "production",
+        AUTH_MODE: "supabase",
+        SUPABASE_URL: "",
+        SUPABASE_PUBLISHABLE_KEY: "",
+      }),
+    ).toThrow(/SUPABASE_URL/);
+  });
+
+  it("derives the Supabase issuer and signing keys from the project URL", () => {
+    expect(loadConfig({ ...base, ...supabase, APP_ENV: "production" }).auth).toEqual({
+      mode: "supabase",
+      issuer: "https://abc.supabase.co/auth/v1",
+      audience: "authenticated",
+      jwksUrl: "https://abc.supabase.co/auth/v1/.well-known/jwks.json",
+      supabaseUrl: "https://abc.supabase.co",
+      publishableKey: "sb_publishable_test",
+    });
   });
 });
 
@@ -72,6 +96,18 @@ describe("GET /health", () => {
     const response = await app.inject({ method: "GET", url: "/health" });
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ status: "ok" });
+  });
+});
+
+describe("GET /auth/config", () => {
+  it("tells the web app to use development sign-in", async () => {
+    const app = await appWith(issuer);
+    expect((await app.inject({ method: "GET", url: "/auth/config" })).json()).toEqual({ mode: "development" });
+  });
+
+  it("gives the web app the Supabase project and publishable key", async () => {
+    const app = await appWith(null);
+    expect((await app.inject({ method: "GET", url: "/auth/config" })).json()).toEqual(supabaseAuthConfig);
   });
 });
 
