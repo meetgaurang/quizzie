@@ -1,12 +1,13 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import { answerSchema, meResponseSchema, quizLevelSchema } from "../src/index.ts";
+import { answerSchema, authConfigSchema, meResponseSchema, quizLevelSchema } from "../src/index.ts";
 
 const outputDir = join(import.meta.dirname, "..", "json-schema");
 
 const schemas: Record<string, z.ZodType> = {
   "answer.schema.json": answerSchema,
+  "auth-config.schema.json": authConfigSchema,
   "quiz-level.schema.json": quizLevelSchema,
   "me-response.schema.json": meResponseSchema,
 };

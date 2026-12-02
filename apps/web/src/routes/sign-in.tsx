@@ -1,18 +1,34 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
+import { EmailSignIn } from "@/components/email-sign-in";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { devSignIn, listTestParents } from "@/lib/api";
+import { devSignIn, listTestParents, type TestParent } from "@/lib/api";
+import { getAccessToken, getAuthConfig } from "@/lib/auth";
 import { saveAccessToken } from "@/lib/session";
 
 export const Route = createFileRoute("/sign-in")({
-  loader: () => listTestParents(),
+  beforeLoad: async () => {
+    if ((await getAuthConfig()).mode === "supabase" && (await getAccessToken())) throw redirect({ to: "/" });
+  },
+  loader: async () => {
+    const config = await getAuthConfig();
+    return config.mode === "development" ? { parents: await listTestParents() } : { parents: null };
+  },
   component: SignInPage,
 });
 
 function SignInPage() {
-  const parents = Route.useLoaderData();
+  const { parents } = Route.useLoaderData();
+  return (
+    <main className="mx-auto flex min-h-screen max-w-xl flex-col gap-6 px-4 py-10">
+      {parents ? <DevSignIn parents={parents} /> : <EmailSignIn />}
+    </main>
+  );
+}
+
+function DevSignIn({ parents }: { parents: TestParent[] }) {
   const router = useRouter();
   const [pendingUserId, setPendingUserId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -31,12 +47,13 @@ function SignInPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col gap-6 px-4 py-10">
+    <>
       <div className="flex flex-col gap-2">
         <Badge variant="outline">Development sign-in</Badge>
         <h1 className="font-heading text-2xl font-semibold">Sign in to Quizzie</h1>
         <p className="text-sm text-muted-foreground">
-          Pick a test parent. This page exists only in local development; production uses Supabase sign-in.
+          Pick a test parent. This page exists only in local development; set AUTH_MODE=supabase in the API to sign in
+          with Supabase.
         </p>
       </div>
       {error && (
@@ -65,6 +82,6 @@ function SignInPage() {
           </li>
         ))}
       </ul>
-    </main>
+    </>
   );
 }

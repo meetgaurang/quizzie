@@ -1,4 +1,4 @@
-import { meResponseSchema } from "@quizzie/contract";
+import { type AuthConfig, meResponseSchema } from "@quizzie/contract";
 import { sql } from "drizzle-orm";
 import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import { findOrCreateAccount, listChildProfiles, toAccountView } from "./accounts.ts";
@@ -11,6 +11,7 @@ export type AppDependencies = {
   db: Database;
   verifyToken: TokenVerifier;
   devIssuer: DevIssuer | null;
+  authConfig: AuthConfig;
   logLevel?: string;
 };
 
@@ -21,7 +22,7 @@ function bearerToken(request: FastifyRequest): string | null {
   return token === "" ? null : token;
 }
 
-export function buildApp({ db, verifyToken, devIssuer, logLevel = "info" }: AppDependencies) {
+export function buildApp({ db, verifyToken, devIssuer, authConfig, logLevel = "info" }: AppDependencies) {
   const app = Fastify({ logger: { level: logLevel } });
 
   async function requireIdentity(request: FastifyRequest, reply: FastifyReply): Promise<Identity | null> {
@@ -38,6 +39,8 @@ export function buildApp({ db, verifyToken, devIssuer, logLevel = "info" }: AppD
     await db.execute(sql`select 1`);
     return { status: "ok" };
   });
+
+  app.get("/auth/config", async () => authConfig);
 
   app.get("/me", async (request, reply) => {
     const identity = await requireIdentity(request, reply);
