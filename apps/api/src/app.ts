@@ -1,11 +1,30 @@
-import { type AuthConfig, meResponseSchema } from "@quizzie/contract";
+import {
+  type AuthConfig,
+  accountDetailsInputSchema,
+  accountSettingsSchema,
+  childProfileInputSchema,
+  MAX_CHILD_PROFILES,
+  meResponseSchema,
+} from "@quizzie/contract";
 import { sql } from "drizzle-orm";
 import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
-import { findOrCreateAccount, listChildProfiles, toAccountView } from "./accounts.ts";
+import { z } from "zod";
+import {
+  addChildProfile,
+  findOrCreateAccount,
+  getAccount,
+  listChildProfiles,
+  removeChildProfile,
+  toAccountView,
+  updateAccountDetails,
+  updateAccountSettings,
+  updateChildProfile,
+} from "./accounts.ts";
 import { DEV_IDENTITIES, findDevIdentity } from "./auth/dev-identities.ts";
 import type { DevIssuer } from "./auth/dev-issuer.ts";
 import type { Identity, TokenVerifier } from "./auth/verify.ts";
 import type { Database } from "./db/client.ts";
+import type { AccountRow } from "./db/schema.ts";
 
 export type AppDependencies = {
   db: Database;
@@ -14,6 +33,10 @@ export type AppDependencies = {
   authConfig: AuthConfig;
   logLevel?: string;
 };
+
+type Caller = { identity: Identity; account: AccountRow };
+
+const profileParamsSchema = z.object({ profileId: z.uuid() });
 
 function bearerToken(request: FastifyRequest): string | null {
   const header = request.headers.authorization;
@@ -25,14 +48,30 @@ function bearerToken(request: FastifyRequest): string | null {
 export function buildApp({ db, verifyToken, devIssuer, authConfig, logLevel = "info" }: AppDependencies) {
   const app = Fastify({ logger: { level: logLevel } });
 
-  async function requireIdentity(request: FastifyRequest, reply: FastifyReply): Promise<Identity | null> {
+  async function requireCaller(request: FastifyRequest, reply: FastifyReply): Promise<Caller | null> {
     const token = bearerToken(request);
     const identity = token ? await verifyToken(token) : null;
     if (!identity) {
       await reply.code(401).send({ error: "unauthorized", message: "Sign in to continue" });
       return null;
     }
-    return identity;
+    return { identity, account: await findOrCreateAccount(db, identity) };
+  }
+
+  async function parse<T>(schema: z.ZodType<T>, value: unknown, reply: FastifyReply): Promise<T | null> {
+    const result = schema.safeParse(value);
+    if (result.success) return result.data;
+    await reply.code(400).send({ error: "invalid_request", message: z.prettifyError(result.error) });
+    return null;
+  }
+
+  async function notFound(reply: FastifyReply) {
+    return reply.code(404).send({ error: "not_found", message: "No child profile with that id in this account" });
+  }
+
+  async function accountResponse({ identity, account }: Caller) {
+    const [current, profiles] = await Promise.all([getAccount(db, account.id), listChildProfiles(db, account.id)]);
+    return meResponseSchema.parse({ account: toAccountView(current, profiles, identity.email) });
   }
 
   app.get("/health", async () => {
@@ -43,11 +82,60 @@ export function buildApp({ db, verifyToken, devIssuer, authConfig, logLevel = "i
   app.get("/auth/config", async () => authConfig);
 
   app.get("/me", async (request, reply) => {
-    const identity = await requireIdentity(request, reply);
-    if (!identity) return reply;
-    const account = await findOrCreateAccount(db, identity);
-    const profiles = await listChildProfiles(db, account.id);
-    return meResponseSchema.parse({ account: toAccountView(account, profiles, identity.email) });
+    const caller = await requireCaller(request, reply);
+    if (!caller) return reply;
+    return accountResponse(caller);
+  });
+
+  app.put("/me/details", async (request, reply) => {
+    const caller = await requireCaller(request, reply);
+    if (!caller) return reply;
+    const details = await parse(accountDetailsInputSchema, request.body, reply);
+    if (!details) return reply;
+    await updateAccountDetails(db, caller.account.id, details);
+    return accountResponse(caller);
+  });
+
+  app.put("/me/settings", async (request, reply) => {
+    const caller = await requireCaller(request, reply);
+    if (!caller) return reply;
+    const settings = await parse(accountSettingsSchema, request.body, reply);
+    if (!settings) return reply;
+    await updateAccountSettings(db, caller.account.id, settings);
+    return accountResponse(caller);
+  });
+
+  app.post("/profiles", async (request, reply) => {
+    const caller = await requireCaller(request, reply);
+    if (!caller) return reply;
+    const profile = await parse(childProfileInputSchema, request.body, reply);
+    if (!profile) return reply;
+    if ((await addChildProfile(db, caller.account.id, profile)) === "limit_reached") {
+      return reply
+        .code(409)
+        .send({ error: "too_many_profiles", message: `An account can have up to ${MAX_CHILD_PROFILES} children` });
+    }
+    return reply.code(201).send(await accountResponse(caller));
+  });
+
+  app.put("/profiles/:profileId", async (request, reply) => {
+    const caller = await requireCaller(request, reply);
+    if (!caller) return reply;
+    const params = profileParamsSchema.safeParse(request.params);
+    if (!params.success) return notFound(reply);
+    const profile = await parse(childProfileInputSchema, request.body, reply);
+    if (!profile) return reply;
+    if (!(await updateChildProfile(db, caller.account.id, params.data.profileId, profile))) return notFound(reply);
+    return accountResponse(caller);
+  });
+
+  app.delete("/profiles/:profileId", async (request, reply) => {
+    const caller = await requireCaller(request, reply);
+    if (!caller) return reply;
+    const params = profileParamsSchema.safeParse(request.params);
+    if (!params.success) return notFound(reply);
+    if (!(await removeChildProfile(db, caller.account.id, params.data.profileId))) return notFound(reply);
+    return accountResponse(caller);
   });
 
   if (devIssuer) {

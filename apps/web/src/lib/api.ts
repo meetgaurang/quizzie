@@ -1,8 +1,25 @@
-import { type MeResponse, meResponseSchema } from "@quizzie/contract";
+import {
+  type AccountDetailsInput,
+  type AccountSettings,
+  type ChildProfileInput,
+  type MeResponse,
+  meResponseSchema,
+} from "@quizzie/contract";
 import { z } from "zod";
 import { getAccessToken } from "./auth";
 
 export class UnauthorizedError extends Error {}
+
+export class ApiError extends Error {
+  readonly code: string;
+
+  constructor(code: string, message: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+const errorBodySchema = z.object({ error: z.string(), message: z.string() });
 
 async function apiFetch(path: string, init: RequestInit = {}): Promise<unknown> {
   const headers = new Headers(init.headers);
@@ -11,12 +28,46 @@ async function apiFetch(path: string, init: RequestInit = {}): Promise<unknown> 
   if (init.body) headers.set("content-type", "application/json");
   const response = await fetch(`/api${path}`, { ...init, headers });
   if (response.status === 401) throw new UnauthorizedError("Sign in to continue");
-  if (!response.ok) throw new Error(`Request to ${path} failed with ${response.status}`);
+  if (!response.ok) {
+    const body = errorBodySchema.safeParse(await response.json().catch(() => null));
+    if (body.success) throw new ApiError(body.data.error, body.data.message);
+    throw new ApiError("request_failed", `Request to ${path} failed with ${response.status}`);
+  }
   return response.json();
+}
+
+async function sendForAccount(method: string, path: string, body?: object): Promise<MeResponse> {
+  const init: RequestInit = { method, ...(body ? { body: JSON.stringify(body) } : {}) };
+  return meResponseSchema.parse(await apiFetch(path, init));
 }
 
 export async function getMe(): Promise<MeResponse> {
   return meResponseSchema.parse(await apiFetch("/me"));
+}
+
+export function saveDetails(details: AccountDetailsInput): Promise<MeResponse> {
+  return sendForAccount("PUT", "/me/details", details);
+}
+
+export function saveSettings(settings: AccountSettings): Promise<MeResponse> {
+  return sendForAccount("PUT", "/me/settings", settings);
+}
+
+export function addProfile(profile: ChildProfileInput): Promise<MeResponse> {
+  return sendForAccount("POST", "/profiles", profile);
+}
+
+export function updateProfile(profileId: string, profile: ChildProfileInput): Promise<MeResponse> {
+  return sendForAccount("PUT", `/profiles/${encodeURIComponent(profileId)}`, profile);
+}
+
+export function removeProfile(profileId: string): Promise<MeResponse> {
+  return sendForAccount("DELETE", `/profiles/${encodeURIComponent(profileId)}`);
+}
+
+export function errorText(error: unknown): string {
+  if (error instanceof ApiError) return error.message;
+  return "Something went wrong. Check your connection and try again.";
 }
 
 const testParentsSchema = z.object({

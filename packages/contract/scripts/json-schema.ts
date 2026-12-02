@@ -1,7 +1,15 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import { answerSchema, authConfigSchema, meResponseSchema, quizLevelSchema } from "../src/index.ts";
+import {
+  accountDetailsInputSchema,
+  accountSettingsSchema,
+  answerSchema,
+  authConfigSchema,
+  childProfileInputSchema,
+  meResponseSchema,
+  quizLevelSchema,
+} from "../src/index.ts";
 
 const outputDir = join(import.meta.dirname, "..", "json-schema");
 
@@ -10,6 +18,9 @@ const schemas: Record<string, z.ZodType> = {
   "auth-config.schema.json": authConfigSchema,
   "quiz-level.schema.json": quizLevelSchema,
   "me-response.schema.json": meResponseSchema,
+  "account-details-input.schema.json": accountDetailsInputSchema,
+  "account-settings.schema.json": accountSettingsSchema,
+  "child-profile-input.schema.json": childProfileInputSchema,
 };
 
 function render(schema: z.ZodType): string {

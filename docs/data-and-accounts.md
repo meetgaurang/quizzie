@@ -47,10 +47,16 @@ Quizzie collects only the personal details it uses:
 | Parent | `country` | Yes | Which privacy rules apply; later prices, tax and curriculum |
 | Parent | `timeZone` | Yes, detected by the browser | Showing attempt dates and times |
 | Child profile | `profileId`, `name` | Yes | A first name or nickname, so the parent can tell profiles apart |
-| Child profile | `yearLevel` | No | Later, suggesting global quizzes |
+| Child profile | `birthYear` | Yes | Suggesting global quizzes that suit the child's age, and possibly age-appropriate AI grading (an open question). A year, not a date: the age is known to within a year, which is enough to compare with a quiz's age range. Year levels aren't used because they differ between countries |
 
 - The parent's email and password are held by Supabase only. The details above are Quizzie data.
-- Not collected: street address, phone number, and a child's last name, date of birth, school or photo. If paid plans arrive, the payment provider collects the billing address.
+- A new account asks for the required details before anything else, and the parent can change them at any time.
+- `country` is an ISO 3166-1 two-letter code, such as `AU`. `timeZone` is an IANA time zone, such as `Australia/Sydney`. The API rejects values it doesn't know.
+- `birthYear` must make the child between 1 and 60 years old. The range is deliberately wide, so Quizzie doesn't assume who the learner is.
+- Names can be up to 50 characters and the city up to 100.
+- An account can have up to 10 child profiles (`MAX_CHILD_PROFILES` in the contract), which can be raised later.
+- **Removing a child profile deletes it.** Once attempts exist, it will also delete that child's attempts and results, and the confirmation will say so.
+- Not collected: street address, phone number, and a child's last name, full date of birth, school or photo. If paid plans arrive, the payment provider collects the billing address.
 
 A child profile can later be linked to its own login ([Roadmap](roadmap.md)); the data model doesn't change, because the login points to the existing `profileId`.
 

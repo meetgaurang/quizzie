@@ -1,44 +1,30 @@
-import type { Account } from "@quizzie/contract";
-import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import { MAX_CHILD_PROFILES } from "@quizzie/contract";
+import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
+import { ChildProfileDialog } from "@/components/child-profile-dialog";
+import { RemoveChildDialog } from "@/components/remove-child-dialog";
+import { SettingsForm } from "@/components/settings-form";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getMe, UnauthorizedError } from "@/lib/api";
-import { getAccessToken, signOut } from "@/lib/auth";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { loadAccount, requireSignedIn } from "@/lib/account";
+import { signOut } from "@/lib/auth";
+import { ageLabel } from "@/lib/labels";
+import { countryName, timeZoneLabel } from "@/lib/regions";
 
 export const Route = createFileRoute("/")({
-  beforeLoad: async () => {
-    if (!(await getAccessToken())) throw redirect({ to: "/sign-in" });
-  },
+  beforeLoad: requireSignedIn,
   loader: async () => {
-    try {
-      return await getMe();
-    } catch (error) {
-      if (error instanceof UnauthorizedError) {
-        await signOut({ everywhere: false });
-        throw redirect({ to: "/sign-in" });
-      }
-      throw error;
-    }
+    const account = await loadAccount();
+    if (account.needsDetails) throw redirect({ to: "/details" });
+    return account;
   },
   component: AccountPage,
 });
 
-const RESULT_VISIBILITY_LABELS: Record<Account["settings"]["resultVisibility"], string> = {
-  score_only: "Score only",
-  score_and_results: "Score and results",
-  score_results_and_answers: "Score, results and answers",
-};
-
-const EVALUATION_LABELS: Record<Account["settings"]["descriptiveEvaluationDefault"], string> = {
-  ai_auto: "AI grades automatically",
-  ai_suggest: "AI suggests, you confirm",
-  manual: "You grade by hand",
-};
-
 function AccountPage() {
-  const { account } = Route.useLoaderData();
+  const account = Route.useLoaderData();
   const router = useRouter();
+  const reload = () => router.invalidate();
 
   async function handleSignOut() {
     await signOut();
@@ -50,8 +36,8 @@ function AccountPage() {
     ["Email", account.email],
     ["Name", name || null],
     ["City", account.city],
-    ["Country", account.country],
-    ["Time zone", account.timeZone],
+    ["Country", account.country && countryName(account.country)],
+    ["Time zone", account.timeZone && timeZoneLabel(account.timeZone)],
   ];
 
   return (
@@ -59,25 +45,12 @@ function AccountPage() {
       <header className="flex items-center justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-muted-foreground">Quizzie</p>
-          <h1 className="font-heading text-2xl font-semibold">
-            {account.firstName ? `Hi, ${account.firstName}` : "Welcome to Quizzie"}
-          </h1>
+          <h1 className="font-heading text-2xl font-semibold">Hi, {account.firstName}</h1>
         </div>
         <Button variant="outline" onClick={() => void handleSignOut()}>
           Sign out
         </Button>
       </header>
-
-      {account.needsDetails && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Your account was just created</CardTitle>
-            <CardDescription>
-              You signed in for the first time. Adding your name, country and time zone comes in a later step.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      )}
 
       <Card>
         <CardHeader>
@@ -85,13 +58,20 @@ function AccountPage() {
             Account
             {account.isAppOwner && <Badge>App owner</Badge>}
           </CardTitle>
+          <CardAction>
+            <Link to="/details" className={buttonVariants({ variant: "outline", size: "sm" })}>
+              Edit
+            </Link>
+          </CardAction>
         </CardHeader>
         <CardContent>
-          <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm">
+          <dl className="grid grid-cols-[6rem_1fr] gap-x-4 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
             {details.map(([label, value]) => (
               <div key={label} className="contents">
                 <dt className="text-muted-foreground">{label}</dt>
-                <dd>{value ?? <span className="text-muted-foreground">Not set</span>}</dd>
+                <dd className="min-w-0 break-words">
+                  {value ?? <span className="text-muted-foreground">Not set</span>}
+                </dd>
               </div>
             ))}
           </dl>
@@ -101,20 +81,47 @@ function AccountPage() {
       <Card>
         <CardHeader>
           <CardTitle>Children</CardTitle>
-          <CardDescription>Profiles in this account. Children take the quizzes you give them.</CardDescription>
+          <CardDescription>Children take the quizzes you give them. They don't need their own sign-in.</CardDescription>
+          <CardAction>
+            {account.profiles.length < MAX_CHILD_PROFILES && (
+              <ChildProfileDialog trigger={<Button size="sm" />} onSaved={reload}>
+                Add child
+              </ChildProfileDialog>
+            )}
+          </CardAction>
         </CardHeader>
         <CardContent>
           {account.profiles.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No child profiles yet.</p>
+            <p className="text-sm text-muted-foreground">No children yet. Add one to start giving them quizzes.</p>
           ) : (
             <ul className="flex flex-col gap-2">
               {account.profiles.map((profile) => (
-                <li key={profile.profileId} className="flex items-center justify-between rounded-lg border px-3 py-2">
-                  <span className="font-medium">{profile.name}</span>
-                  {profile.yearLevel && <Badge variant="secondary">{profile.yearLevel}</Badge>}
+                <li
+                  key={profile.profileId}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2"
+                >
+                  <span className="flex items-center gap-2">
+                    <span className="font-medium">{profile.name}</span>
+                    <Badge variant="secondary">{ageLabel(profile.birthYear)}</Badge>
+                  </span>
+                  <span className="flex gap-1">
+                    <ChildProfileDialog
+                      profile={profile}
+                      trigger={<Button variant="ghost" size="sm" />}
+                      onSaved={reload}
+                    >
+                      Edit
+                    </ChildProfileDialog>
+                    <RemoveChildDialog profile={profile} onRemoved={reload} />
+                  </span>
                 </li>
               ))}
             </ul>
+          )}
+          {account.profiles.length >= MAX_CHILD_PROFILES && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              An account can have up to {MAX_CHILD_PROFILES} children.
+            </p>
           )}
         </CardContent>
       </Card>
@@ -122,16 +129,10 @@ function AccountPage() {
       <Card>
         <CardHeader>
           <CardTitle>Settings</CardTitle>
+          <CardDescription>Defaults for your quizzes.</CardDescription>
         </CardHeader>
         <CardContent>
-          <dl className="grid grid-cols-[12rem_1fr] gap-x-4 gap-y-2 text-sm">
-            <dt className="text-muted-foreground">What children see</dt>
-            <dd>{RESULT_VISIBILITY_LABELS[account.settings.resultVisibility]}</dd>
-            <dt className="text-muted-foreground">Written answers</dt>
-            <dd>{EVALUATION_LABELS[account.settings.descriptiveEvaluationDefault]}</dd>
-            <dt className="text-muted-foreground">Photo answers</dt>
-            <dd>{account.settings.allowAnswerUpload ? "Allowed" : "Not allowed"}</dd>
-          </dl>
+          <SettingsForm settings={account.settings} onSaved={reload} />
         </CardContent>
       </Card>
     </main>
