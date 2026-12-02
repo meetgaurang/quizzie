@@ -72,7 +72,7 @@ A child profile can later be linked to its own login ([Roadmap](roadmap.md)); th
 **Assign to my account** makes a copy:
 
 - The copy is a new quiz with a new `quizId`, owned by the account, at `quizVersion` 1 and `published`, because a global quiz can only be published once every question has an answer.
-- **Copied:** the title, the contexts, the questions with all their answer fields, `answerBasis`, `evaluation` and `points`, the images (as new files with new random names), and the quiz-level settings.
+- **Copied:** the title, the `level`, the contexts, the questions with all their answer fields, `answerBasis`, `evaluation` and `points`, the images (as new files with new random names), and the quiz-level settings.
 - **Not copied:** the AI responses (`ai_responses`), and the `sourceRefs` of questions, contexts and answers. They refer to the app owner's uploads, which the parent never had, so they stay with the global quiz. There are no source files to copy, because uploaded files are deleted after extraction ([Uploaded files are temporary](architecture.md#uploaded-files-are-temporary)).
 - The copy records `copiedFrom: {quizId, quizVersion}`.
 - The copy is fully editable, like any account quiz. Editing it never changes the global quiz, and later edits to the global quiz never reach copies. Unpublishing or deleting a global quiz doesn't affect existing copies either.
@@ -96,6 +96,7 @@ A quiz (a row in `quizzes`):
 | Field | Notes |
 |---|---|
 | `quizId`, `title`, `createdAt`, `updatedAt` | |
+| `level` | Optional: who the quiz is for, as a `QuizLevel` ([Contract B request](ai-contract.md#contract-b-request)). Suggested by the AI during extraction when the sources show it; the parent (or the app owner, for a global quiz) can set or change it at any time. AI grading and AI-written answers use it; without it they use a general standard. Changing it changes how answers are graded, so it is an edit: it increments `quizVersion` and follows the usual edit rules |
 | `owner` | `{kind: "app"}` (global) or `{kind: "account", accountId}` ([Accounts, profiles and quiz ownership](#accounts-profiles-and-quiz-ownership)) |
 | `copiedFrom` | `{quizId, quizVersion}` of the global quiz it was copied from, or `null` |
 | `assignedProfileIds` | The children the quiz is given to. Account quizzes only |
