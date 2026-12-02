@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" role="img" aria-label="Bar chart of monthly rainfall in Bayview from January to June. June is the highest at 141 millimetres.">
+  <rect width="480" height="300" fill="#ffffff"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#334155">
+    <text x="240" y="24" text-anchor="middle" font-size="15" font-weight="700">Monthly rainfall in Bayview (mm)</text>
+    <line x1="60" y1="250" x2="450" y2="250" stroke="#475569" stroke-width="1.5"/>
+    <line x1="60" y1="50" x2="60" y2="250" stroke="#475569" stroke-width="1.5"/>
+    <g text-anchor="end">
+      <text x="52" y="254">0</text>
+      <text x="52" y="204">40</text>
+      <text x="52" y="154">80</text>
+      <text x="52" y="104">120</text>
+      <text x="52" y="54">160</text>
+    </g>
+    <g stroke="#e2e8f0">
+      <line x1="61" y1="200" x2="450" y2="200"/>
+      <line x1="61" y1="150" x2="450" y2="150"/>
+      <line x1="61" y1="100" x2="450" y2="100"/>
+      <line x1="61" y1="50" x2="450" y2="50"/>
+    </g>
+    <g fill="#3b82f6">
+      <rect x="78" y="122.5" width="44" height="127.5"/>
+      <rect x="142" y="102.5" width="44" height="147.5"/>
+      <rect x="206" y="87.5" width="44" height="162.5"/>
+      <rect x="270" y="92.5" width="44" height="157.5"/>
+      <rect x="334" y="126.25" width="44" height="123.75"/>
+      <rect x="398" y="73.75" width="44" height="176.25"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="100" y="116">102</text>
+      <text x="164" y="96">118</text>
+      <text x="228" y="81">130</text>
+      <text x="292" y="86">126</text>
+      <text x="356" y="120">99</text>
+      <text x="420" y="67">141</text>
+      <text x="100" y="270">Jan</text>
+      <text x="164" y="270">Feb</text>
+      <text x="228" y="270">Mar</text>
+      <text x="292" y="270">Apr</text>
+      <text x="356" y="270">May</text>
+      <text x="420" y="270">Jun</text>
+      <text x="240" y="292" font-size="11" fill="#64748b">Example data</text>
+    </g>
+  </g>
+</svg>

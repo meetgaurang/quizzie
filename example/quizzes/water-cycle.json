@@ -1,0 +1,171 @@
+{
+  "quizId": "water-cycle",
+  "quizVersion": 1,
+  "title": "The water cycle",
+  "level": { "ages": { "min": 11, "max": 12 }, "label": "Year 6", "curriculum": "Australian Curriculum" },
+  "subject": "Geography",
+  "description": "A reading passage and a rainfall chart, with questions from one word to a short essay.",
+  "contexts": [
+    {
+      "id": "c1",
+      "title": "Passage: Where does rain come from?",
+      "text": "The water on Earth is always moving. The sun warms oceans, lakes and rivers, and some of the water turns into an invisible gas called water vapour. This is evaporation. Warm air carries the water vapour high into the sky, where it is much colder. There the vapour cools and turns back into tiny droplets of liquid water. This is condensation, and billions of droplets gather together to form clouds.\n\nWhen the droplets join together and grow too heavy to float, they fall back to the ground as rain, snow or hail. This is called precipitation. The water then collects in oceans, lakes and rivers, or soaks into the ground, and the sun warms it again. Because the same water keeps going around and around, scientists call this journey the water cycle.",
+      "image": null
+    },
+    {
+      "id": "c2",
+      "title": "Figure 1: Monthly rainfall in Bayview",
+      "text": null,
+      "image": { "src": "/images/rainfall-chart.svg", "description": "Bar chart of rainfall in Bayview from January to June: 102, 118, 130, 126, 99 and 141 millimetres" }
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "type": "ordering",
+      "sourceNumber": "1",
+      "prompt": "Put the stages of the water cycle in order, starting with water in the ocean.",
+      "contextId": null,
+      "image": null,
+      "points": 2,
+      "explanation": null,
+      "items": [
+        { "id": "i1", "text": "Condensation", "image": null },
+        { "id": "i2", "text": "Collection", "image": null },
+        { "id": "i3", "text": "Evaporation", "image": null },
+        { "id": "i4", "text": "Precipitation", "image": null }
+      ],
+      "correctOrder": ["i3", "i1", "i4", "i2"]
+    },
+    {
+      "id": "q2",
+      "type": "matching",
+      "sourceNumber": "2",
+      "prompt": "Match each word to what it means.",
+      "contextId": null,
+      "image": null,
+      "points": 3,
+      "explanation": null,
+      "leftItems": [
+        { "id": "l1", "text": "Evaporation", "image": null },
+        { "id": "l2", "text": "Condensation", "image": null },
+        { "id": "l3", "text": "Precipitation", "image": null }
+      ],
+      "rightItems": [
+        { "id": "r1", "text": "Water vapour cools and turns into droplets", "image": null },
+        { "id": "r2", "text": "Liquid water turns into water vapour", "image": null },
+        { "id": "r3", "text": "Water falls from clouds as rain, snow or hail", "image": null },
+        { "id": "r4", "text": "Water soaks into the ground", "image": null }
+      ],
+      "correctPairs": [
+        { "leftId": "l1", "rightId": "r2" },
+        { "leftId": "l2", "rightId": "r1" },
+        { "leftId": "l3", "rightId": "r3" }
+      ]
+    },
+    {
+      "id": "q3",
+      "type": "single_choice",
+      "sourceNumber": "3",
+      "prompt": "According to the passage, what provides the energy that drives the water cycle?",
+      "contextId": "c1",
+      "image": null,
+      "points": 1,
+      "explanation": null,
+      "options": [
+        { "id": "a", "text": "The moon", "image": null },
+        { "id": "b", "text": "The sun", "image": null },
+        { "id": "c", "text": "The wind", "image": null },
+        { "id": "d", "text": "The ocean floor", "image": null }
+      ],
+      "correctOptionId": "b"
+    },
+    {
+      "id": "q4",
+      "type": "short_answer",
+      "sourceNumber": "4",
+      "prompt": "Look at Figure 1. Which month had the most rainfall?",
+      "contextId": "c2",
+      "image": null,
+      "points": 1,
+      "explanation": null,
+      "evaluation": "accepted_answers_only",
+      "acceptedAnswers": ["June", "Jun"]
+    },
+    {
+      "id": "q5",
+      "type": "fill_in_blanks",
+      "sourceNumber": "5",
+      "prompt": "When water vapour cools high in the sky, it forms tiny droplets that gather together as [[b1]].",
+      "contextId": "c1",
+      "image": null,
+      "points": 1,
+      "explanation": null,
+      "evaluation": "accepted_answers_then_ai",
+      "blanks": [{ "id": "b1", "acceptedAnswers": ["clouds", "cloud"] }],
+      "wordBank": null
+    },
+    {
+      "id": "q6",
+      "type": "descriptive",
+      "sourceNumber": "6",
+      "prompt": "Explain how the sun drives the water cycle. Use the passage to help you.",
+      "contextId": "c1",
+      "image": null,
+      "points": 6,
+      "explanation": null,
+      "length": "long",
+      "evaluation": "ai_auto",
+      "rubric": [
+        {
+          "criterion": "Evaporation",
+          "description": "Explains that the sun heats water so that it evaporates into water vapour.",
+          "maxPoints": 2
+        },
+        {
+          "criterion": "Condensation and clouds",
+          "description": "Explains that the vapour rises, cools and condenses into droplets that form clouds.",
+          "maxPoints": 2
+        },
+        {
+          "criterion": "Precipitation and collection",
+          "description": "Explains that water falls as precipitation and collects again, so the cycle repeats.",
+          "maxPoints": 2
+        }
+      ],
+      "modelAnswer": null,
+      "suggestedWordRange": { "min": 80, "max": 200 }
+    },
+    {
+      "id": "q7",
+      "type": "descriptive",
+      "sourceNumber": "7",
+      "prompt": "Discuss how human activities, such as building cities and cutting down forests, can change the water cycle. Give reasons and examples.",
+      "contextId": null,
+      "image": null,
+      "points": 10,
+      "explanation": null,
+      "length": "essay",
+      "evaluation": "ai_suggest",
+      "rubric": [
+        {
+          "criterion": "Effects on the water cycle",
+          "description": "Explains at least two ways human activity changes evaporation, rainfall, run-off or water soaking into the ground.",
+          "maxPoints": 4
+        },
+        {
+          "criterion": "Reasons and examples",
+          "description": "Supports each point with a reason and a specific example, such as paved roads increasing run-off.",
+          "maxPoints": 3
+        },
+        {
+          "criterion": "Structure",
+          "description": "Has an introduction, organised paragraphs and a conclusion.",
+          "maxPoints": 3
+        }
+      ],
+      "modelAnswer": null,
+      "suggestedWordRange": { "min": 300, "max": 600 }
+    }
+  ]
+}

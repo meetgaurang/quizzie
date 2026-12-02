@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420" role="img" aria-label="A flowering plant with four parts marked A to D">
+  <rect width="400" height="420" fill="#ffffff"/>
+  <rect x="0" y="300" width="400" height="120" fill="#efe3d1"/>
+  <line x1="0" y1="300" x2="400" y2="300" stroke="#a47b4f" stroke-width="3"/>
+  <path d="M200 300 L170 372 M200 300 L200 388 M200 300 L232 366 M185 336 L160 350 M215 340 L244 344" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <line x1="200" y1="300" x2="200" y2="112" stroke="#3f8f3a" stroke-width="9" stroke-linecap="round"/>
+  <ellipse cx="152" cy="205" rx="48" ry="18" transform="rotate(-28 152 205)" fill="#5fb35a" stroke="#2f6f2c" stroke-width="2"/>
+  <ellipse cx="248" cy="238" rx="48" ry="18" transform="rotate(28 248 238)" fill="#5fb35a" stroke="#2f6f2c" stroke-width="2"/>
+  <g fill="#f28fb2" stroke="#c45784" stroke-width="2">
+    <circle cx="200" cy="64" r="20"/>
+    <circle cx="226" cy="80" r="20"/>
+    <circle cx="222" cy="108" r="20"/>
+    <circle cx="178" cy="108" r="20"/>
+    <circle cx="174" cy="80" r="20"/>
+  </g>
+  <circle cx="200" cy="88" r="15" fill="#f6c945" stroke="#c99a17" stroke-width="2"/>
+  <g stroke="#334155" stroke-width="1.5">
+    <line x1="306" y1="62" x2="232" y2="78"/>
+    <line x1="74" y1="160" x2="132" y2="196"/>
+    <line x1="306" y1="168" x2="206" y2="168"/>
+    <line x1="306" y1="372" x2="234" y2="362"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" text-anchor="middle" dominant-baseline="central">
+    <circle cx="322" cy="60" r="16" fill="#1e293b"/><text x="322" y="60" fill="#ffffff">A</text>
+    <circle cx="58" cy="150" r="16" fill="#1e293b"/><text x="58" y="150" fill="#ffffff">B</text>
+    <circle cx="322" cy="168" r="16" fill="#1e293b"/><text x="322" y="168" fill="#ffffff">C</text>
+    <circle cx="322" cy="374" r="16" fill="#1e293b"/><text x="322" y="374" fill="#ffffff">D</text>
+  </g>
+</svg>
