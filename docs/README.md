@@ -16,6 +16,12 @@ In v1 a **parent** makes and manages quizzes, a **child** takes them, and the **
 ## Still open
 
 - setting up Quizzie's own email service for Supabase's confirmation and password reset emails before launch ([Signing in](architecture.md#signing-in))
+- how an adult who signs up to take quizzes themselves is supported. Today the account holder makes quizzes and only child profiles take them, though a profile's age can already be up to 60. The options:
+  - **A.** The adult adds a profile for themselves and takes quizzes as that profile. The data model doesn't change, and every attempt still belongs to a profile; the UI says "Learners" instead of "Children". Recommended to start with.
+  - **B.** As A, plus a "for my children / for myself / both" choice in the first-time details. "For myself" creates their own profile from their details. Worth adding if many adults sign up for themselves.
+  - **C.** The account itself takes quizzes. Attempts would belong to either a profile or the account, which affects every attempt, result and permission rule, so not recommended.
+
+  An adult taking their own quiz can see its answers in the parent view, as any account holder can; that's acceptable for self-study. Choosing A or B also means renaming "child" to "learner" in the docs and UI wherever it means whoever takes the quiz ([Accounts, profiles and quiz ownership](data-and-accounts.md#accounts-profiles-and-quiz-ownership))
 - how long attempts and their answers are kept: every answer to every question in every attempt is stored, so a retention rule (e.g. archive or delete after two years) is worth deciding before launch, also as a privacy commitment for children's data ([Attempts](data-and-accounts.md#attempts))
 - whether a child's answers are saved as they go, so a closed tab or a flat battery doesn't lose the attempt, or only sent at submit. Saving as they go would use the same answer shapes ([Answer shapes](app-contract.md#answer-shapes))
 - which AWS service runs the API: App Runner or ECS Fargate ([Hosting](architecture.md#hosting))

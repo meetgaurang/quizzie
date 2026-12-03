@@ -1,5 +1,5 @@
 {
-  "id": "9a401a7c-661f-40e8-827f-1db9291c2ecf",
+  "id": "4ac872db-5643-4ead-b0b3-94c0a8555614",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -135,11 +135,11 @@
           "primaryKey": false,
           "notNull": true
         },
-        "year_level": {
-          "name": "year_level",
-          "type": "text",
+        "birth_year": {
+          "name": "birth_year",
+          "type": "smallint",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "created_at": {
           "name": "created_at",
