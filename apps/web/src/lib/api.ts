@@ -1,9 +1,18 @@
 import {
   type AccountDetailsInput,
   type AccountSettings,
+  type AnswerFreeView,
+  answerFreeViewSchema,
   type ChildProfileInput,
   type MeResponse,
   meResponseSchema,
+  type ParentQuiz,
+  parentQuizResponseSchema,
+  type QuestionGradingInput,
+  type QuizDetailsInput,
+  type QuizSettings,
+  type QuizSummary,
+  quizListResponseSchema,
 } from "@quizzie/contract";
 import { z } from "zod";
 import { getAccessToken } from "./auth";
@@ -12,14 +21,16 @@ export class UnauthorizedError extends Error {}
 
 export class ApiError extends Error {
   readonly code: string;
+  readonly problems: string[];
 
-  constructor(code: string, message: string) {
+  constructor(code: string, message: string, problems: string[] = []) {
     super(message);
     this.code = code;
+    this.problems = problems;
   }
 }
 
-const errorBodySchema = z.object({ error: z.string(), message: z.string() });
+const errorBodySchema = z.object({ error: z.string(), message: z.string(), problems: z.array(z.string()).optional() });
 
 async function apiFetch(path: string, init: RequestInit = {}): Promise<unknown> {
   const headers = new Headers(init.headers);
@@ -30,10 +41,10 @@ async function apiFetch(path: string, init: RequestInit = {}): Promise<unknown> 
   if (response.status === 401) throw new UnauthorizedError("Sign in to continue");
   if (!response.ok) {
     const body = errorBodySchema.safeParse(await response.json().catch(() => null));
-    if (body.success) throw new ApiError(body.data.error, body.data.message);
+    if (body.success) throw new ApiError(body.data.error, body.data.message, body.data.problems);
     throw new ApiError("request_failed", `Request to ${path} failed with ${response.status}`);
   }
-  return response.json();
+  return response.status === 204 ? null : response.json();
 }
 
 async function sendForAccount(method: string, path: string, body?: object): Promise<MeResponse> {
@@ -63,6 +74,53 @@ export function updateProfile(profileId: string, profile: ChildProfileInput): Pr
 
 export function removeProfile(profileId: string): Promise<MeResponse> {
   return sendForAccount("DELETE", `/profiles/${encodeURIComponent(profileId)}`);
+}
+
+async function sendForQuiz(method: string, path: string, body?: unknown): Promise<ParentQuiz> {
+  const init: RequestInit = { method, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) };
+  return parentQuizResponseSchema.parse(await apiFetch(path, init)).quiz;
+}
+
+const quizPath = (quizId: string) => `/quizzes/${encodeURIComponent(quizId)}`;
+
+export async function listQuizzes(): Promise<QuizSummary[]> {
+  return quizListResponseSchema.parse(await apiFetch("/quizzes")).quizzes;
+}
+
+export function importQuiz(extraction: unknown): Promise<ParentQuiz> {
+  return sendForQuiz("POST", "/quizzes/import", extraction);
+}
+
+export async function getQuiz(quizId: string): Promise<ParentQuiz> {
+  return parentQuizResponseSchema.parse(await apiFetch(quizPath(quizId))).quiz;
+}
+
+export async function getQuizPreview(quizId: string): Promise<AnswerFreeView> {
+  return answerFreeViewSchema.parse(await apiFetch(`${quizPath(quizId)}/preview`));
+}
+
+export function saveQuizDetails(quizId: string, details: QuizDetailsInput): Promise<ParentQuiz> {
+  return sendForQuiz("PUT", `${quizPath(quizId)}/details`, details);
+}
+
+export function saveQuizSettings(quizId: string, settings: QuizSettings): Promise<ParentQuiz> {
+  return sendForQuiz("PUT", `${quizPath(quizId)}/settings`, settings);
+}
+
+export function saveQuestionGrading(quizId: string, questionId: string, grading: QuestionGradingInput) {
+  return sendForQuiz("PUT", `${quizPath(quizId)}/questions/${encodeURIComponent(questionId)}/grading`, grading);
+}
+
+export function publishQuiz(quizId: string): Promise<ParentQuiz> {
+  return sendForQuiz("POST", `${quizPath(quizId)}/publish`);
+}
+
+export function saveAssignments(quizId: string, profileIds: string[]): Promise<ParentQuiz> {
+  return sendForQuiz("PUT", `${quizPath(quizId)}/assignments`, { profileIds });
+}
+
+export async function deleteQuiz(quizId: string): Promise<void> {
+  await apiFetch(quizPath(quizId), { method: "DELETE" });
 }
 
 export function errorText(error: unknown): string {

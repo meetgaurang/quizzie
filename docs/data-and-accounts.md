@@ -111,6 +111,15 @@ A quiz (a row in `quizzes`):
 | `contexts[]` | The shared contexts as they are now ([Question fields every type has](ai-contract.md#question-fields-every-type-has)), each with its image |
 | `questions[]` | The questions as they are now, each with `fromAiQuestionId`, `contextId`, `answerBasis` (`answer_key` \| `ai_solved` \| `manual_entry` \| `none`, [Applying the answers](ai-contract.md#applying-the-answers)), `editedAfterDraft: boolean`, `evaluation`, `points` |
 
+Which changes count as a new `quizVersion`:
+
+| Change | New version |
+|---|---|
+| Title, level, questions, answers, a question's `evaluation` or `points`, images | Yes |
+| Publishing, the quiz-level settings ([Settings summary](product-rules.md#settings-summary)), which children it's given to | No |
+
+**Until AI extraction exists, quizzes are imported.** The parent uploads or pastes a contract A response ([Contract A response](ai-contract.md#contract-a-response)) and the API checks it with the same rules extraction will use, then saves a draft. The response is stored in `ai_responses` with the model `imported`. Imports with images are refused for now, because images are cropped from uploaded files ([Images in questions, options and contexts](product-rules.md#images-in-questions-options-and-contexts)); that includes every `diagram_labelling` question.
+
 Points per question are set by the app, not the AI, when the question is created:
 
 | Question type | Default `points` |

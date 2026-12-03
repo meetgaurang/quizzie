@@ -1,35 +1,23 @@
 import { MAX_CHILD_PROFILES } from "@quizzie/contract";
-import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { ChildProfileDialog } from "@/components/child-profile-dialog";
 import { RemoveChildDialog } from "@/components/remove-child-dialog";
 import { SettingsForm } from "@/components/settings-form";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { loadAccount, requireSignedIn } from "@/lib/account";
-import { signOut } from "@/lib/auth";
 import { ageLabel } from "@/lib/labels";
 import { countryName, timeZoneLabel } from "@/lib/regions";
+import { useAccount } from "@/lib/use-account";
 
-export const Route = createFileRoute("/")({
-  beforeLoad: requireSignedIn,
-  loader: async () => {
-    const account = await loadAccount();
-    if (account.needsDetails) throw redirect({ to: "/details" });
-    return account;
-  },
+export const Route = createFileRoute("/_app/account")({
   component: AccountPage,
 });
 
 function AccountPage() {
-  const account = Route.useLoaderData();
+  const account = useAccount();
   const router = useRouter();
   const reload = () => router.invalidate();
-
-  async function handleSignOut() {
-    await signOut();
-    await router.navigate({ to: "/sign-in" });
-  }
 
   const name = [account.firstName, account.lastName].filter(Boolean).join(" ");
   const details: [string, string | null][] = [
@@ -41,16 +29,8 @@ function AccountPage() {
   ];
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-6 px-4 py-10">
-      <header className="flex items-center justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-muted-foreground">Quizzie</p>
-          <h1 className="font-heading text-2xl font-semibold">Hi, {account.firstName}</h1>
-        </div>
-        <Button variant="outline" onClick={() => void handleSignOut()}>
-          Sign out
-        </Button>
-      </header>
+    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
+      <h1 className="font-heading text-2xl font-semibold">Account</h1>
 
       <Card>
         <CardHeader>

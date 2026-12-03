@@ -1,4 +1,7 @@
+CREATE TYPE "public"."ai_response_kind" AS ENUM('extraction', 'answer_filling');--> statement-breakpoint
 CREATE TYPE "public"."descriptive_evaluation" AS ENUM('ai_auto', 'ai_suggest', 'manual');--> statement-breakpoint
+CREATE TYPE "public"."quiz_owner_kind" AS ENUM('app', 'account');--> statement-breakpoint
+CREATE TYPE "public"."quiz_status" AS ENUM('draft', 'published');--> statement-breakpoint
 CREATE TYPE "public"."result_visibility" AS ENUM('score_only', 'score_and_results', 'score_results_and_answers');--> statement-breakpoint
 CREATE TABLE "accounts" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
@@ -17,6 +20,26 @@ CREATE TABLE "accounts" (
 	CONSTRAINT "accounts_authUserId_unique" UNIQUE("auth_user_id")
 );
 --> statement-breakpoint
+CREATE TABLE "ai_responses" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"quiz_id" uuid NOT NULL,
+	"kind" "ai_response_kind" NOT NULL,
+	"model" text NOT NULL,
+	"response" jsonb NOT NULL,
+	"input_tokens" integer,
+	"output_tokens" integer,
+	"succeeded" boolean NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "app_settings" (
+	"id" smallint PRIMARY KEY DEFAULT 1 NOT NULL,
+	"max_questions_per_quiz" integer DEFAULT 75 NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "app_settings_single_row" CHECK ("app_settings"."id" = 1),
+	CONSTRAINT "app_settings_max_questions" CHECK ("app_settings"."max_questions_per_quiz" between 1 and 100)
+);
+--> statement-breakpoint
 CREATE TABLE "child_profiles" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"account_id" uuid NOT NULL,
@@ -26,5 +49,40 @@ CREATE TABLE "child_profiles" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "quiz_assignments" (
+	"quiz_id" uuid NOT NULL,
+	"profile_id" uuid NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "quiz_assignments_quiz_id_profile_id_pk" PRIMARY KEY("quiz_id","profile_id")
+);
+--> statement-breakpoint
+CREATE TABLE "quizzes" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"owner_kind" "quiz_owner_kind" NOT NULL,
+	"account_id" uuid,
+	"copied_from_quiz_id" uuid,
+	"copied_from_quiz_version" integer,
+	"title" text NOT NULL,
+	"level" jsonb,
+	"status" "quiz_status" DEFAULT 'draft' NOT NULL,
+	"quiz_version" integer DEFAULT 1 NOT NULL,
+	"result_visibility" "result_visibility",
+	"descriptive_evaluation_default" "descriptive_evaluation",
+	"allow_answer_upload" boolean,
+	"contexts" jsonb NOT NULL,
+	"questions" jsonb NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "quizzes_owner_check" CHECK (("quizzes"."owner_kind" = 'account') = ("quizzes"."account_id" is not null)),
+	CONSTRAINT "quizzes_copied_from_check" CHECK (("quizzes"."copied_from_quiz_id" is null) = ("quizzes"."copied_from_quiz_version" is null))
+);
+--> statement-breakpoint
+ALTER TABLE "ai_responses" ADD CONSTRAINT "ai_responses_quiz_id_quizzes_id_fk" FOREIGN KEY ("quiz_id") REFERENCES "public"."quizzes"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "child_profiles" ADD CONSTRAINT "child_profiles_account_id_accounts_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."accounts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-CREATE INDEX "child_profiles_account_id_index" ON "child_profiles" USING btree ("account_id");
+ALTER TABLE "quiz_assignments" ADD CONSTRAINT "quiz_assignments_quiz_id_quizzes_id_fk" FOREIGN KEY ("quiz_id") REFERENCES "public"."quizzes"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "quiz_assignments" ADD CONSTRAINT "quiz_assignments_profile_id_child_profiles_id_fk" FOREIGN KEY ("profile_id") REFERENCES "public"."child_profiles"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "quizzes" ADD CONSTRAINT "quizzes_account_id_accounts_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."accounts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "ai_responses_quiz_id_index" ON "ai_responses" USING btree ("quiz_id");--> statement-breakpoint
+CREATE INDEX "child_profiles_account_id_index" ON "child_profiles" USING btree ("account_id");--> statement-breakpoint
+CREATE INDEX "quiz_assignments_profile_id_index" ON "quiz_assignments" USING btree ("profile_id");--> statement-breakpoint
+CREATE INDEX "quizzes_account_id_index" ON "quizzes" USING btree ("account_id");

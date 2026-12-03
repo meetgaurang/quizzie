@@ -1,0 +1,271 @@
+{
+  "contractVersion": "1",
+  "status": "ok",
+  "reason": null,
+  "title": "The water cycle",
+  "level": {
+    "ages": {
+      "min": 11,
+      "max": 12
+    },
+    "label": "Year 6",
+    "curriculum": "Australian Curriculum"
+  },
+  "sourceAssessments": [
+    {
+      "sourceId": "s1",
+      "contentKind": "questions",
+      "hasAnswerKey": true,
+      "handwriting": "none",
+      "notes": "Skipped question 4, which needs the rainfall chart. Questions 5 and 7 have no answers on the sheet"
+    }
+  ],
+  "contexts": [
+    {
+      "id": "c1",
+      "title": "Passage: Where does rain come from?",
+      "text": "The water on Earth is always moving. The sun warms oceans, lakes and rivers, and some of the water turns into an invisible gas called water vapour. This is evaporation. Warm air carries the water vapour high into the sky, where it is much colder. There the vapour cools and turns back into tiny droplets of liquid water. This is condensation, and billions of droplets gather together to form clouds.\n\nWhen the droplets join together and grow too heavy to float, they fall back to the ground as rain, snow or hail. This is called precipitation. The water then collects in oceans, lakes and rivers, or soaks into the ground, and the sun warms it again. Because the same water keeps going around and around, scientists call this journey the water cycle.",
+      "image": null,
+      "sourceRefs": [
+        {
+          "sourceId": "s1",
+          "page": 1
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "type": "ordering",
+      "sourceNumber": "1",
+      "answerBasis": "answer_key",
+      "prompt": "Put the stages of the water cycle in order, starting with water in the ocean.",
+      "contextId": null,
+      "sourceRefs": [
+        {
+          "sourceId": "s1",
+          "page": 1
+        }
+      ],
+      "image": null,
+      "explanation": null,
+      "items": [
+        {
+          "id": "i1",
+          "text": "Condensation",
+          "image": null
+        },
+        {
+          "id": "i2",
+          "text": "Collection",
+          "image": null
+        },
+        {
+          "id": "i3",
+          "text": "Evaporation",
+          "image": null
+        },
+        {
+          "id": "i4",
+          "text": "Precipitation",
+          "image": null
+        }
+      ],
+      "correctOrder": ["i3", "i1", "i4", "i2"]
+    },
+    {
+      "id": "q2",
+      "type": "matching",
+      "sourceNumber": "2",
+      "answerBasis": "answer_key",
+      "prompt": "Match each word to what it means.",
+      "contextId": null,
+      "sourceRefs": [
+        {
+          "sourceId": "s1",
+          "page": 2
+        }
+      ],
+      "image": null,
+      "explanation": null,
+      "leftItems": [
+        {
+          "id": "l1",
+          "text": "Evaporation",
+          "image": null
+        },
+        {
+          "id": "l2",
+          "text": "Condensation",
+          "image": null
+        },
+        {
+          "id": "l3",
+          "text": "Precipitation",
+          "image": null
+        }
+      ],
+      "rightItems": [
+        {
+          "id": "r1",
+          "text": "Water vapour cools and turns into droplets",
+          "image": null
+        },
+        {
+          "id": "r2",
+          "text": "Liquid water turns into water vapour",
+          "image": null
+        },
+        {
+          "id": "r3",
+          "text": "Water falls from clouds as rain, snow or hail",
+          "image": null
+        },
+        {
+          "id": "r4",
+          "text": "Water soaks into the ground",
+          "image": null
+        }
+      ],
+      "correctPairs": [
+        {
+          "leftId": "l1",
+          "rightId": "r2"
+        },
+        {
+          "leftId": "l2",
+          "rightId": "r1"
+        },
+        {
+          "leftId": "l3",
+          "rightId": "r3"
+        }
+      ]
+    },
+    {
+      "id": "q3",
+      "type": "single_choice",
+      "sourceNumber": "3",
+      "answerBasis": "answer_key",
+      "prompt": "According to the passage, what provides the energy that drives the water cycle?",
+      "contextId": "c1",
+      "sourceRefs": [
+        {
+          "sourceId": "s1",
+          "page": 3
+        }
+      ],
+      "image": null,
+      "explanation": null,
+      "options": [
+        {
+          "id": "a",
+          "text": "The moon",
+          "image": null
+        },
+        {
+          "id": "b",
+          "text": "The sun",
+          "image": null
+        },
+        {
+          "id": "c",
+          "text": "The wind",
+          "image": null
+        },
+        {
+          "id": "d",
+          "text": "The ocean floor",
+          "image": null
+        }
+      ],
+      "correctOptionId": "b"
+    },
+    {
+      "id": "q5",
+      "type": "fill_in_blanks",
+      "sourceNumber": "5",
+      "answerBasis": "none",
+      "prompt": "When water vapour cools high in the sky, it forms tiny droplets that gather together as [[b1]].",
+      "contextId": "c1",
+      "sourceRefs": [
+        {
+          "sourceId": "s1",
+          "page": 3
+        }
+      ],
+      "image": null,
+      "explanation": null,
+      "blanks": [
+        {
+          "id": "b1",
+          "acceptedAnswers": null
+        }
+      ],
+      "wordBank": null
+    },
+    {
+      "id": "q6",
+      "type": "descriptive",
+      "sourceNumber": "6",
+      "answerBasis": "answer_key",
+      "prompt": "Explain how the sun drives the water cycle. Use the passage to help you.",
+      "contextId": "c1",
+      "sourceRefs": [
+        {
+          "sourceId": "s1",
+          "page": 3
+        }
+      ],
+      "image": null,
+      "explanation": null,
+      "length": "long",
+      "rubric": [
+        {
+          "criterion": "Evaporation",
+          "description": "Explains that the sun heats water so that it evaporates into water vapour.",
+          "maxPoints": 2
+        },
+        {
+          "criterion": "Condensation and clouds",
+          "description": "Explains that the vapour rises, cools and condenses into droplets that form clouds.",
+          "maxPoints": 2
+        },
+        {
+          "criterion": "Precipitation and collection",
+          "description": "Explains that water falls as precipitation and collects again, so the cycle repeats.",
+          "maxPoints": 2
+        }
+      ],
+      "modelAnswer": null,
+      "suggestedWordRange": {
+        "min": 80,
+        "max": 200
+      }
+    },
+    {
+      "id": "q7",
+      "type": "descriptive",
+      "sourceNumber": "7",
+      "answerBasis": "none",
+      "prompt": "Discuss how human activities, such as building cities and cutting down forests, can change the water cycle. Give reasons and examples.",
+      "contextId": null,
+      "sourceRefs": [
+        {
+          "sourceId": "s1",
+          "page": 3
+        }
+      ],
+      "image": null,
+      "explanation": null,
+      "length": "essay",
+      "rubric": null,
+      "modelAnswer": null,
+      "suggestedWordRange": {
+        "min": 300,
+        "max": 600
+      }
+    }
+  ]
+}

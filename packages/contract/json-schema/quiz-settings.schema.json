@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "resultVisibility": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "score_only",
+            "score_and_results",
+            "score_results_and_answers"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "descriptiveEvaluationDefault": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "ai_auto",
+            "ai_suggest",
+            "manual"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "allowAnswerUpload": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "resultVisibility",
+    "descriptiveEvaluationDefault",
+    "allowAnswerUpload"
+  ],
+  "additionalProperties": false
+}

@@ -2,3 +2,8 @@ export * from "./account.ts";
 export * from "./answers.ts";
 export * from "./auth.ts";
 export * from "./level.ts";
+export * from "./question-rules.ts";
+export * from "./question-shapes.ts";
+export * from "./quiz.ts";
+export * from "./quiz-extraction.ts";
+export * from "./quiz-views.ts";

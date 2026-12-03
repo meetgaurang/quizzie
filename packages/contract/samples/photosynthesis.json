@@ -1,0 +1,204 @@
+{
+  "contractVersion": "1",
+  "status": "ok",
+  "reason": null,
+  "title": "Photosynthesis basics",
+  "level": {
+    "ages": {
+      "min": 12,
+      "max": 13
+    },
+    "label": "Year 7",
+    "curriculum": "Australian Curriculum"
+  },
+  "sourceAssessments": [
+    {
+      "sourceId": "s1",
+      "contentKind": "questions",
+      "hasAnswerKey": true,
+      "handwriting": "none",
+      "notes": "Skipped question 6, a labelled diagram"
+    }
+  ],
+  "contexts": [],
+  "questions": [
+    {
+      "id": "q1",
+      "type": "single_choice",
+      "sourceNumber": "1",
+      "answerBasis": "answer_key",
+      "prompt": "Which part of a plant cell carries out photosynthesis?",
+      "contextId": null,
+      "sourceRefs": [
+        {
+          "sourceId": "s1",
+          "page": 1
+        }
+      ],
+      "image": null,
+      "explanation": "Chloroplasts contain chlorophyll, which captures light energy.",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mitochondrion",
+          "image": null
+        },
+        {
+          "id": "b",
+          "text": "Chloroplast",
+          "image": null
+        },
+        {
+          "id": "c",
+          "text": "Nucleus",
+          "image": null
+        },
+        {
+          "id": "d",
+          "text": "Cell wall",
+          "image": null
+        }
+      ],
+      "correctOptionId": "b"
+    },
+    {
+      "id": "q2",
+      "type": "multi_select",
+      "sourceNumber": "2",
+      "answerBasis": "answer_key",
+      "prompt": "Which of these does a plant need for photosynthesis? Select all that apply.",
+      "contextId": null,
+      "sourceRefs": [
+        {
+          "sourceId": "s1",
+          "page": 2
+        }
+      ],
+      "image": null,
+      "explanation": null,
+      "options": [
+        {
+          "id": "a",
+          "text": "Sunlight",
+          "image": null
+        },
+        {
+          "id": "b",
+          "text": "Carbon dioxide",
+          "image": null
+        },
+        {
+          "id": "c",
+          "text": "Water",
+          "image": null
+        },
+        {
+          "id": "d",
+          "text": "Oxygen",
+          "image": null
+        },
+        {
+          "id": "e",
+          "text": "Soil",
+          "image": null
+        }
+      ],
+      "correctOptionIds": ["a", "b", "c"]
+    },
+    {
+      "id": "q3",
+      "type": "true_false",
+      "sourceNumber": "3",
+      "answerBasis": "answer_key",
+      "prompt": "Plants give out oxygen during photosynthesis.",
+      "contextId": null,
+      "sourceRefs": [
+        {
+          "sourceId": "s1",
+          "page": 3
+        }
+      ],
+      "image": null,
+      "explanation": null,
+      "correctAnswer": true
+    },
+    {
+      "id": "q4",
+      "type": "short_answer",
+      "sourceNumber": "4",
+      "answerBasis": "answer_key",
+      "prompt": "What is the name of the green pigment that absorbs light in leaves?",
+      "contextId": null,
+      "sourceRefs": [
+        {
+          "sourceId": "s1",
+          "page": 4
+        }
+      ],
+      "image": null,
+      "explanation": null,
+      "acceptedAnswers": ["chlorophyll"]
+    },
+    {
+      "id": "q5",
+      "type": "fill_in_blanks",
+      "sourceNumber": "5",
+      "answerBasis": "answer_key",
+      "prompt": "During photosynthesis, plants take in [[b1]] from the air and give out [[b2]].",
+      "contextId": null,
+      "sourceRefs": [
+        {
+          "sourceId": "s1",
+          "page": 4
+        }
+      ],
+      "image": null,
+      "explanation": null,
+      "blanks": [
+        {
+          "id": "b1",
+          "acceptedAnswers": ["carbon dioxide"]
+        },
+        {
+          "id": "b2",
+          "acceptedAnswers": ["oxygen"]
+        }
+      ],
+      "wordBank": ["carbon dioxide", "oxygen", "nitrogen", "water vapour"]
+    },
+    {
+      "id": "q7",
+      "type": "descriptive",
+      "sourceNumber": "7",
+      "answerBasis": "answer_key",
+      "prompt": "Define photosynthesis in one or two sentences.",
+      "contextId": null,
+      "sourceRefs": [
+        {
+          "sourceId": "s1",
+          "page": 4
+        }
+      ],
+      "image": null,
+      "explanation": null,
+      "length": "short",
+      "rubric": [
+        {
+          "criterion": "Light energy",
+          "description": "Says the plant uses light energy, for example from the sun.",
+          "maxPoints": 1
+        },
+        {
+          "criterion": "Inputs and product",
+          "description": "Names carbon dioxide and water as what goes in and glucose (sugar) as what is made. Mentioning oxygen is good but not required.",
+          "maxPoints": 1
+        }
+      ],
+      "modelAnswer": "Photosynthesis is the process in which plants use light energy to turn carbon dioxide and water into glucose, giving out oxygen.",
+      "suggestedWordRange": {
+        "min": 20,
+        "max": 60
+      }
+    }
+  ]
+}

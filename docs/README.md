@@ -1,6 +1,6 @@
 # Quizzie design docs
 
-Status: **draft, ready for full review**. Nothing is implemented yet.
+Status: **being built.** Implemented so far: sign-in (development and Supabase), account details, child profiles and settings, and quizzes from imported contract A JSON (review, publish, give to children, child preview). The code is described in the [repository README](../README.md).
 
 In v1 a **parent** makes and manages quizzes, a **child** takes them, and the **app owner** makes the global quizzes anyone can browse. [Accounts, profiles and quiz ownership](data-and-accounts.md#accounts-profiles-and-quiz-ownership) has the details.
 

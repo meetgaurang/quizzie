@@ -36,6 +36,10 @@ Then open http://localhost:5173 and sign in as a test parent. The API runs on ht
 
 The API reloads when `.env` changes. Reload the web app after switching.
 
+## Quizzes
+
+Until AI extraction exists, quizzes are imported: **Import a quiz** takes a contract A response ([Contract A response](docs/ai-contract.md#contract-a-response)) as a file or pasted JSON and saves it as a draft. In development the import page also offers the samples in `packages/contract/samples/`. One of them, the water cycle, has unanswered questions, so it shows what stops a quiz from being published.
+
 ## Checks
 
 ```bash

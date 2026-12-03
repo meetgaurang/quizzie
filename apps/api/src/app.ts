@@ -25,6 +25,7 @@ import type { DevIssuer } from "./auth/dev-issuer.ts";
 import type { Identity, TokenVerifier } from "./auth/verify.ts";
 import type { Database } from "./db/client.ts";
 import type { AccountRow } from "./db/schema.ts";
+import { registerQuizRoutes } from "./quiz-routes.ts";
 
 export type AppDependencies = {
   db: Database;
@@ -136,6 +137,12 @@ export function buildApp({ db, verifyToken, devIssuer, authConfig, logLevel = "i
     if (!params.success) return notFound(reply);
     if (!(await removeChildProfile(db, caller.account.id, params.data.profileId))) return notFound(reply);
     return accountResponse(caller);
+  });
+
+  registerQuizRoutes(app, {
+    db,
+    parse,
+    requireAccount: async (request, reply) => (await requireCaller(request, reply))?.account ?? null,
   });
 
   if (devIssuer) {

@@ -16,17 +16,19 @@ All three contracts are defined once, as Zod schemas in a shared package, and ev
 
 ```
 packages/contract
-  src/quiz-extraction.ts     Zod schemas + TypeScript types for contract A
-  src/grading.ts             Zod schemas + TypeScript types for contract B
-  src/answer-filling.ts      Zod schemas + TypeScript types for contract C
-  schemas/quiz-extraction.v1.json   JSON Schema generated from the Zod schema, committed
-  schemas/grading.v1.json
-  schemas/answer-filling.v1.json
-  src/quiz-views.ts          answer-free view and result view ([Answer key stays on the server](app-contract.md#answer-key-stays-on-the-server), [What the child sees after submitting](app-contract.md#what-the-child-sees-after-submitting)): API → web app
-  src/attempt.ts             answer shapes and submission ([Answer shapes](app-contract.md#answer-shapes)): web app → API
+  src/quiz-extraction.ts     contract A: request and response schemas, and every rule below
+  src/grading.ts             contract B (to be written)
+  src/answer-filling.ts      contract C (to be written)
+  src/question-shapes.ts     the question types and fields contracts A and C share with the stored quiz
+  src/question-rules.ts      the per-question rules ([How the contract is enforced](#how-the-contract-is-enforced)), shared by the AI contracts and the stored quiz
+  src/quiz.ts                the stored quiz and the parent's view of it ([Quizzes](data-and-accounts.md#quizzes))
+  src/quiz-views.ts          answer-free view ([Answer key stays on the server](app-contract.md#answer-key-stays-on-the-server)); result view to come: API → web app
+  src/answers.ts             answer shapes and text limits ([Answer shapes](app-contract.md#answer-shapes)): web app → API
+  json-schema/*.schema.json  JSON Schema generated from the Zod schemas, committed
+  samples/*.json             example contract A responses, used by tests and by the import page in development
 ```
 
-The last two are not AI contracts. They are the contract between the web app and the API, kept in the same package so the quiz screen and the marking code share one definition.
+`quiz.ts`, `quiz-views.ts` and `answers.ts` are not AI contracts. They are the contract between the web app and the API, kept in the same package so the quiz screen and the marking code share one definition.
 
 - **The API** sends the generated JSON Schema to Claude as the required output format (structured outputs), so the model's reply has to match the shape.
 - **The API** then parses the reply with the Zod schema. That also runs the rules JSON Schema can't express ([How the contract is enforced](#how-the-contract-is-enforced)).

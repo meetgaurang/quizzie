@@ -65,3 +65,11 @@ export const answerSchema = z.discriminatedUnion("type", [
 export type Answer = z.infer<typeof answerSchema>;
 export type AnswerType = Answer["type"];
 export type AnswerOf<T extends AnswerType> = Extract<Answer, { type: T }>;
+
+export const SHORT_TEXT_LIMIT = 200;
+export const DESCRIPTIVE_LIMITS = { short: 2000, long: 5000, essay: 30000 } as const;
+
+export function countWords(text: string): number {
+  const trimmed = text.trim();
+  return trimmed === "" ? 0 : trimmed.split(/\s+/).length;
+}

@@ -1,0 +1,277 @@
+{
+  "contractVersion": "1",
+  "status": "ok",
+  "reason": null,
+  "title": "Shapes and fractions",
+  "level": {
+    "ages": {
+      "min": 10,
+      "max": 11
+    },
+    "label": "Year 5",
+    "curriculum": "Australian Curriculum"
+  },
+  "sourceAssessments": [
+    {
+      "sourceId": "s1",
+      "contentKind": "questions",
+      "hasAnswerKey": true,
+      "handwriting": "none",
+      "notes": "Skipped question 1, which has only pictures as options"
+    }
+  ],
+  "contexts": [],
+  "questions": [
+    {
+      "id": "q2",
+      "type": "multi_select",
+      "sourceNumber": "2",
+      "answerBasis": "answer_key",
+      "prompt": "Which fractions are equal to one half? Select all that apply.",
+      "contextId": null,
+      "sourceRefs": [
+        {
+          "sourceId": "s1",
+          "page": 1
+        }
+      ],
+      "image": null,
+      "explanation": null,
+      "options": [
+        {
+          "id": "a",
+          "text": "2/4",
+          "image": null
+        },
+        {
+          "id": "b",
+          "text": "3/6",
+          "image": null
+        },
+        {
+          "id": "c",
+          "text": "2/3",
+          "image": null
+        },
+        {
+          "id": "d",
+          "text": "5/10",
+          "image": null
+        }
+      ],
+      "correctOptionIds": ["a", "b", "d"]
+    },
+    {
+      "id": "q3",
+      "type": "true_false",
+      "sourceNumber": "3",
+      "answerBasis": "answer_key",
+      "prompt": "3/4 is greater than 2/3.",
+      "contextId": null,
+      "sourceRefs": [
+        {
+          "sourceId": "s1",
+          "page": 2
+        }
+      ],
+      "image": null,
+      "explanation": null,
+      "correctAnswer": true
+    },
+    {
+      "id": "q4",
+      "type": "short_answer",
+      "sourceNumber": "4",
+      "answerBasis": "answer_key",
+      "prompt": "What is 1/4 + 1/2? Write your answer as a fraction.",
+      "contextId": null,
+      "sourceRefs": [
+        {
+          "sourceId": "s1",
+          "page": 3
+        }
+      ],
+      "image": null,
+      "explanation": null,
+      "acceptedAnswers": ["3/4"]
+    },
+    {
+      "id": "q5",
+      "type": "ordering",
+      "sourceNumber": "5",
+      "answerBasis": "answer_key",
+      "prompt": "Put these fractions in order from smallest to largest.",
+      "contextId": null,
+      "sourceRefs": [
+        {
+          "sourceId": "s1",
+          "page": 3
+        }
+      ],
+      "image": null,
+      "explanation": null,
+      "items": [
+        {
+          "id": "i1",
+          "text": "1/2",
+          "image": null
+        },
+        {
+          "id": "i2",
+          "text": "1/8",
+          "image": null
+        },
+        {
+          "id": "i3",
+          "text": "3/4",
+          "image": null
+        },
+        {
+          "id": "i4",
+          "text": "1/4",
+          "image": null
+        }
+      ],
+      "correctOrder": ["i2", "i4", "i1", "i3"]
+    },
+    {
+      "id": "q6",
+      "type": "matching",
+      "sourceNumber": "6",
+      "answerBasis": "answer_key",
+      "prompt": "Match each shape to its number of sides.",
+      "contextId": null,
+      "sourceRefs": [
+        {
+          "sourceId": "s1",
+          "page": 3
+        }
+      ],
+      "image": null,
+      "explanation": null,
+      "leftItems": [
+        {
+          "id": "l1",
+          "text": "Triangle",
+          "image": null
+        },
+        {
+          "id": "l2",
+          "text": "Square",
+          "image": null
+        },
+        {
+          "id": "l3",
+          "text": "Pentagon",
+          "image": null
+        },
+        {
+          "id": "l4",
+          "text": "Hexagon",
+          "image": null
+        }
+      ],
+      "rightItems": [
+        {
+          "id": "r1",
+          "text": "3 sides",
+          "image": null
+        },
+        {
+          "id": "r2",
+          "text": "4 sides",
+          "image": null
+        },
+        {
+          "id": "r3",
+          "text": "5 sides",
+          "image": null
+        },
+        {
+          "id": "r4",
+          "text": "6 sides",
+          "image": null
+        },
+        {
+          "id": "r5",
+          "text": "8 sides",
+          "image": null
+        }
+      ],
+      "correctPairs": [
+        {
+          "leftId": "l1",
+          "rightId": "r1"
+        },
+        {
+          "leftId": "l2",
+          "rightId": "r2"
+        },
+        {
+          "leftId": "l3",
+          "rightId": "r3"
+        },
+        {
+          "leftId": "l4",
+          "rightId": "r4"
+        }
+      ]
+    },
+    {
+      "id": "q7",
+      "type": "fill_in_blanks",
+      "sourceNumber": "7",
+      "answerBasis": "answer_key",
+      "prompt": "In the fraction 3/4, the 3 is called the [[b1]] and the 4 is called the [[b2]].",
+      "contextId": null,
+      "sourceRefs": [
+        {
+          "sourceId": "s1",
+          "page": 3
+        }
+      ],
+      "image": null,
+      "explanation": null,
+      "blanks": [
+        {
+          "id": "b1",
+          "acceptedAnswers": ["numerator"]
+        },
+        {
+          "id": "b2",
+          "acceptedAnswers": ["denominator"]
+        }
+      ],
+      "wordBank": null
+    },
+    {
+      "id": "q8",
+      "type": "descriptive",
+      "sourceNumber": "8",
+      "answerBasis": "answer_key",
+      "prompt": "Explain why 2/4 is the same amount as 1/2.",
+      "contextId": null,
+      "sourceRefs": [
+        {
+          "sourceId": "s1",
+          "page": 3
+        }
+      ],
+      "image": null,
+      "explanation": null,
+      "length": "short",
+      "rubric": [
+        {
+          "criterion": "Equivalence explained",
+          "description": "Explains that 2 out of 4 equal parts is the same amount as 1 out of 2 equal parts, for example with a picture in words, or by dividing the top and bottom by 2.",
+          "maxPoints": 2
+        }
+      ],
+      "modelAnswer": "If you cut something into 4 equal parts and take 2, you have the same amount as cutting it into 2 equal parts and taking 1. Dividing the top and bottom of 2/4 by 2 gives 1/2.",
+      "suggestedWordRange": {
+        "min": 20,
+        "max": 60
+      }
+    }
+  ]
+}

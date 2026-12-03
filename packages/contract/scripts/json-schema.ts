@@ -4,11 +4,20 @@ import { z } from "zod";
 import {
   accountDetailsInputSchema,
   accountSettingsSchema,
+  answerFreeViewSchema,
   answerSchema,
   authConfigSchema,
   childProfileInputSchema,
+  extractionRequestSchema,
+  extractionResponseShape,
   meResponseSchema,
+  parentQuizResponseSchema,
+  questionGradingInputSchema,
+  quizAssignmentsInputSchema,
+  quizDetailsInputSchema,
   quizLevelSchema,
+  quizListResponseSchema,
+  quizSettingsSchema,
 } from "../src/index.ts";
 
 const outputDir = join(import.meta.dirname, "..", "json-schema");
@@ -21,6 +30,15 @@ const schemas: Record<string, z.ZodType> = {
   "account-details-input.schema.json": accountDetailsInputSchema,
   "account-settings.schema.json": accountSettingsSchema,
   "child-profile-input.schema.json": childProfileInputSchema,
+  "quiz-extraction-request.schema.json": extractionRequestSchema,
+  "quiz-extraction-response.schema.json": extractionResponseShape,
+  "answer-free-view.schema.json": answerFreeViewSchema,
+  "parent-quiz-response.schema.json": parentQuizResponseSchema,
+  "quiz-list-response.schema.json": quizListResponseSchema,
+  "quiz-details-input.schema.json": quizDetailsInputSchema,
+  "quiz-settings.schema.json": quizSettingsSchema,
+  "question-grading-input.schema.json": questionGradingInputSchema,
+  "quiz-assignments-input.schema.json": quizAssignmentsInputSchema,
 };
 
 function render(schema: z.ZodType): string {
