@@ -16,7 +16,7 @@ function DetailsPage() {
 
   async function goToAccount() {
     await router.invalidate();
-    await router.navigate({ to: "/" });
+    await router.navigate({ to: isNew ? "/" : "/account" });
   }
 
   return (
@@ -34,7 +34,7 @@ function DetailsPage() {
           <DetailsForm
             account={account}
             onSaved={goToAccount}
-            onCancel={isNew ? undefined : () => void router.navigate({ to: "/" })}
+            onCancel={isNew ? undefined : () => void router.navigate({ to: "/account" })}
           />
         </CardContent>
       </Card>

@@ -15,6 +15,8 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountRouteImport } from './routes/_app/account'
+import { Route as AppChildrenRouteImport } from './routes/_app/children'
+import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppQuizzesIndexRouteImport } from './routes/_app/quizzes/index'
 import { Route as AppQuizzesImportRouteImport } from './routes/_app/quizzes/import'
 import { Route as AppQuizzesQuizIdIndexRouteImport } from './routes/_app/quizzes/$quizId/index'
@@ -49,6 +51,16 @@ const AppAccountRoute = AppAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => AppRoute,
 } as any)
+const AppChildrenRoute = AppChildrenRouteImport.update({
+  id: '/children',
+  path: '/children',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppQuizzesIndexRoute = AppQuizzesIndexRouteImport.update({
   id: '/quizzes/',
   path: '/quizzes/',
@@ -76,6 +88,8 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/account': typeof AppAccountRoute
+  '/children': typeof AppChildrenRoute
+  '/settings': typeof AppSettingsRoute
   '/quizzes/import': typeof AppQuizzesImportRoute
   '/quizzes/': typeof AppQuizzesIndexRoute
   '/quizzes/$quizId/preview': typeof AppQuizzesQuizIdPreviewRoute
@@ -86,6 +100,8 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/account': typeof AppAccountRoute
+  '/children': typeof AppChildrenRoute
+  '/settings': typeof AppSettingsRoute
   '/': typeof AppIndexRoute
   '/quizzes/import': typeof AppQuizzesImportRoute
   '/quizzes': typeof AppQuizzesIndexRoute
@@ -99,6 +115,8 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/_app/account': typeof AppAccountRoute
+  '/_app/children': typeof AppChildrenRoute
+  '/_app/settings': typeof AppSettingsRoute
   '/_app/': typeof AppIndexRoute
   '/_app/quizzes/import': typeof AppQuizzesImportRoute
   '/_app/quizzes/': typeof AppQuizzesIndexRoute
@@ -113,6 +131,8 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-in'
     | '/account'
+    | '/children'
+    | '/settings'
     | '/quizzes/import'
     | '/quizzes/'
     | '/quizzes/$quizId/preview'
@@ -123,6 +143,8 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-in'
     | '/account'
+    | '/children'
+    | '/settings'
     | '/'
     | '/quizzes/import'
     | '/quizzes'
@@ -135,6 +157,8 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-in'
     | '/_app/account'
+    | '/_app/children'
+    | '/_app/settings'
     | '/_app/'
     | '/_app/quizzes/import'
     | '/_app/quizzes/'
@@ -193,6 +217,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAccountRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/children': {
+      id: '/_app/children'
+      path: '/children'
+      fullPath: '/children'
+      preLoaderRoute: typeof AppChildrenRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/quizzes/': {
       id: '/_app/quizzes/'
       path: '/quizzes'
@@ -226,6 +264,8 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAccountRoute: typeof AppAccountRoute
+  AppChildrenRoute: typeof AppChildrenRoute
+  AppSettingsRoute: typeof AppSettingsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppQuizzesImportRoute: typeof AppQuizzesImportRoute
   AppQuizzesIndexRoute: typeof AppQuizzesIndexRoute
@@ -235,6 +275,8 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAccountRoute: AppAccountRoute,
+  AppChildrenRoute: AppChildrenRoute,
+  AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,
   AppQuizzesImportRoute: AppQuizzesImportRoute,
   AppQuizzesIndexRoute: AppQuizzesIndexRoute,

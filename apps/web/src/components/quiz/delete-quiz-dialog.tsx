@@ -10,14 +10,13 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import { deleteQuiz, errorText } from "@/lib/api";
 
-export function DeleteQuizDialog({ quiz }: { quiz: ParentQuiz }) {
+type Props = { quiz: ParentQuiz; open: boolean; onOpenChange: (open: boolean) => void };
+
+export function DeleteQuizDialog({ quiz, open, onOpenChange }: Props) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,7 +25,7 @@ export function DeleteQuizDialog({ quiz }: { quiz: ParentQuiz }) {
     setError(null);
     try {
       await deleteQuiz(quiz.quizId);
-      setOpen(false);
+      onOpenChange(false);
       await router.invalidate();
       await router.navigate({ to: "/quizzes" });
     } catch (caught) {
@@ -37,8 +36,7 @@ export function DeleteQuizDialog({ quiz }: { quiz: ParentQuiz }) {
   }
 
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger render={<Button variant="ghost" size="sm" />}>Delete</AlertDialogTrigger>
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete “{quiz.title}”?</AlertDialogTitle>

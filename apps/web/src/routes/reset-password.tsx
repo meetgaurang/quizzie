@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -64,9 +64,9 @@ function ResetPasswordPage() {
               </Button>
             </form>
           ) : (
-            <Link to="/sign-in" className={buttonVariants()}>
+            <Button nativeButton={false} render={<Link to="/sign-in" />}>
               Back to sign in
-            </Link>
+            </Button>
           )}
         </CardContent>
       </Card>

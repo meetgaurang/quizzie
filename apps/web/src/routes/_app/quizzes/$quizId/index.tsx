@@ -1,16 +1,34 @@
 import { numberingGaps } from "@quizzie/contract";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
+import {
+  CircleAlertIcon,
+  EllipsisIcon,
+  EyeIcon,
+  PencilIcon,
+  SendIcon,
+  Trash2Icon,
+  TriangleAlertIcon,
+} from "lucide-react";
 import { useState } from "react";
+import { AppHeader, CrumbLink, CrumbPage, PageBody, PageTitle } from "@/components/page-header";
 import { AssignmentsForm } from "@/components/quiz/assignments-form";
 import { DeleteQuizDialog } from "@/components/quiz/delete-quiz-dialog";
 import { QuestionReview } from "@/components/quiz/question-review";
 import { QuizDetailsDialog } from "@/components/quiz/quiz-details-dialog";
 import { QuizSettingsForm } from "@/components/quiz/quiz-settings-form";
+import { QuizStatusBadge } from "@/components/quiz/quiz-status-badge";
 import { ContextPanel } from "@/components/quiz-player/shared";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ApiError, errorText, getQuiz, publishQuiz } from "@/lib/api";
 import { levelText } from "@/lib/quiz-labels";
 import { useAccount } from "@/lib/use-account";
@@ -27,6 +45,10 @@ export const Route = createFileRoute("/_app/quizzes/$quizId/")({
   component: QuizReviewPage,
 });
 
+function TabCount({ count }: { count: number }) {
+  return <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">{count}</span>;
+}
+
 function QuizReviewPage() {
   const quiz = Route.useLoaderData();
   const account = useAccount();
@@ -34,11 +56,13 @@ function QuizReviewPage() {
   const reload = () => router.invalidate();
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<{ message: string; problems: string[] } | null>(null);
+  const [dialog, setDialog] = useState<"details" | "delete" | null>(null);
 
   const gaps = numberingGaps(quiz.questions);
   const unanswered = quiz.questions.filter((q) => q.answerBasis === "none").length;
   const notes = quiz.sources.filter((source) => source.notes);
   const level = levelText(quiz.level);
+  const questionCount = `${quiz.questions.length} ${quiz.questions.length === 1 ? "question" : "questions"}`;
 
   async function publish() {
     setPublishing(true);
@@ -54,112 +78,156 @@ function QuizReviewPage() {
   }
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
-      <div className="flex flex-col gap-3">
-        <Link to="/quizzes" className="text-sm text-muted-foreground hover:text-foreground">
-          ← Your quizzes
-        </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="font-heading text-2xl font-semibold">{quiz.title}</h1>
-          <Badge variant={quiz.status === "published" ? "default" : "outline"}>
-            {quiz.status === "published" ? "Published" : "Draft"}
-          </Badge>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {[level ?? "No age range set", `${quiz.questions.length} questions`, `version ${quiz.quizVersion}`].join(
-            " · ",
-          )}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {quiz.status === "draft" && (
-            <Button size="sm" onClick={() => void publish()} disabled={publishing}>
-              {publishing ? "Publishing…" : "Publish"}
-            </Button>
-          )}
-          <Link
-            to="/quizzes/$quizId/preview"
-            params={{ quizId: quiz.quizId }}
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
-            Preview as a child
-          </Link>
-          <QuizDetailsDialog quiz={quiz} onSaved={reload} />
-          <DeleteQuizDialog quiz={quiz} />
-        </div>
-      </div>
+    <>
+      <AppHeader>
+        <CrumbLink render={<Link to="/quizzes" />}>Quizzes</CrumbLink>
+        <CrumbPage>{quiz.title}</CrumbPage>
+      </AppHeader>
+      <PageBody>
+        <PageTitle
+          title={quiz.title}
+          badge={<QuizStatusBadge status={quiz.status} />}
+          description={[level ?? "No age range set", questionCount, `version ${quiz.quizVersion}`].join(" · ")}
+          actions={
+            <>
+              {quiz.status === "draft" && (
+                <Button onClick={() => void publish()} disabled={publishing}>
+                  <SendIcon />
+                  {publishing ? "Publishing…" : "Publish"}
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                nativeButton={false}
+                render={<Link to="/quizzes/$quizId/preview" params={{ quizId: quiz.quizId }} />}
+              >
+                <EyeIcon />
+                Preview as a child
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label="More actions" />}>
+                  <EllipsisIcon />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-44">
+                  <DropdownMenuItem onClick={() => setDialog("details")}>
+                    <PencilIcon />
+                    Edit details
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onClick={() => setDialog("delete")}>
+                    <Trash2Icon />
+                    Delete quiz
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          }
+        />
 
-      {publishError && (
-        <Alert variant="destructive">
-          <AlertTitle>{publishError.message}</AlertTitle>
-          {publishError.problems.length > 0 && (
-            <AlertDescription>
+        {publishError && (
+          <Alert variant="destructive">
+            <CircleAlertIcon />
+            <AlertTitle>{publishError.message}</AlertTitle>
+            {publishError.problems.length > 0 && (
+              <AlertDescription>
+                <ul className="list-disc pl-4">
+                  {publishError.problems.map((problem) => (
+                    <li key={problem}>{problem}</li>
+                  ))}
+                </ul>
+              </AlertDescription>
+            )}
+          </Alert>
+        )}
+
+        {(unanswered > 0 || gaps.length > 0 || notes.length > 0) && (
+          <Alert className="border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+            <TriangleAlertIcon />
+            <AlertTitle>Check before publishing</AlertTitle>
+            <AlertDescription className="text-amber-900/90 dark:text-amber-200/90">
               <ul className="list-disc pl-4">
-                {publishError.problems.map((problem) => (
-                  <li key={problem}>{problem}</li>
+                {unanswered > 0 && (
+                  <li>
+                    {unanswered} {unanswered === 1 ? "question has" : "questions have"} no answer yet. Answering them
+                    comes in a later step.
+                  </li>
+                )}
+                {gaps.length > 0 && (
+                  <li>
+                    {gaps.length === 1 ? "Question" : "Questions"} {gaps.join(", ")} in the source may be missing.
+                  </li>
+                )}
+                {notes.map((source) => (
+                  <li key={source.sourceId}>
+                    {source.sourceId}: {source.notes}
+                  </li>
                 ))}
               </ul>
             </AlertDescription>
-          )}
-        </Alert>
-      )}
+          </Alert>
+        )}
 
-      {(unanswered > 0 || gaps.length > 0 || notes.length > 0) && (
-        <Alert>
-          <AlertTitle>Check before publishing</AlertTitle>
-          <AlertDescription>
-            <ul className="list-disc pl-4">
-              {unanswered > 0 && (
-                <li>
-                  {unanswered} {unanswered === 1 ? "question has" : "questions have"} no answer yet. Answering them
-                  comes in a later step.
-                </li>
-              )}
-              {gaps.length > 0 && (
-                <li>
-                  {gaps.length === 1 ? "Question" : "Questions"} {gaps.join(", ")} in the source may be missing.
-                </li>
-              )}
-              {notes.map((source) => (
-                <li key={source.sourceId}>
-                  {source.sourceId}: {source.notes}
-                </li>
-              ))}
-            </ul>
-          </AlertDescription>
-        </Alert>
-      )}
+        <Tabs defaultValue="questions" className="gap-4">
+          <TabsList className="w-full sm:w-fit">
+            <TabsTrigger value="questions" className="px-3">
+              Questions <TabCount count={quiz.questions.length} />
+            </TabsTrigger>
+            <TabsTrigger value="children" className="px-3">
+              Children <TabCount count={quiz.assignedProfileIds.length} />
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="px-3">
+              Settings
+            </TabsTrigger>
+          </TabsList>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Children</CardTitle>
-          <CardDescription>Who gets this quiz.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <AssignmentsForm quiz={quiz} profiles={account.profiles} onSaved={reload} />
-        </CardContent>
-      </Card>
+          <TabsContent value="questions" className="flex flex-col gap-4">
+            {quiz.contexts.map((context) => (
+              <ContextPanel key={context.id} context={{ ...context, image: null }} />
+            ))}
+            {quiz.questions.map((question, index) => (
+              <QuestionReview key={question.id} quiz={quiz} question={question} number={index + 1} onSaved={reload} />
+            ))}
+          </TabsContent>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Settings for this quiz</CardTitle>
-          <CardDescription>Use your account settings, or choose something different for this quiz.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <QuizSettingsForm quiz={quiz} accountSettings={account.settings} onSaved={reload} />
-        </CardContent>
-      </Card>
+          <TabsContent value="children">
+            <Card>
+              <CardHeader>
+                <CardTitle>Who gets this quiz</CardTitle>
+                <CardDescription>Choose which of your children get this quiz.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <AssignmentsForm quiz={quiz} profiles={account.profiles} onSaved={reload} />
+              </CardContent>
+            </Card>
+          </TabsContent>
 
-      <section className="flex flex-col gap-4" aria-labelledby="questions-heading">
-        <h2 id="questions-heading" className="font-heading text-lg font-semibold">
-          Questions and answers
-        </h2>
-        {quiz.contexts.map((context) => (
-          <ContextPanel key={context.id} context={{ ...context, image: null }} />
-        ))}
-        {quiz.questions.map((question, index) => (
-          <QuestionReview key={question.id} quiz={quiz} question={question} number={index + 1} onSaved={reload} />
-        ))}
-      </section>
-    </main>
+          <TabsContent value="settings">
+            <Card>
+              <CardHeader>
+                <CardTitle>Settings for this quiz</CardTitle>
+                <CardDescription>
+                  Use your account settings, or choose something different for this quiz.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <QuizSettingsForm quiz={quiz} accountSettings={account.settings} onSaved={reload} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </PageBody>
+
+      <QuizDetailsDialog
+        quiz={quiz}
+        open={dialog === "details"}
+        onOpenChange={(open) => setDialog(open ? "details" : null)}
+        onSaved={reload}
+      />
+      <DeleteQuizDialog
+        quiz={quiz}
+        open={dialog === "delete"}
+        onOpenChange={(open) => setDialog(open ? "delete" : null)}
+      />
+    </>
   );
 }

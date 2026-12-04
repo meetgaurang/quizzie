@@ -1,5 +1,6 @@
 import { createRootRoute, HeadContent, Link, Outlet, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import styles from "../styles.css?url";
 
 export const Route = createRootRoute({
@@ -10,6 +11,7 @@ export const Route = createRootRoute({
       { title: "Quizzie" },
     ],
     links: [{ rel: "stylesheet", href: styles }],
+    scripts: [{ children: THEME_BOOT_SCRIPT }],
   }),
   component: RootComponent,
   notFoundComponent: NotFound,
@@ -25,7 +27,7 @@ function RootComponent() {
 
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

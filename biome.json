@@ -47,8 +47,15 @@
         "rules": {
           "a11y": {
             "noLabelWithoutControl": "off",
+            "useFocusableInteractive": "off",
             "useKeyWithClickEvents": "off",
             "useSemanticElements": "off"
+          },
+          "correctness": {
+            "useExhaustiveDependencies": "off"
+          },
+          "suspicious": {
+            "noDocumentCookie": "off"
           }
         }
       }

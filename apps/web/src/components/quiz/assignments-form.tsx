@@ -17,8 +17,8 @@ export function AssignmentsForm({ quiz, profiles, onSaved }: Props) {
     return (
       <p className="text-sm text-muted-foreground">
         Add your children on the{" "}
-        <Link to="/account" className="underline underline-offset-4">
-          account page
+        <Link to="/children" className="underline underline-offset-4">
+          Children page
         </Link>{" "}
         first.
       </p>

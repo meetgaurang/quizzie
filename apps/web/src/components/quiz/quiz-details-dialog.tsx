@@ -8,21 +8,24 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { errorText, saveQuizDetails } from "@/lib/api";
 
-type Props = { quiz: ParentQuiz; onSaved: () => Promise<void> };
+type Props = {
+  quiz: ParentQuiz;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSaved: () => Promise<void>;
+};
 
 function optional(value: FormDataEntryValue | null): string | null {
   const text = String(value ?? "").trim();
   return text === "" ? null : text;
 }
 
-export function QuizDetailsDialog({ quiz, onSaved }: Props) {
-  const [open, setOpen] = useState(false);
+export function QuizDetailsDialog({ quiz, open, onOpenChange, onSaved }: Props) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,7 +51,7 @@ export function QuizDetailsDialog({ quiz, onSaved }: Props) {
     try {
       await saveQuizDetails(quiz.quizId, { title, level });
       await onSaved();
-      setOpen(false);
+      onOpenChange(false);
     } catch (caught) {
       setError(errorText(caught));
     } finally {
@@ -72,11 +75,10 @@ export function QuizDetailsDialog({ quiz, onSaved }: Props) {
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        setOpen(next);
+        onOpenChange(next);
         setError(null);
       }}
     >
-      <DialogTrigger render={<Button variant="outline" size="sm" />}>Edit details</DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
           <DialogHeader>

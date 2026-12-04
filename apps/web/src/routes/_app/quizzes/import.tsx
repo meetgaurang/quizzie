@@ -1,8 +1,9 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { type ChangeEvent, type FormEvent, useState } from "react";
+import { AppHeader, CrumbLink, CrumbPage, PageBody, PageTitle } from "@/components/page-header";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError, errorText, importQuiz } from "@/lib/api";
@@ -58,75 +59,78 @@ function ImportPage() {
   }
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-heading text-xl">Import a quiz</CardTitle>
-          <CardDescription>
-            Paste or choose a quiz extraction file: the JSON the AI will produce from your worksheets. It's saved as a
-            draft for you to check before publishing.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="quiz-file">File</Label>
-              <input
-                id="quiz-file"
-                type="file"
-                accept="application/json,.json"
-                onChange={(event) => void readFile(event)}
-                className="text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-1.5 file:text-sm file:font-medium"
-              />
-            </div>
-            {Object.keys(SAMPLES).length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="text-muted-foreground">Or load a sample:</span>
-                {Object.keys(SAMPLES).map((path) => (
-                  <Button key={path} type="button" variant="outline" size="sm" onClick={() => void loadSample(path)}>
-                    {sampleName(path)}
-                  </Button>
-                ))}
+    <>
+      <AppHeader>
+        <CrumbLink render={<Link to="/quizzes" />}>Quizzes</CrumbLink>
+        <CrumbPage>Import</CrumbPage>
+      </AppHeader>
+      <PageBody>
+        <PageTitle
+          title="Import a quiz"
+          description="Paste or choose a quiz extraction file: the JSON the AI will produce from your worksheets. It's saved as a draft for you to check before publishing."
+        />
+        <Card>
+          <CardContent>
+            <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="quiz-file">File</Label>
+                <input
+                  id="quiz-file"
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={(event) => void readFile(event)}
+                  className="text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-1.5 file:text-sm file:font-medium"
+                />
               </div>
-            )}
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="quiz-json">Quiz JSON</Label>
-              <Textarea
-                id="quiz-json"
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                rows={14}
-                spellCheck={false}
-                className="font-mono text-xs"
-                placeholder='{ "contractVersion": "1", "status": "ok", … }'
-                required
-              />
-            </div>
-            {error && (
-              <Alert variant="destructive">
-                <AlertTitle>{error.message}</AlertTitle>
-                {error.problems.length > 0 && (
-                  <AlertDescription>
-                    <ul className="list-disc pl-4">
-                      {error.problems.map((problem) => (
-                        <li key={problem}>{problem}</li>
-                      ))}
-                    </ul>
-                  </AlertDescription>
-                )}
-              </Alert>
-            )}
-            <div className="flex gap-2">
-              <Button type="submit" disabled={pending || text.trim() === ""}>
-                {pending ? "Importing…" : "Import"}
-              </Button>
-              <Link to="/quizzes" className={buttonVariants({ variant: "outline" })}>
-                Cancel
-              </Link>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-    </main>
+              {Object.keys(SAMPLES).length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="text-muted-foreground">Or load a sample:</span>
+                  {Object.keys(SAMPLES).map((path) => (
+                    <Button key={path} type="button" variant="outline" size="sm" onClick={() => void loadSample(path)}>
+                      {sampleName(path)}
+                    </Button>
+                  ))}
+                </div>
+              )}
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="quiz-json">Quiz JSON</Label>
+                <Textarea
+                  id="quiz-json"
+                  value={text}
+                  onChange={(event) => setText(event.target.value)}
+                  rows={14}
+                  spellCheck={false}
+                  className="font-mono text-xs"
+                  placeholder='{ "contractVersion": "1", "status": "ok", … }'
+                  required
+                />
+              </div>
+              {error && (
+                <Alert variant="destructive">
+                  <AlertTitle>{error.message}</AlertTitle>
+                  {error.problems.length > 0 && (
+                    <AlertDescription>
+                      <ul className="list-disc pl-4">
+                        {error.problems.map((problem) => (
+                          <li key={problem}>{problem}</li>
+                        ))}
+                      </ul>
+                    </AlertDescription>
+                  )}
+                </Alert>
+              )}
+              <div className="flex gap-2">
+                <Button type="submit" disabled={pending || text.trim() === ""}>
+                  {pending ? "Importing…" : "Import"}
+                </Button>
+                <Button variant="outline" nativeButton={false} render={<Link to="/quizzes" />}>
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      </PageBody>
+    </>
   );
 }
