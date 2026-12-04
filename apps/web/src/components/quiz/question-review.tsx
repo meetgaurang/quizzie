@@ -274,9 +274,6 @@ export function QuestionReview({ quiz, question, number, onSaved }: Props) {
     (ref) => quiz.sources.find((source) => source.sourceId === ref.sourceId)?.handwriting !== "none",
   );
   const unanswered = question.answerBasis === "none";
-  const pages = question.sourceRefs
-    .map((ref) => (ref.page === null ? ref.sourceId : `${ref.sourceId} page ${ref.page}`))
-    .join(", ");
 
   return (
     <Card>
@@ -318,7 +315,6 @@ export function QuestionReview({ quiz, question, number, onSaved }: Props) {
             This question comes from handwriting. Check it closely against your file.
           </p>
         )}
-        {pages && <p className="text-xs text-muted-foreground">Found in {pages}</p>}
         <GradingEditor quiz={quiz} question={question} onSaved={onSaved} />
       </CardContent>
     </Card>

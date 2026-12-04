@@ -60,7 +60,16 @@ function QuizReviewPage() {
 
   const gaps = numberingGaps(quiz.questions);
   const unanswered = quiz.questions.filter((q) => q.answerBasis === "none").length;
-  const notes = quiz.sources.filter((source) => source.notes);
+  const notes = quiz.sources.flatMap((source, index) =>
+    source.notes
+      ? [
+          {
+            sourceId: source.sourceId,
+            text: quiz.sources.length > 1 ? `File ${index + 1}: ${source.notes}` : source.notes,
+          },
+        ]
+      : [],
+  );
   const level = levelText(quiz.level);
   const questionCount = `${quiz.questions.length} ${quiz.questions.length === 1 ? "question" : "questions"}`;
 
@@ -157,10 +166,8 @@ function QuizReviewPage() {
                     {gaps.length === 1 ? "Question" : "Questions"} {gaps.join(", ")} in the source may be missing.
                   </li>
                 )}
-                {notes.map((source) => (
-                  <li key={source.sourceId}>
-                    {source.sourceId}: {source.notes}
-                  </li>
+                {notes.map((note) => (
+                  <li key={note.sourceId}>{note.text}</li>
                 ))}
               </ul>
             </AlertDescription>
