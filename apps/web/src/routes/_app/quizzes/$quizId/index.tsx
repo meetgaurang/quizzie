@@ -1,20 +1,12 @@
 import { numberingGaps } from "@quizzie/contract";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
-import {
-  CircleAlertIcon,
-  EllipsisIcon,
-  EyeIcon,
-  PencilIcon,
-  SendIcon,
-  Trash2Icon,
-  TriangleAlertIcon,
-} from "lucide-react";
+import { CircleAlertIcon, EllipsisIcon, EyeIcon, SendIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
 import { AppHeader, CrumbLink, CrumbPage, PageBody, PageTitle } from "@/components/page-header";
 import { AssignmentsForm } from "@/components/quiz/assignments-form";
 import { DeleteQuizDialog } from "@/components/quiz/delete-quiz-dialog";
 import { QuestionReview } from "@/components/quiz/question-review";
-import { QuizDetailsDialog } from "@/components/quiz/quiz-details-dialog";
+import { QuizDetailsForm } from "@/components/quiz/quiz-details-form";
 import { QuizSettingsForm } from "@/components/quiz/quiz-settings-form";
 import { QuizStatusBadge } from "@/components/quiz/quiz-status-badge";
 import { ContextPanel } from "@/components/quiz-player/shared";
@@ -25,7 +17,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -56,7 +47,7 @@ function QuizReviewPage() {
   const reload = () => router.invalidate();
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<{ message: string; problems: string[] } | null>(null);
-  const [dialog, setDialog] = useState<"details" | "delete" | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const gaps = numberingGaps(quiz.questions);
   const unanswered = quiz.questions.filter((q) => q.answerBasis === "none").length;
@@ -118,12 +109,7 @@ function QuizReviewPage() {
                   <EllipsisIcon />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="min-w-44">
-                  <DropdownMenuItem onClick={() => setDialog("details")}>
-                    <PencilIcon />
-                    Edit details
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onClick={() => setDialog("delete")}>
+                  <DropdownMenuItem variant="destructive" onClick={() => setDeleting(true)}>
                     <Trash2Icon />
                     Delete quiz
                   </DropdownMenuItem>
@@ -152,7 +138,7 @@ function QuizReviewPage() {
         {(unanswered > 0 || gaps.length > 0 || notes.length > 0) && (
           <Alert className="border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
             <TriangleAlertIcon />
-            <AlertTitle>Check before publishing</AlertTitle>
+            <AlertTitle>{quiz.status === "published" ? "Worth checking" : "Check before publishing"}</AlertTitle>
             <AlertDescription className="text-amber-900/90 dark:text-amber-200/90">
               <ul className="list-disc pl-4">
                 {unanswered > 0 && (
@@ -182,8 +168,8 @@ function QuizReviewPage() {
             <TabsTrigger value="children" className="px-3">
               Children <TabCount count={quiz.assignedProfileIds.length} />
             </TabsTrigger>
-            <TabsTrigger value="settings" className="px-3">
-              Settings
+            <TabsTrigger value="details" className="px-3">
+              Details
             </TabsTrigger>
           </TabsList>
 
@@ -208,7 +194,16 @@ function QuizReviewPage() {
             </Card>
           </TabsContent>
 
-          <TabsContent value="settings">
+          <TabsContent value="details" className="flex flex-col gap-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>About this quiz</CardTitle>
+                <CardDescription>Changing these makes a new version of the quiz.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <QuizDetailsForm quiz={quiz} onSaved={reload} />
+              </CardContent>
+            </Card>
             <Card>
               <CardHeader>
                 <CardTitle>Settings for this quiz</CardTitle>
@@ -224,17 +219,7 @@ function QuizReviewPage() {
         </Tabs>
       </PageBody>
 
-      <QuizDetailsDialog
-        quiz={quiz}
-        open={dialog === "details"}
-        onOpenChange={(open) => setDialog(open ? "details" : null)}
-        onSaved={reload}
-      />
-      <DeleteQuizDialog
-        quiz={quiz}
-        open={dialog === "delete"}
-        onOpenChange={(open) => setDialog(open ? "delete" : null)}
-      />
+      <DeleteQuizDialog quiz={quiz} open={deleting} onOpenChange={setDeleting} />
     </>
   );
 }

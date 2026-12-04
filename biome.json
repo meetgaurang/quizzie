@@ -8,6 +8,7 @@
   "files": {
     "includes": [
       "**",
+      "!.claude",
       "!example",
       "!docs",
       "!**/routeTree.gen.ts",
