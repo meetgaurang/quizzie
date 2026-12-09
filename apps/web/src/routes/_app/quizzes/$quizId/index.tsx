@@ -197,7 +197,7 @@ function QuizReviewPage() {
           <TabsContent value="details" className="flex flex-col gap-4">
             <Card>
               <CardHeader>
-                <CardTitle>About this quiz</CardTitle>
+                <CardTitle className="text-lg font-semibold">About this quiz</CardTitle>
                 <CardDescription>Changing these makes a new version of the quiz.</CardDescription>
               </CardHeader>
               <CardContent>
@@ -206,10 +206,9 @@ function QuizReviewPage() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>Settings for this quiz</CardTitle>
+                <CardTitle className="text-lg font-semibold">Settings for this quiz</CardTitle>
                 <CardDescription>
-                  Use your account settings, or choose something different for this quiz. Changing how answers are
-                  marked makes a new version of the quiz.
+                  Use your account settings, or choose something different for this quiz.
                 </CardDescription>
               </CardHeader>
               <CardContent>

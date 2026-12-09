@@ -16,7 +16,7 @@ export function SettingSelect<T extends string>({
 }: {
   id: string;
   label: string;
-  hint: string;
+  hint?: string;
   labels: Record<T, string>;
   value: T;
   onChange: (value: T) => void;
@@ -38,7 +38,7 @@ export function SettingSelect<T extends string>({
           ))}
         </SelectContent>
       </Select>
-      <p className="text-xs text-muted-foreground">{hint}</p>
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }

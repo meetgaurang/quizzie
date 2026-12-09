@@ -1,5 +1,5 @@
 import type { AccountSettings, ParentQuiz, QuestionType, QuizSettings } from "@quizzie/contract";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { SettingSelect } from "@/components/setting-select";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -52,6 +52,26 @@ function OverrideSelect({
   );
 }
 
+function SettingsSection({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-4 border-t pt-5 first:border-t-0 first:pt-0">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h3>
+        {description && <p className="text-xs text-muted-foreground">{description}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 export function QuizSettingsForm({ quiz, accountSettings, onSaved }: Props) {
   const [draft, setDraft] = useState<QuizSettings>(quiz.settings);
   const [pending, setPending] = useState(false);
@@ -80,53 +100,59 @@ export function QuizSettingsForm({ quiz, accountSettings, onSaved }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <OverrideSelect
-        id="quiz-result-visibility"
-        label="What children see after this quiz"
-        labels={RESULT_VISIBILITY_LABELS}
-        accountValue={accountSettings.resultVisibility}
-        value={draft.resultVisibility}
-        onChange={(value) => update({ resultVisibility: value as QuizSettings["resultVisibility"] })}
-      />
-      <OverrideSelect
-        id="quiz-show-points"
-        label="Points on each question while taking this quiz"
-        labels={POINTS_LABELS}
-        accountValue={String(accountSettings.showQuestionPoints)}
-        value={draft.showQuestionPoints === null ? null : String(draft.showQuestionPoints)}
-        onChange={(value) => update({ showQuestionPoints: value === null ? null : value === "true" })}
-      />
-      {hasShortAnswers && (
-        <SettingSelect
-          id="quiz-short-answer-evaluation"
-          label="Short answers, labels and blanks"
-          hint="How every short answer, label and blank in this quiz is marked."
-          labels={SHORT_ANSWER_EVALUATION_LABELS}
-          value={draft.shortAnswerEvaluation}
-          onChange={(shortAnswerEvaluation) => update({ shortAnswerEvaluation })}
-          className="w-full sm:w-96"
+    <div className="flex flex-col gap-6">
+      <SettingsSection title="Taking this quiz">
+        <OverrideSelect
+          id="quiz-show-points"
+          label="Points on each question"
+          labels={POINTS_LABELS}
+          accountValue={String(accountSettings.showQuestionPoints)}
+          value={draft.showQuestionPoints === null ? null : String(draft.showQuestionPoints)}
+          onChange={(value) => update({ showQuestionPoints: value === null ? null : value === "true" })}
         />
-      )}
-      {hasWritten && (
-        <SettingSelect
-          id="quiz-descriptive-evaluation"
-          label="Written answers"
-          hint="How every written answer in this quiz is marked."
-          labels={DESCRIPTIVE_EVALUATION_LABELS}
-          value={draft.descriptiveEvaluation}
-          onChange={(descriptiveEvaluation) => update({ descriptiveEvaluation })}
-          className="w-full sm:w-96"
+        <OverrideSelect
+          id="quiz-answer-upload"
+          label="Photo answers"
+          labels={UPLOAD_LABELS}
+          accountValue={String(accountSettings.allowAnswerUpload)}
+          value={draft.allowAnswerUpload === null ? null : String(draft.allowAnswerUpload)}
+          onChange={(value) => update({ allowAnswerUpload: value === null ? null : value === "true" })}
         />
+      </SettingsSection>
+      {(hasShortAnswers || hasWritten) && (
+        <SettingsSection title="Marking" description="Changing how answers are marked makes a new version of the quiz.">
+          {hasShortAnswers && (
+            <SettingSelect
+              id="quiz-short-answer-evaluation"
+              label="Short answers, labels and blanks"
+              labels={SHORT_ANSWER_EVALUATION_LABELS}
+              value={draft.shortAnswerEvaluation}
+              onChange={(shortAnswerEvaluation) => update({ shortAnswerEvaluation })}
+              className="w-full sm:w-96"
+            />
+          )}
+          {hasWritten && (
+            <SettingSelect
+              id="quiz-descriptive-evaluation"
+              label="Written answers"
+              labels={DESCRIPTIVE_EVALUATION_LABELS}
+              value={draft.descriptiveEvaluation}
+              onChange={(descriptiveEvaluation) => update({ descriptiveEvaluation })}
+              className="w-full sm:w-96"
+            />
+          )}
+        </SettingsSection>
       )}
-      <OverrideSelect
-        id="quiz-answer-upload"
-        label="Photo answers"
-        labels={UPLOAD_LABELS}
-        accountValue={String(accountSettings.allowAnswerUpload)}
-        value={draft.allowAnswerUpload === null ? null : String(draft.allowAnswerUpload)}
-        onChange={(value) => update({ allowAnswerUpload: value === null ? null : value === "true" })}
-      />
+      <SettingsSection title="Results">
+        <OverrideSelect
+          id="quiz-result-visibility"
+          label="What children see after this quiz"
+          labels={RESULT_VISIBILITY_LABELS}
+          accountValue={accountSettings.resultVisibility}
+          value={draft.resultVisibility}
+          onChange={(value) => update({ resultVisibility: value as QuizSettings["resultVisibility"] })}
+        />
+      </SettingsSection>
       <div className="flex items-center gap-3">
         <Button variant="outline" onClick={() => void save()} disabled={!changed || pending}>
           {pending ? "Saving…" : "Save settings"}
