@@ -6,6 +6,7 @@ import {
   SHORT_ANSWER_EVALUATIONS,
   type StoredContext,
   type StoredQuestion,
+  TIME_LIMITS,
 } from "@quizzie/contract";
 import { sql } from "drizzle-orm";
 import {
@@ -24,6 +25,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 export const resultVisibility = pgEnum("result_visibility", RESULT_VISIBILITIES);
+export const timeLimit = pgEnum("time_limit", TIME_LIMITS);
 export const shortAnswerEvaluation = pgEnum("short_answer_evaluation", SHORT_ANSWER_EVALUATIONS);
 export const descriptiveEvaluation = pgEnum("descriptive_evaluation", DESCRIPTIVE_EVALUATIONS);
 
@@ -80,6 +82,8 @@ export const quizzes = pgTable(
     copiedFromQuizVersion: integer(),
     title: text().notNull(),
     level: jsonb().$type<QuizLevel>(),
+    durationMinutes: integer(),
+    timeLimit: timeLimit().notNull(),
     status: quizStatus().notNull().default("draft"),
     quizVersion: integer().notNull().default(1),
     shortAnswerEvaluation: shortAnswerEvaluation().notNull(),

@@ -66,9 +66,19 @@ Top level:
 | `reason` | string \| null | Required when `status` is `insufficient_content`, e.g. "The image is too blurry to read" |
 | `title` | string | Suggested quiz title |
 | `level` | `QuizLevel` \| null | Who the quiz is for, only if the sources say or clearly show it (e.g. "Year 2 Maths" in a heading). Otherwise `null`. A suggestion the parent confirms or changes in review |
+| `duration` | `Duration` \| null | How long the quiz should take. Required when `status` is `ok`, `null` when `insufficient_content` |
 | `sourceAssessments` | `SourceAssessment[]` | Exactly one per source |
 | `contexts` | `Context[]` | Shared material that questions depend on ([Question fields every type has](#question-fields-every-type-has)). Empty if there is none |
 | `questions` | `Question[]` | At least 1 when `ok`, empty when `insufficient_content` |
+
+`Duration` — how long the quiz should take:
+
+| Field | Type | Notes |
+|---|---|---|
+| `minutes` | integer, 1–300 | Whole minutes |
+| `basis` | `"source"` \| `"estimated"` | `source`: the sources state it, e.g. "Time allowed: 45 minutes" or "Time: 1 hour". Use that time as written. If the sources give different times, use the one for the questions extracted. `estimated`: the sources don't say, so the model suggests one |
+
+When estimating, the model allows time for reading as well as answering, for a child at the quiz's `level` (or a typical child the questions suit when `level` is `null`): about 1 minute for each choice, true/false, matching or ordering question, 2 for each short answer, label set or set of blanks, and for descriptive answers about 1 minute per 10 words of `suggestedWordRange.max`. Reading a context adds time for its length. The total is rounded up to the nearest 5 minutes. Either way, the parent can change the duration or remove it in review ([Duration and time limit](product-rules.md#duration-and-time-limit)).
 
 `SourceAssessment` — what the model decided about each file:
 
@@ -181,6 +191,7 @@ All three lengths are graded the same way, against the rubric. For `short` and `
   "status": "ok",
   "reason": null,
   "title": "Photosynthesis — Chapter 4",
+  "duration": { "minutes": 20, "basis": "estimated" },
   "sourceAssessments": [
     { "sourceId": "s1", "contentKind": "questions", "hasAnswerKey": true, "handwriting": "none", "notes": null },
     { "sourceId": "s2", "contentKind": "questions", "hasAnswerKey": false, "handwriting": "none", "notes": "Photo is slightly tilted but readable" }

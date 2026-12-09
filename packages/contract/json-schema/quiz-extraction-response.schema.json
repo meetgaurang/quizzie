@@ -88,6 +88,35 @@
         }
       ]
     },
+    "duration": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "minutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 300
+            },
+            "basis": {
+              "type": "string",
+              "enum": [
+                "source",
+                "estimated"
+              ]
+            }
+          },
+          "required": [
+            "minutes",
+            "basis"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "sourceAssessments": {
       "minItems": 1,
       "type": "array",
@@ -2678,6 +2707,7 @@
     "reason",
     "title",
     "level",
+    "duration",
     "sourceAssessments",
     "contexts",
     "questions"

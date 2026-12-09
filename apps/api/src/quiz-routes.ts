@@ -116,6 +116,8 @@ export function registerQuizRoutes(app: FastifyInstance, { db, requireAccount, p
         quizVersion: quiz.quizVersion,
         title: quiz.title,
         showQuestionPoints: quiz.showQuestionPoints ?? account.showQuestionPoints,
+        durationMinutes: quiz.durationMinutes,
+        timeLimit: quiz.timeLimit,
         contexts: quiz.contexts,
         questions: quiz.questions,
       },

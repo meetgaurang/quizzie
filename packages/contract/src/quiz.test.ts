@@ -43,6 +43,12 @@ describe("contract A samples", () => {
 });
 
 describe("contract A rules", () => {
+  it("needs a duration on an ok result, in whole minutes up to 300", () => {
+    expect(messages({ ...photosynthesis, duration: null })).toContain("An ok result needs a duration");
+    expect(check({ ...photosynthesis, duration: { minutes: 301, basis: "source" } }).success).toBe(false);
+    expect(check({ ...photosynthesis, duration: { minutes: 12.5, basis: "estimated" } }).success).toBe(false);
+  });
+
   it("rejects a correct option that isn't an option", () => {
     expect(messages(withQuestion(0, (q) => Object.assign(q, { correctOptionId: "z" })))).toContain(
       "Question q1: correctOptionId z is not an option",
@@ -132,6 +138,8 @@ describe("answer-free view", () => {
           quizVersion: 1,
           title: json.title,
           showQuestionPoints: true,
+          durationMinutes: null,
+          timeLimit: "none",
           contexts: json.contexts.map((context) => ({ ...context, image: null })),
           questions,
         },
@@ -156,6 +164,8 @@ describe("answer-free view", () => {
         quizVersion: 1,
         title: "Ordering",
         showQuestionPoints: true,
+        durationMinutes: null,
+        timeLimit: "none",
         contexts: [],
         questions: [
           {

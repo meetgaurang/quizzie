@@ -68,6 +68,8 @@ describe("importing a quiz", () => {
       title: "The water cycle",
       owner: { kind: "account" },
       settings: { shortAnswerEvaluation: "accepted_answers_only", descriptiveEvaluation: "ai_auto" },
+      durationMinutes: 40,
+      timeLimit: "not_enforced",
     });
     expect(quiz.sources).toEqual([expect.objectContaining({ sourceId: "s1", contentKind: "questions" })]);
 
@@ -141,13 +143,36 @@ describe("a parent's quizzes", () => {
     for (const [method, url, payload] of [
       ["GET", `/quizzes/${quiz.quizId}`],
       ["GET", `/quizzes/${quiz.quizId}/preview`],
-      ["PUT", `/quizzes/${quiz.quizId}/details`, { title: "Mine now", level: null }],
+      [
+        "PUT",
+        `/quizzes/${quiz.quizId}/details`,
+        { title: "Mine now", level: null, durationMinutes: null, timeLimit: "none" },
+      ],
       ["POST", `/quizzes/${quiz.quizId}/publish`],
       ["DELETE", `/quizzes/${quiz.quizId}`],
     ] as const) {
       expect((await samApi(method, url, payload)).statusCode).toBe(404);
     }
     expect((await samApi("GET", "/quizzes/not-a-uuid")).statusCode).toBe(404);
+  });
+
+  it("needs a duration for a time limit, and shows the limit in the preview only when there is one", async () => {
+    const api = await signedIn(alex);
+    const quiz = await importSample(api, "photosynthesis");
+    const detailsUrl = `/quizzes/${quiz.quizId}/details`;
+    const previewLimit = async () => (await api("GET", `/quizzes/${quiz.quizId}/preview`)).json().timeLimit;
+    expect(await previewLimit()).toEqual({ minutes: 15, enforced: false });
+
+    const base = { title: quiz.title, level: quiz.level };
+    expect((await api("PUT", detailsUrl, { ...base, durationMinutes: null, timeLimit: "enforced" })).statusCode).toBe(
+      400,
+    );
+
+    await api("PUT", detailsUrl, { ...base, durationMinutes: 30, timeLimit: "enforced" });
+    expect(await previewLimit()).toEqual({ minutes: 30, enforced: true });
+
+    await api("PUT", detailsUrl, { ...base, durationMinutes: 30, timeLimit: "none" });
+    expect(await previewLimit()).toBeNull();
   });
 
   it("shows question points in the preview unless the quiz or the account hides them", async () => {
@@ -196,12 +221,19 @@ describe("editing a quiz", () => {
     expect((await api("PUT", url("q99"), { points: 1 })).statusCode).toBe(404);
   });
 
-  it("counts a version for the title, level and marking, but not for other settings", async () => {
+  it("counts a version for the title, level, time limit and marking, but not for other settings", async () => {
     const api = await signedIn(alex);
     const quiz = await importSample(api, "photosynthesis");
     const level = { ages: { min: 11, max: 13 }, label: "Year 6–7", curriculum: null };
-    const details = (await api("PUT", `/quizzes/${quiz.quizId}/details`, { title: " Plants ", level })).json().quiz;
-    expect(details).toMatchObject({ title: "Plants", level, quizVersion: 2 });
+    const input = { title: " Plants ", level, durationMinutes: 25, timeLimit: "enforced" };
+    const details = (await api("PUT", `/quizzes/${quiz.quizId}/details`, input)).json().quiz;
+    expect(details).toMatchObject({
+      title: "Plants",
+      level,
+      durationMinutes: 25,
+      timeLimit: "enforced",
+      quizVersion: 2,
+    });
 
     const settingsUrl = `/quizzes/${quiz.quizId}/settings`;
     const settings = { ...quiz.settings, resultVisibility: "score_only", showQuestionPoints: false };

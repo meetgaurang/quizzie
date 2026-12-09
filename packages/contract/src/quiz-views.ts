@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { DESCRIPTIVE_LENGTHS, idSchema, type StoredImage, wordRangeSchema } from "./question-shapes.ts";
-import type { StoredContext, StoredQuestion } from "./quiz.ts";
+import type { StoredContext, StoredQuestion, TimeLimit } from "./quiz.ts";
 
 export const viewImageSchema = z.object({ url: z.string().min(1), description: z.string().min(1) });
 export type ViewImage = z.infer<typeof viewImageSchema>;
@@ -68,6 +68,7 @@ export const answerFreeViewSchema = z.object({
   quizVersion: z.number().int().positive(),
   title: z.string(),
   showQuestionPoints: z.boolean(),
+  timeLimit: z.object({ minutes: z.number().int().positive(), enforced: z.boolean() }).nullable(),
   contexts: z.array(viewContextSchema),
   questions: z.array(viewQuestionSchema),
 });
@@ -134,6 +135,8 @@ export function toAnswerFreeView(
     quizVersion: number;
     title: string;
     showQuestionPoints: boolean;
+    durationMinutes: number | null;
+    timeLimit: TimeLimit;
     contexts: StoredContext[];
     questions: StoredQuestion[];
   },
@@ -144,6 +147,10 @@ export function toAnswerFreeView(
     quizVersion: quiz.quizVersion,
     title: quiz.title,
     showQuestionPoints: quiz.showQuestionPoints,
+    timeLimit:
+      quiz.timeLimit === "none" || quiz.durationMinutes === null
+        ? null
+        : { minutes: quiz.durationMinutes, enforced: quiz.timeLimit === "enforced" },
     contexts: quiz.contexts.map((context) => ({
       id: context.id,
       title: context.title,

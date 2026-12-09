@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ApiError, errorText, getQuiz, publishQuiz } from "@/lib/api";
-import { levelText, totalPointsText } from "@/lib/quiz-labels";
+import { levelText, timeLimitText, totalPointsText } from "@/lib/quiz-labels";
 import { useAccount } from "@/lib/use-account";
 
 export const Route = createFileRoute("/_app/quizzes/$quizId/")({
@@ -91,8 +91,11 @@ function QuizReviewPage() {
             level ?? "No age range set",
             questionCount,
             totalPointsText(quiz.questions),
+            timeLimitText(quiz),
             `version ${quiz.quizVersion}`,
-          ].join(" · ")}
+          ]
+            .filter(Boolean)
+            .join(" · ")}
           actions={
             <>
               {quiz.status === "draft" && (

@@ -1,5 +1,5 @@
 {
-  "id": "3e6b00a2-0061-4045-acdb-7cf3a2923593",
+  "id": "289d3251-58fd-4423-9322-bdd74c0cd28b",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -483,6 +483,19 @@
           "primaryKey": false,
           "notNull": false
         },
+        "duration_minutes": {
+          "name": "duration_minutes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "time_limit": {
+          "name": "time_limit",
+          "type": "time_limit",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
         "status": {
           "name": "status",
           "type": "quiz_status",
@@ -655,6 +668,15 @@
       "values": [
         "accepted_answers_only",
         "accepted_answers_then_ai"
+      ]
+    },
+    "public.time_limit": {
+      "name": "time_limit",
+      "schema": "public",
+      "values": [
+        "none",
+        "not_enforced",
+        "enforced"
       ]
     }
   },

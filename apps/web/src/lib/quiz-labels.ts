@@ -1,4 +1,4 @@
-import type { AnswerBasis, QuestionType, QuizLevel } from "@quizzie/contract";
+import type { AnswerBasis, QuestionType, QuizLevel, TimeLimit } from "@quizzie/contract";
 
 export const TYPE_LABELS: Record<QuestionType, string> = {
   single_choice: "Single choice",
@@ -34,4 +34,26 @@ export function totalPointsText(questions: { points: number | null }[]): string 
 export function pointsText(points: number | null): string {
   if (points === null) return "No points yet";
   return `${points} ${points === 1 ? "point" : "points"}`;
+}
+
+export const TIME_LIMIT_LABELS: Record<TimeLimit, string> = {
+  none: "No time limit",
+  not_enforced: "Time limit (not enforced)",
+  enforced: "Time limit (enforced)",
+};
+
+export function durationText(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  const parts = [
+    hours > 0 ? `${hours} ${hours === 1 ? "hour" : "hours"}` : null,
+    rest > 0 ? `${rest} ${rest === 1 ? "minute" : "minutes"}` : null,
+  ];
+  return parts.filter(Boolean).join(" ");
+}
+
+export function timeLimitText(quiz: { durationMinutes: number | null; timeLimit: TimeLimit }): string | null {
+  if (quiz.timeLimit === "none" || quiz.durationMinutes === null) return null;
+  const duration = durationText(quiz.durationMinutes);
+  return quiz.timeLimit === "enforced" ? `${duration}, enforced` : duration;
 }

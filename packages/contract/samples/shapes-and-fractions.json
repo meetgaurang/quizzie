@@ -11,6 +11,7 @@
     "label": "Year 5",
     "curriculum": "Australian Curriculum"
   },
+  "duration": { "minutes": 20, "basis": "estimated" },
   "sourceAssessments": [
     {
       "sourceId": "s1",

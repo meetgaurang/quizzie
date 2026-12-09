@@ -13,6 +13,7 @@ export function SettingSelect<T extends string>({
   value,
   onChange,
   className = "w-full sm:w-80",
+  disabled = false,
 }: {
   id: string;
   label: string;
@@ -21,12 +22,13 @@ export function SettingSelect<T extends string>({
   value: T;
   onChange: (value: T) => void;
   className?: string;
+  disabled?: boolean;
 }) {
   const items = itemsFrom(labels);
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{label}</Label>
-      <Select items={items} value={value} onValueChange={(next) => next && onChange(next)}>
+      <Select items={items} value={value} onValueChange={(next) => next && onChange(next)} disabled={disabled}>
         <SelectTrigger id={id} className={className}>
           <SelectValue />
         </SelectTrigger>

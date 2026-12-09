@@ -12,10 +12,14 @@ import {
   storedImageSchema,
   TITLE_MAX_LENGTH,
 } from "./question-shapes.ts";
-import { sourceAssessmentSchema } from "./quiz-extraction.ts";
+import { durationMinutesSchema, sourceAssessmentSchema } from "./quiz-extraction.ts";
 
 export const ANSWER_BASES = ["answer_key", "ai_solved", "manual_entry", "none"] as const;
 export type AnswerBasis = (typeof ANSWER_BASES)[number];
+
+export const TIME_LIMITS = ["none", "not_enforced", "enforced"] as const;
+export const timeLimitSchema = z.enum(TIME_LIMITS);
+export type TimeLimit = z.infer<typeof timeLimitSchema>;
 
 export const QUIZ_STATUSES = ["draft", "published"] as const;
 export type QuizStatus = (typeof QUIZ_STATUSES)[number];
@@ -113,6 +117,8 @@ export const parentQuizSchema = z.object({
   status: z.enum(QUIZ_STATUSES),
   title: z.string().min(1),
   level: quizLevelSchema.nullable(),
+  durationMinutes: durationMinutesSchema.nullable(),
+  timeLimit: timeLimitSchema,
   owner: quizOwnerSchema,
   copiedFrom: z.object({ quizId: z.uuid(), quizVersion: z.number().int().positive() }).nullable(),
   settings: quizSettingsSchema,
@@ -140,10 +146,17 @@ export const quizSummarySchema = z.object({
 export type QuizSummary = z.infer<typeof quizSummarySchema>;
 export const quizListResponseSchema = z.object({ quizzes: z.array(quizSummarySchema) });
 
-export const quizDetailsInputSchema = z.object({
-  title: z.string().trim().min(1).max(TITLE_MAX_LENGTH),
-  level: quizLevelSchema.nullable(),
-});
+export const quizDetailsInputSchema = z
+  .object({
+    title: z.string().trim().min(1).max(TITLE_MAX_LENGTH),
+    level: quizLevelSchema.nullable(),
+    durationMinutes: durationMinutesSchema.nullable(),
+    timeLimit: timeLimitSchema,
+  })
+  .refine((details) => details.timeLimit === "none" || details.durationMinutes !== null, {
+    message: "A time limit needs a duration",
+    path: ["timeLimit"],
+  });
 export type QuizDetailsInput = z.infer<typeof quizDetailsInputSchema>;
 
 export const questionPointsInputSchema = z.object({ points: pointsSchema });

@@ -37,6 +37,15 @@ export const sourceAssessmentSchema = z.object({
 });
 export type SourceAssessment = z.infer<typeof sourceAssessmentSchema>;
 
+export const DURATION_MAX_MINUTES = 300;
+export const durationMinutesSchema = z.number().int().min(1).max(DURATION_MAX_MINUTES);
+
+export const extractedDurationSchema = z.object({
+  minutes: durationMinutesSchema,
+  basis: z.enum(["source", "estimated"]),
+});
+export type ExtractedDuration = z.infer<typeof extractedDurationSchema>;
+
 const extractionShapes = shapesWithImage(imageRefSchema);
 
 export const extractedContextSchema = extractionShapes.context.extend({
@@ -64,6 +73,7 @@ export const extractionResponseShape = z.object({
   reason: z.string().min(1).nullable(),
   title: z.string().min(1),
   level: quizLevelSchema.nullable(),
+  duration: extractedDurationSchema.nullable(),
   sourceAssessments: z.array(sourceAssessmentSchema).min(1),
   contexts: z.array(extractedContextSchema),
   questions: z.array(extractedQuestionSchema).max(MAX_QUESTIONS_HARD_LIMIT),
@@ -103,6 +113,7 @@ export function extractionProblems(response: ExtractionResponse, check: Extracti
   const problems: string[] = [];
   if (response.status === "ok" && response.questions.length === 0)
     problems.push("An ok result needs at least one question");
+  if (response.status === "ok" && response.duration === null) problems.push("An ok result needs a duration");
   if (response.status === "insufficient_content") {
     if (response.questions.length > 0) problems.push("An insufficient_content result must have no questions");
     if (response.reason === null) problems.push("An insufficient_content result needs a reason");

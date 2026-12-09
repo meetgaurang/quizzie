@@ -79,6 +79,28 @@ Whether a child sees what each question is worth ("Question 1 · 2 points"), and
 - It only changes what the child sees, not how answers are graded, so it does not increment `quizVersion`.
 - The answer-free view carries the effective value as `showQuestionPoints` ([App contract](app-contract.md)). The points themselves are still sent, because they aren't part of the answer key. Results after submitting follow `resultVisibility`, not this setting.
 
+## Duration and time limit
+
+A quiz can have a **duration**: how long it should take, in whole minutes from 1 to 300. It is optional.
+
+- **From the AI:** extraction always returns one ([Contract A response](ai-contract.md#contract-a-response)): the time printed on the sources if there is one, otherwise an estimate. A new quiz starts with that duration and `not_enforced`.
+- **The parent** can change or remove it on the quiz's details, under the title. Their value replaces the AI's for good; the AI's value isn't shown again.
+
+The **time limit** (`timeLimit`) decides what the duration does:
+
+| Value | Child | When time runs out |
+|---|---|---|
+| `none` | No timer, and no time shown anywhere | — |
+| `not_enforced` | A countdown, with the duration shown before starting | The child can keep going; the attempt records how far over time it finished |
+| `enforced` | A countdown, with warnings at 5 minutes and 1 minute left | The answers so far are submitted automatically |
+
+- A time limit other than `none` needs a duration. Without a duration, the time limit is `none`.
+- It is set on each quiz only; there is no account setting.
+- The duration and the time limit change how an attempt runs, so changing either increments `quizVersion` and follows the usual edit rules ([Quizzes](data-and-accounts.md#quizzes)).
+- **The server keeps the time.** An attempt records when it started; the clock keeps running if the child leaves and comes back, and there is no pausing. With `enforced`, the server refuses answers after the limit, allowing a few seconds for slow connections.
+- The parent's quiz page shows the duration (and "enforced") unless the time limit is `none`. The answer-free view carries `timeLimit: {minutes, enforced}`, or `null` when there is none ([App contract](app-contract.md)).
+- **For later:** extra time for one child, for example time and a half.
+
 ## Images in questions, options and contexts
 
 The model picks the crop, the server cuts it out once, and the parent can replace or remove it.

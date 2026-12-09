@@ -86,6 +86,8 @@ export async function createQuizFromImport(
         accountId: account.id,
         title: response.title,
         level: response.level,
+        durationMinutes: response.duration?.minutes ?? null,
+        timeLimit: response.duration ? "not_enforced" : "none",
         shortAnswerEvaluation: account.shortAnswerEvaluationDefault,
         descriptiveEvaluation: account.descriptiveEvaluationDefault,
         contexts: content.contexts,
@@ -146,6 +148,8 @@ export async function toParentQuiz(db: Database, quiz: QuizRow): Promise<ParentQ
     status: quiz.status,
     title: quiz.title,
     level: quiz.level,
+    durationMinutes: quiz.durationMinutes,
+    timeLimit: quiz.timeLimit,
     owner: quiz.accountId ? { kind: "account", accountId: quiz.accountId } : { kind: "app" },
     copiedFrom:
       quiz.copiedFromQuizId && quiz.copiedFromQuizVersion
@@ -195,7 +199,13 @@ const nextVersion = sql`${quizzes.quizVersion} + 1`;
 export async function updateQuizDetails(db: Database, quiz: QuizRow, details: QuizDetailsInput) {
   await db
     .update(quizzes)
-    .set({ title: details.title, level: details.level, quizVersion: nextVersion })
+    .set({
+      title: details.title,
+      level: details.level,
+      durationMinutes: details.durationMinutes,
+      timeLimit: details.timeLimit,
+      quizVersion: nextVersion,
+    })
     .where(eq(quizzes.id, quiz.id));
 }
 

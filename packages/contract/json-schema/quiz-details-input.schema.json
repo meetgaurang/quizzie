@@ -66,11 +66,33 @@
           "type": "null"
         }
       ]
+    },
+    "durationMinutes": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "timeLimit": {
+      "type": "string",
+      "enum": [
+        "none",
+        "not_enforced",
+        "enforced"
+      ]
     }
   },
   "required": [
     "title",
-    "level"
+    "level",
+    "durationMinutes",
+    "timeLimit"
   ],
   "additionalProperties": false
 }

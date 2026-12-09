@@ -18,6 +18,31 @@
     "showQuestionPoints": {
       "type": "boolean"
     },
+    "timeLimit": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "minutes": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "enforced": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "minutes",
+            "enforced"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "contexts": {
       "type": "array",
       "items": {
@@ -1107,6 +1132,7 @@
     "quizVersion",
     "title",
     "showQuestionPoints",
+    "timeLimit",
     "contexts",
     "questions"
   ],

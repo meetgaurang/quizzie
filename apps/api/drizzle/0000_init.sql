@@ -4,6 +4,7 @@ CREATE TYPE "public"."quiz_owner_kind" AS ENUM('app', 'account');--> statement-b
 CREATE TYPE "public"."quiz_status" AS ENUM('draft', 'published');--> statement-breakpoint
 CREATE TYPE "public"."result_visibility" AS ENUM('score_only', 'score_and_results', 'score_results_and_answers');--> statement-breakpoint
 CREATE TYPE "public"."short_answer_evaluation" AS ENUM('accepted_answers_only', 'accepted_answers_then_ai');--> statement-breakpoint
+CREATE TYPE "public"."time_limit" AS ENUM('none', 'not_enforced', 'enforced');--> statement-breakpoint
 CREATE TABLE "accounts" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"auth_user_id" text NOT NULL,
@@ -67,6 +68,8 @@ CREATE TABLE "quizzes" (
 	"copied_from_quiz_version" integer,
 	"title" text NOT NULL,
 	"level" jsonb,
+	"duration_minutes" integer,
+	"time_limit" time_limit NOT NULL,
 	"status" "quiz_status" DEFAULT 'draft' NOT NULL,
 	"quiz_version" integer DEFAULT 1 NOT NULL,
 	"short_answer_evaluation" "short_answer_evaluation" NOT NULL,
