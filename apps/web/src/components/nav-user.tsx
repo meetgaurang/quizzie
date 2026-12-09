@@ -1,6 +1,6 @@
 import type { Account } from "@quizzie/contract";
 import { useRouter } from "@tanstack/react-router";
-import { ChevronsUpDownIcon, LogOutIcon, MonitorIcon, MoonIcon, SunIcon, UserIcon } from "lucide-react";
+import { ChevronsUpDownIcon, LogOutIcon, MonitorIcon, MoonIcon, SunIcon, TypeIcon, UserIcon } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { signOut } from "@/lib/auth";
+import { TEXT_SIZE_LABELS, TEXT_SIZES, useTextSize } from "@/lib/text-size";
 import { THEME_PREFERENCES, useThemePreference } from "@/lib/theme";
 
 const THEME_OPTIONS = {
@@ -22,6 +23,8 @@ const THEME_OPTIONS = {
   dark: { label: "Dark", icon: MoonIcon },
   system: { label: "Match device", icon: MonitorIcon },
 } as const;
+
+const TEXT_SIZE_ICON_CLASSES = { default: "size-3", large: "size-3.5", larger: "size-4" } as const;
 
 function initials(account: Account): string {
   const letters = [account.firstName, account.lastName].map((part) => part?.trim()[0] ?? "").join("");
@@ -47,6 +50,7 @@ export function NavUser({ account, onNavigate }: { account: Account; onNavigate:
   const { isMobile } = useSidebar();
   const router = useRouter();
   const [theme, setTheme] = useThemePreference();
+  const [textSize, setTextSize] = useTextSize();
 
   async function handleSignOut() {
     await signOut();
@@ -98,6 +102,24 @@ export function NavUser({ account, onNavigate }: { account: Account; onNavigate:
                     </DropdownMenuRadioItem>
                   );
                 })}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Text size</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                value={textSize}
+                onValueChange={(value) => {
+                  const next = TEXT_SIZES.find((option) => option === value);
+                  if (next) setTextSize(next);
+                }}
+              >
+                {TEXT_SIZES.map((option) => (
+                  <DropdownMenuRadioItem key={option} value={option} closeOnClick>
+                    <TypeIcon className={TEXT_SIZE_ICON_CLASSES[option]} />
+                    {TEXT_SIZE_LABELS[option]}
+                  </DropdownMenuRadioItem>
+                ))}
               </DropdownMenuRadioGroup>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />

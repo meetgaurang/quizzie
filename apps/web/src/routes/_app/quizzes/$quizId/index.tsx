@@ -37,7 +37,9 @@ export const Route = createFileRoute("/_app/quizzes/$quizId/")({
 });
 
 function TabCount({ count }: { count: number }) {
-  return <span className="rounded-full bg-muted px-1.5 text-sm text-muted-foreground tabular-nums">{count}</span>;
+  return (
+    <span className="rounded-full bg-muted px-1 text-sm text-muted-foreground tabular-nums sm:px-1.5">{count}</span>
+  );
 }
 
 function QuizReviewPage() {
@@ -169,14 +171,14 @@ function QuizReviewPage() {
         )}
 
         <Tabs defaultValue="questions" className="gap-4">
-          <TabsList className="w-full group-data-horizontal/tabs:h-11 sm:w-fit">
-            <TabsTrigger value="questions" className="px-4 text-base">
+          <TabsList className="w-full justify-start overflow-x-auto [scrollbar-width:none] group-data-horizontal/tabs:h-11 sm:w-fit">
+            <TabsTrigger value="questions" className="gap-1 px-1 text-base sm:gap-1.5 sm:px-4">
               Questions <TabCount count={quiz.questions.length} />
             </TabsTrigger>
-            <TabsTrigger value="children" className="px-4 text-base">
+            <TabsTrigger value="children" className="gap-1 px-1 text-base sm:gap-1.5 sm:px-4">
               Children <TabCount count={quiz.assignedProfileIds.length} />
             </TabsTrigger>
-            <TabsTrigger value="details" className="px-4 text-base">
+            <TabsTrigger value="details" className="gap-1 px-1 text-base sm:gap-1.5 sm:px-4">
               Details
             </TabsTrigger>
           </TabsList>
