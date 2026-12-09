@@ -3,6 +3,7 @@ import {
   QUIZ_STATUSES,
   type QuizLevel,
   RESULT_VISIBILITIES,
+  SHORT_ANSWER_EVALUATIONS,
   type StoredContext,
   type StoredQuestion,
 } from "@quizzie/contract";
@@ -23,6 +24,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 export const resultVisibility = pgEnum("result_visibility", RESULT_VISIBILITIES);
+export const shortAnswerEvaluation = pgEnum("short_answer_evaluation", SHORT_ANSWER_EVALUATIONS);
 export const descriptiveEvaluation = pgEnum("descriptive_evaluation", DESCRIPTIVE_EVALUATIONS);
 
 const timestamps = {
@@ -43,6 +45,7 @@ export const accounts = pgTable("accounts", {
   timeZone: text(),
   isAppOwner: boolean().notNull().default(false),
   resultVisibility: resultVisibility().notNull().default("score_and_results"),
+  shortAnswerEvaluationDefault: shortAnswerEvaluation().notNull().default("accepted_answers_only"),
   descriptiveEvaluationDefault: descriptiveEvaluation().notNull().default("ai_auto"),
   allowAnswerUpload: boolean().notNull().default(false),
   ...timestamps,
@@ -78,8 +81,9 @@ export const quizzes = pgTable(
     level: jsonb().$type<QuizLevel>(),
     status: quizStatus().notNull().default("draft"),
     quizVersion: integer().notNull().default(1),
+    shortAnswerEvaluation: shortAnswerEvaluation().notNull(),
+    descriptiveEvaluation: descriptiveEvaluation().notNull(),
     resultVisibility: resultVisibility(),
-    descriptiveEvaluationDefault: descriptiveEvaluation(),
     allowAnswerUpload: boolean(),
     contexts: jsonb().$type<StoredContext[]>().notNull(),
     questions: jsonb().$type<StoredQuestion[]>().notNull(),

@@ -112,7 +112,6 @@ describe("answer-free view", () => {
     "explanation",
     "answerBasis",
     "sourceRefs",
-    "evaluation",
   ];
 
   it("leaves out every answer field", () => {
@@ -122,7 +121,6 @@ describe("answer-free view", () => {
           ({
             ...q,
             fromAiQuestionId: q.id,
-            evaluation: "automatic",
             points: 1,
             editedAfterDraft: false,
             explanation: "Because",
@@ -162,7 +160,6 @@ describe("answer-free view", () => {
             ...ordering,
             items: sorted,
             fromAiQuestionId: null,
-            evaluation: "automatic",
             points: 1,
             editedAfterDraft: false,
           } as unknown as StoredQuestion,

@@ -78,7 +78,7 @@ A child profile can later be linked to its own login ([Roadmap](roadmap.md)); th
 **Assign to my account** makes a copy:
 
 - The copy is a new quiz with a new `quizId`, owned by the account, at `quizVersion` 1 and `published`, because a global quiz can only be published once every question has an answer.
-- **Copied:** the title, the `level`, the contexts, the questions with all their answer fields, `answerBasis`, `evaluation` and `points`, the images (as new files with new random names), and the quiz-level settings.
+- **Copied:** the title, the `level`, the `shortAnswerEvaluation` and `descriptiveEvaluation`, the contexts, the questions with all their answer fields, `answerBasis` and `points`, the images (as new files with new random names), and the quiz-level settings.
 - **Not copied:** the AI responses (`ai_responses`), and the `sourceRefs` of questions, contexts and answers. They refer to the app owner's uploads, which the parent never had, so they stay with the global quiz. There are no source files to copy, because uploaded files are deleted after extraction ([Uploaded files are temporary](architecture.md#uploaded-files-are-temporary)).
 - The copy records `copiedFrom: {quizId, quizVersion}`.
 - The copy is fully editable, like any account quiz. Editing it never changes the global quiz, and later edits to the global quiz never reach copies. Unpublishing or deleting a global quiz doesn't affect existing copies either.
@@ -106,16 +106,18 @@ A quiz (a row in `quizzes`):
 | `owner` | `{kind: "app"}` (global) or `{kind: "account", accountId}` ([Accounts, profiles and quiz ownership](#accounts-profiles-and-quiz-ownership)) |
 | `copiedFrom` | `{quizId, quizVersion}` of the global quiz it was copied from, or `null` |
 | `assignedProfileIds` | The children the quiz is given to. Account quizzes only |
+| `shortAnswerEvaluation` | How every short answer, diagram label and blank in the quiz is graded: `accepted_answers_only` \| `accepted_answers_then_ai`. Copied from the account's `shortAnswerEvaluationDefault` when the quiz is created ([Evaluation setting and scoring](product-rules.md#evaluation-setting-and-scoring)) |
+| `descriptiveEvaluation` | How every descriptive answer in the quiz is graded: `ai_auto` \| `ai_suggest` \| `manual`. Copied from the account's `descriptiveEvaluationDefault` when the quiz is created |
 | `quizVersion` | Starts at 1; +1 on every saved change |
 | `status` | `draft` → `published`. Publishing is blocked while any question has `answerBasis: "none"` |
 | `contexts[]` | The shared contexts as they are now ([Question fields every type has](ai-contract.md#question-fields-every-type-has)), each with its image |
-| `questions[]` | The questions as they are now, each with `fromAiQuestionId`, `contextId`, `answerBasis` (`answer_key` \| `ai_solved` \| `manual_entry` \| `none`, [Applying the answers](ai-contract.md#applying-the-answers)), `editedAfterDraft: boolean`, `evaluation`, `points` |
+| `questions[]` | The questions as they are now, each with `fromAiQuestionId`, `contextId`, `answerBasis` (`answer_key` \| `ai_solved` \| `manual_entry` \| `none`, [Applying the answers](ai-contract.md#applying-the-answers)), `editedAfterDraft: boolean`, `points` |
 
 Which changes count as a new `quizVersion`:
 
 | Change | New version |
 |---|---|
-| Title, level, questions, answers, a question's `evaluation` or `points`, images | Yes |
+| Title, level, `shortAnswerEvaluation`, `descriptiveEvaluation`, questions, answers, a question's `points`, images | Yes |
 | Publishing, the quiz-level settings ([Settings summary](product-rules.md#settings-summary)), which children it's given to | No |
 
 **Until AI extraction exists, quizzes are imported.** The parent uploads or pastes a contract A response ([Contract A response](ai-contract.md#contract-a-response)) and the API checks it with the same rules extraction will use, then saves a draft. The response is stored in `ai_responses` with the model `imported`. Imports with images are refused for now, because images are cropped from uploaded files ([Images in questions, options and contexts](product-rules.md#images-in-questions-options-and-contexts)); that includes every `diagram_labelling` question.

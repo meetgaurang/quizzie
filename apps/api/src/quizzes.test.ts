@@ -59,7 +59,7 @@ afterAll(async () => {
 });
 
 describe("importing a quiz", () => {
-  it("saves a draft with default evaluation and points", async () => {
+  it("saves a draft with the account's marking and default points", async () => {
     const api = await signedIn(alex);
     const quiz = await importSample(api, "water-cycle");
     expect(quiz).toMatchObject({
@@ -67,32 +67,32 @@ describe("importing a quiz", () => {
       quizVersion: 1,
       title: "The water cycle",
       owner: { kind: "account" },
+      settings: { shortAnswerEvaluation: "accepted_answers_only", descriptiveEvaluation: "ai_auto" },
     });
     expect(quiz.sources).toEqual([expect.objectContaining({ sourceId: "s1", contentKind: "questions" })]);
 
     const byId = Object.fromEntries(quiz.questions.map((q: { id: string }) => [q.id, q]));
-    expect(byId.q1).toMatchObject({
-      evaluation: "automatic",
-      points: 1,
-      fromAiQuestionId: "q1",
-      editedAfterDraft: false,
-    });
-    expect(byId.q5).toMatchObject({ evaluation: "accepted_answers_then_ai", answerBasis: "none" });
-    expect(byId.q6).toMatchObject({ evaluation: "ai_auto", points: 6 });
+    expect(byId.q1).toMatchObject({ points: 1, fromAiQuestionId: "q1", editedAfterDraft: false });
+    expect(byId.q5).toMatchObject({ points: 1, answerBasis: "none" });
+    expect(byId.q6).toMatchObject({ type: "descriptive", points: 6 });
+    for (const q of quiz.questions) expect(q).not.toHaveProperty("evaluation");
     expect(byId.q7).toMatchObject({ answerBasis: "none", points: null, rubric: null });
   });
 
-  it("uses the account's default for written questions", async () => {
+  it("copies the account's marking defaults", async () => {
     const api = await signedIn(alex);
     const settings = {
       resultVisibility: "score_only",
+      shortAnswerEvaluationDefault: "accepted_answers_then_ai",
       descriptiveEvaluationDefault: "manual",
       allowAnswerUpload: false,
     };
     await api("PUT", "/me/settings", settings);
     const quiz = await importSample(api, "photosynthesis");
-    const written = quiz.questions.find((q: { type: string }) => q.type === "descriptive");
-    expect(written.evaluation).toBe("manual");
+    expect(quiz.settings).toMatchObject({
+      shortAnswerEvaluation: "accepted_answers_then_ai",
+      descriptiveEvaluation: "manual",
+    });
   });
 
   it("lists every contract problem", async () => {
@@ -155,56 +155,47 @@ describe("a parent's quizzes", () => {
     const preview = await api("GET", `/quizzes/${quiz.quizId}/preview`);
     expect(preview.statusCode).toBe(200);
     expect(preview.json().questions).toHaveLength(quiz.questions.length);
-    for (const key of [
-      "correctOptionId",
-      "correctOptionIds",
-      "acceptedAnswers",
-      "rubric",
-      "evaluation",
-      "sourceRefs",
-    ]) {
+    for (const key of ["correctOptionId", "correctOptionIds", "acceptedAnswers", "rubric", "sourceRefs"]) {
       expect(preview.body).not.toContain(`"${key}"`);
     }
   });
 });
 
 describe("editing a quiz", () => {
-  it("changes a question's evaluation and points, and counts the version", async () => {
+  it("changes a question's points, and counts the version", async () => {
     const api = await signedIn(alex);
     const quiz = await importSample(api, "water-cycle");
-    const response = await api("PUT", `/quizzes/${quiz.quizId}/questions/q5/grading`, {
-      evaluation: "accepted_answers_only",
-      points: 2.5,
-    });
+    const response = await api("PUT", `/quizzes/${quiz.quizId}/questions/q5/points`, { points: 2.5 });
     expect(response.statusCode).toBe(200);
     const updated = response.json().quiz;
     expect(updated.quizVersion).toBe(2);
-    expect(updated.questions.find((q: { id: string }) => q.id === "q5")).toMatchObject({
-      evaluation: "accepted_answers_only",
-      points: 2.5,
-    });
+    expect(updated.questions.find((q: { id: string }) => q.id === "q5")).toMatchObject({ points: 2.5 });
   });
 
-  it("refuses an evaluation the type doesn't allow, and points on a written question", async () => {
+  it("refuses points on a written question, and bad points", async () => {
     const api = await signedIn(alex);
     const quiz = await importSample(api, "water-cycle");
-    const url = (questionId: string) => `/quizzes/${quiz.quizId}/questions/${questionId}/grading`;
-    expect((await api("PUT", url("q1"), { evaluation: "ai_auto", points: 1 })).statusCode).toBe(400);
-    expect((await api("PUT", url("q6"), { evaluation: "manual", points: 3 })).json().error).toBe("points_from_rubric");
-    expect((await api("PUT", url("q6"), { evaluation: "manual", points: null })).statusCode).toBe(200);
-    expect((await api("PUT", url("q99"), { evaluation: "automatic", points: 1 })).statusCode).toBe(404);
+    const url = (questionId: string) => `/quizzes/${quiz.quizId}/questions/${questionId}/points`;
+    expect((await api("PUT", url("q6"), { points: 3 })).json().error).toBe("points_from_rubric");
+    expect((await api("PUT", url("q1"), { points: 0 })).statusCode).toBe(400);
+    expect((await api("PUT", url("q99"), { points: 1 })).statusCode).toBe(404);
   });
 
-  it("counts a version for the title and level, but not for settings", async () => {
+  it("counts a version for the title, level and marking, but not for other settings", async () => {
     const api = await signedIn(alex);
     const quiz = await importSample(api, "photosynthesis");
     const level = { ages: { min: 11, max: 13 }, label: "Year 6–7", curriculum: null };
     const details = (await api("PUT", `/quizzes/${quiz.quizId}/details`, { title: " Plants ", level })).json().quiz;
     expect(details).toMatchObject({ title: "Plants", level, quizVersion: 2 });
 
-    const settings = { resultVisibility: "score_only", descriptiveEvaluationDefault: null, allowAnswerUpload: true };
-    const updated = (await api("PUT", `/quizzes/${quiz.quizId}/settings`, settings)).json().quiz;
-    expect(updated).toMatchObject({ settings, quizVersion: 2 });
+    const settingsUrl = `/quizzes/${quiz.quizId}/settings`;
+    const settings = { ...quiz.settings, resultVisibility: "score_only", allowAnswerUpload: true };
+    const unmarked = (await api("PUT", settingsUrl, settings)).json().quiz;
+    expect(unmarked).toMatchObject({ settings, quizVersion: 2 });
+
+    const marking = { ...settings, shortAnswerEvaluation: "accepted_answers_then_ai", descriptiveEvaluation: "manual" };
+    const marked = (await api("PUT", settingsUrl, marking)).json().quiz;
+    expect(marked).toMatchObject({ settings: marking, quizVersion: 3 });
   });
 });
 

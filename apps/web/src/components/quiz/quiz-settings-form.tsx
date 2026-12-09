@@ -1,13 +1,15 @@
-import type { AccountSettings, ParentQuiz, QuizSettings } from "@quizzie/contract";
+import type { AccountSettings, ParentQuiz, QuestionType, QuizSettings } from "@quizzie/contract";
 import { useState } from "react";
+import { SettingSelect } from "@/components/setting-select";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { errorText, saveQuizSettings } from "@/lib/api";
-import { EVALUATION_LABELS, RESULT_VISIBILITY_LABELS } from "@/lib/labels";
+import { DESCRIPTIVE_EVALUATION_LABELS, RESULT_VISIBILITY_LABELS, SHORT_ANSWER_EVALUATION_LABELS } from "@/lib/labels";
 
 const ACCOUNT = "account";
 const UPLOAD_LABELS = { true: "Allowed", false: "Not allowed" };
+const SHORT_ANSWER_TYPES: QuestionType[] = ["short_answer", "diagram_labelling", "fill_in_blanks"];
 
 type Props = { quiz: ParentQuiz; accountSettings: AccountSettings; onSaved: () => Promise<void> };
 
@@ -54,6 +56,8 @@ export function QuizSettingsForm({ quiz, accountSettings, onSaved }: Props) {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ kind: "saved" | "error"; text: string } | null>(null);
   const changed = JSON.stringify(draft) !== JSON.stringify(quiz.settings);
+  const hasShortAnswers = quiz.questions.some((q) => SHORT_ANSWER_TYPES.includes(q.type));
+  const hasWritten = quiz.questions.some((q) => q.type === "descriptive");
 
   function update(change: Partial<QuizSettings>) {
     setDraft((current) => ({ ...current, ...change }));
@@ -84,16 +88,28 @@ export function QuizSettingsForm({ quiz, accountSettings, onSaved }: Props) {
         value={draft.resultVisibility}
         onChange={(value) => update({ resultVisibility: value as QuizSettings["resultVisibility"] })}
       />
-      <OverrideSelect
-        id="quiz-descriptive-default"
-        label="Written questions added from now on"
-        labels={EVALUATION_LABELS}
-        accountValue={accountSettings.descriptiveEvaluationDefault}
-        value={draft.descriptiveEvaluationDefault}
-        onChange={(value) =>
-          update({ descriptiveEvaluationDefault: value as QuizSettings["descriptiveEvaluationDefault"] })
-        }
-      />
+      {hasShortAnswers && (
+        <SettingSelect
+          id="quiz-short-answer-evaluation"
+          label="Short answers, labels and blanks"
+          hint="How every short answer, label and blank in this quiz is marked."
+          labels={SHORT_ANSWER_EVALUATION_LABELS}
+          value={draft.shortAnswerEvaluation}
+          onChange={(shortAnswerEvaluation) => update({ shortAnswerEvaluation })}
+          className="w-full sm:w-96"
+        />
+      )}
+      {hasWritten && (
+        <SettingSelect
+          id="quiz-descriptive-evaluation"
+          label="Written answers"
+          hint="How every written answer in this quiz is marked."
+          labels={DESCRIPTIVE_EVALUATION_LABELS}
+          value={draft.descriptiveEvaluation}
+          onChange={(descriptiveEvaluation) => update({ descriptiveEvaluation })}
+          className="w-full sm:w-96"
+        />
+      )}
       <OverrideSelect
         id="quiz-answer-upload"
         label="Photo answers"

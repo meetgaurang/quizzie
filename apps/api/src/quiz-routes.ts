@@ -2,7 +2,7 @@ import {
   extractionResponseSchema,
   parentQuizResponseSchema,
   publishProblems,
-  questionGradingInputSchema,
+  questionPointsInputSchema,
   quizAssignmentsInputSchema,
   quizDetailsInputSchema,
   quizListResponseSchema,
@@ -24,7 +24,7 @@ import {
   publishQuiz,
   setAssignments,
   toParentQuiz,
-  updateQuestionGrading,
+  updateQuestionPoints,
   updateQuizDetails,
   updateQuizSettings,
 } from "./quizzes.ts";
@@ -129,13 +129,13 @@ export function registerQuizRoutes(app: FastifyInstance, { db, requireAccount, p
     return quizResponse(quiz.id, quiz.accountId ?? "");
   });
 
-  app.put("/quizzes/:quizId/questions/:questionId/grading", async (request, reply) => {
+  app.put("/quizzes/:quizId/questions/:questionId/points", async (request, reply) => {
     const quiz = await requireQuiz(request, reply);
     if (!quiz) return reply;
     const { questionId } = questionParamsSchema.parse(request.params);
-    const grading = await parse(questionGradingInputSchema, request.body, reply);
-    if (!grading) return reply;
-    const change = await updateQuestionGrading(db, quiz, questionId, grading);
+    const input = await parse(questionPointsInputSchema, request.body, reply);
+    if (!input) return reply;
+    const change = await updateQuestionPoints(db, quiz, questionId, input);
     if (!change.ok) return reply.code(change.status).send({ error: change.error, message: change.message });
     return quizResponse(quiz.id, quiz.accountId ?? "");
   });

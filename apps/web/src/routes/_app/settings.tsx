@@ -20,7 +20,7 @@ function SettingsPage() {
       <PageBody>
         <PageTitle
           title="Settings"
-          description="Defaults for all your quizzes. You can change them for a single quiz on its Settings tab."
+          description="Defaults for all your quizzes. You can change them for a single quiz on its Details tab."
         />
         <Card>
           <CardContent>

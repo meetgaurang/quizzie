@@ -38,12 +38,17 @@ export const RESULT_VISIBILITIES = ["score_only", "score_and_results", "score_re
 export const resultVisibilitySchema = z.enum(RESULT_VISIBILITIES);
 export type ResultVisibility = z.infer<typeof resultVisibilitySchema>;
 
+export const SHORT_ANSWER_EVALUATIONS = ["accepted_answers_only", "accepted_answers_then_ai"] as const;
+export const shortAnswerEvaluationSchema = z.enum(SHORT_ANSWER_EVALUATIONS);
+export type ShortAnswerEvaluation = z.infer<typeof shortAnswerEvaluationSchema>;
+
 export const DESCRIPTIVE_EVALUATIONS = ["ai_auto", "ai_suggest", "manual"] as const;
 export const descriptiveEvaluationSchema = z.enum(DESCRIPTIVE_EVALUATIONS);
 export type DescriptiveEvaluation = z.infer<typeof descriptiveEvaluationSchema>;
 
 export const accountSettingsSchema = z.object({
   resultVisibility: resultVisibilitySchema,
+  shortAnswerEvaluationDefault: shortAnswerEvaluationSchema,
   descriptiveEvaluationDefault: descriptiveEvaluationSchema,
   allowAnswerUpload: z.boolean(),
 });

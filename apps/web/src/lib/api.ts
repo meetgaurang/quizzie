@@ -8,7 +8,7 @@ import {
   meResponseSchema,
   type ParentQuiz,
   parentQuizResponseSchema,
-  type QuestionGradingInput,
+  type QuestionPointsInput,
   type QuizDetailsInput,
   type QuizSettings,
   type QuizSummary,
@@ -107,8 +107,8 @@ export function saveQuizSettings(quizId: string, settings: QuizSettings): Promis
   return sendForQuiz("PUT", `${quizPath(quizId)}/settings`, settings);
 }
 
-export function saveQuestionGrading(quizId: string, questionId: string, grading: QuestionGradingInput) {
-  return sendForQuiz("PUT", `${quizPath(quizId)}/questions/${encodeURIComponent(questionId)}/grading`, grading);
+export function saveQuestionPoints(quizId: string, questionId: string, input: QuestionPointsInput) {
+  return sendForQuiz("PUT", `${quizPath(quizId)}/questions/${encodeURIComponent(questionId)}/points`, input);
 }
 
 export function publishQuiz(quizId: string): Promise<ParentQuiz> {

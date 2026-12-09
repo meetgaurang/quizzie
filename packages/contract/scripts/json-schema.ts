@@ -12,7 +12,7 @@ import {
   extractionResponseShape,
   meResponseSchema,
   parentQuizResponseSchema,
-  questionGradingInputSchema,
+  questionPointsInputSchema,
   quizAssignmentsInputSchema,
   quizDetailsInputSchema,
   quizLevelSchema,
@@ -37,7 +37,7 @@ const schemas: Record<string, z.ZodType> = {
   "quiz-list-response.schema.json": quizListResponseSchema,
   "quiz-details-input.schema.json": quizDetailsInputSchema,
   "quiz-settings.schema.json": quizSettingsSchema,
-  "question-grading-input.schema.json": questionGradingInputSchema,
+  "question-points-input.schema.json": questionPointsInputSchema,
   "quiz-assignments-input.schema.json": quizAssignmentsInputSchema,
 };
 

@@ -4,13 +4,13 @@ How quizzes behave for parents and children: grading, what children see, descrip
 
 ## Evaluation setting and scoring
 
-Each question has an `evaluation` setting, chosen when the quiz is created or edited. The question type limits which values are allowed:
+How answers are marked is set for the whole quiz, never per question. Every question of a kind in a quiz is marked the same way:
 
-| Question type | Allowed `evaluation` values | Default |
-|---|---|---|
-| `single_choice`, `multi_select`, `true_false`, `matching`, `ordering` | `automatic` (fixed) | `automatic` |
-| `short_answer`, `diagram_labelling`, `fill_in_blanks` | `accepted_answers_then_ai`, `accepted_answers_only` | `accepted_answers_then_ai` |
-| `descriptive` | `ai_auto`, `ai_suggest`, `manual` | From the descriptive default setting (below) |
+| Question type | Quiz setting | Values | Copied from the account's |
+|---|---|---|---|
+| `single_choice`, `multi_select`, `true_false`, `matching`, `ordering` | None: always `automatic` | `automatic` | — |
+| `short_answer`, `diagram_labelling`, `fill_in_blanks` | `shortAnswerEvaluation` | `accepted_answers_only`, `accepted_answers_then_ai` | `shortAnswerEvaluationDefault` |
+| `descriptive` | `descriptiveEvaluation` | `ai_auto`, `ai_suggest`, `manual` | `descriptiveEvaluationDefault` |
 
 What each value does:
 
@@ -38,14 +38,14 @@ For example, a matching question worth 2 points with 3 of 4 pairs right earns 1.
 
 Picking every option of a multi-select question scores 0, unless every option is correct. Otherwise picking everything would always earn half points.
 
-- **Whether a question needs AI evaluation** follows from its `evaluation` value (`accepted_answers_then_ai`, `ai_auto`, `ai_suggest`). There is no separate flag to keep in sync.
+- **Whether a question needs AI evaluation** follows from its type and the quiz's setting for it: `accepted_answers_then_ai`, `ai_auto` or `ai_suggest`. There is no separate flag to keep in sync.
 - **Whether a quiz needs AI evaluation** is calculated: true if any of its questions does. It is not stored.
-- **Descriptive default setting** (`descriptiveEvaluationDefault`) exists at two levels, like `resultVisibility` ([What the child sees after submitting](app-contract.md#what-the-child-sees-after-submitting)):
-  - **Account** — in the account's settings. Default for a new account: `ai_auto`.
-  - **Quiz** — on the quiz, one of the three descriptive values or `null` to use the account value. A quiz-level value overrides the account one. It can be chosen at upload, before the AI draft arrives.
-  - The default is **copied** into a descriptive question's `evaluation` when the question is created (AI draft or added by the parent). After that the question keeps its own value, so changing a default never changes existing questions or the grading of attempts already submitted.
-  - Changing the quiz-level default affects only descriptive questions created after the change. To change an existing descriptive question, the parent edits that question.
-- **The AI extraction response does not include `evaluation`.** How to grade is the parent's decision. The app fills in the defaults by question type when a draft arrives, and the parent changes them in review.
+- **Where the quiz settings come from:**
+  - **Account** — `shortAnswerEvaluationDefault` and `descriptiveEvaluationDefault` in the account's settings. Defaults for a new account: `accepted_answers_only` and `ai_auto`.
+  - **Quiz** — `shortAnswerEvaluation` and `descriptiveEvaluation`, always set. They are **copied** from the account when the quiz is created, so changing the account settings later never changes existing quizzes.
+  - The parent changes them for the whole quiz, in the quiz's settings. Each applies to every question of its kind in the quiz, including ones added later. They change how answers are graded, so changing one increments `quizVersion` and follows the usual edit rules ([Quizzes](data-and-accounts.md#quizzes)); attempts already submitted keep their grades.
+  - A global quiz has its own values, set by the app owner, and they are copied with the quiz.
+- **The AI extraction response says nothing about marking.** How to grade is the parent's decision.
 
 ## Answering descriptive questions: type or upload
 
@@ -88,12 +88,13 @@ The model picks the crop, the server cuts it out once, and the parent can replac
 | Setting | Set by | Default | Quiz-level override | Applied |
 |---|---|---|---|---|
 | `resultVisibility` | Each account | `score_and_results` | Yes | Whenever results are viewed |
-| `descriptiveEvaluationDefault` | Each account | `ai_auto` | Yes | Copied into each new descriptive question |
+| `shortAnswerEvaluationDefault` | Each account | `accepted_answers_only` | No: copied into the quiz's own `shortAnswerEvaluation`, which is part of the quiz | When a quiz is created |
+| `descriptiveEvaluationDefault` | Each account | `ai_auto` | No: copied into the quiz's own `descriptiveEvaluation`, which is part of the quiz | When a quiz is created |
 | `allowAnswerUpload` | Each account | `false` | Yes | Fixed for an attempt when it starts |
 | `maxQuestionsPerQuiz` | The app owner, app-wide | 75 | **No** | Checked at extraction and whenever a quiz is saved. Can't exceed the hard limit of 100 ([Upload limits](architecture.md#upload-limits)) |
 
-The three account settings start at the defaults above when an account is created, and the parent can change them. Global quizzes have no account; their quiz-level values are copied with them ([Accounts, profiles and quiz ownership](data-and-accounts.md#accounts-profiles-and-quiz-ownership)), and a `null` value means the copying account's setting.
+The four account settings start at the defaults above when an account is created, and the parent can change them. Global quizzes have no account; their quiz-level values are copied with them ([Accounts, profiles and quiz ownership](data-and-accounts.md#accounts-profiles-and-quiz-ownership)), and a `null` value means the copying account's setting.
 
-None of these settings increments `quizVersion`.
+None of these settings increments `quizVersion`. A quiz's `shortAnswerEvaluation` and `descriptiveEvaluation` are not among them: they are part of the quiz, and changing them does.
 
 Lowering `maxQuestionsPerQuiz` below a quiz's current number of questions doesn't delete anything; the quiz just can't gain more questions until it is back under the limit.

@@ -1,4 +1,4 @@
-import type { AnswerBasis, Evaluation, QuestionType, QuizLevel } from "@quizzie/contract";
+import type { AnswerBasis, QuestionType, QuizLevel } from "@quizzie/contract";
 
 export const TYPE_LABELS: Record<QuestionType, string> = {
   single_choice: "Single choice",
@@ -10,15 +10,6 @@ export const TYPE_LABELS: Record<QuestionType, string> = {
   diagram_labelling: "Diagram labelling",
   fill_in_blanks: "Fill in the blanks",
   descriptive: "Written answer",
-};
-
-export const QUESTION_EVALUATION_LABELS: Record<Evaluation, string> = {
-  automatic: "Marked automatically",
-  accepted_answers_then_ai: "Accepted answers, then AI",
-  accepted_answers_only: "Accepted answers only",
-  ai_auto: "AI grades automatically",
-  ai_suggest: "AI suggests, you confirm",
-  manual: "You grade by hand",
 };
 
 export const ANSWER_BASIS_LABELS: Record<AnswerBasis, string> = {

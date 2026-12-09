@@ -167,19 +167,19 @@
                 }
               ]
             },
-            "descriptiveEvaluationDefault": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "enum": [
-                    "ai_auto",
-                    "ai_suggest",
-                    "manual"
-                  ]
-                },
-                {
-                  "type": "null"
-                }
+            "shortAnswerEvaluation": {
+              "type": "string",
+              "enum": [
+                "accepted_answers_only",
+                "accepted_answers_then_ai"
+              ]
+            },
+            "descriptiveEvaluation": {
+              "type": "string",
+              "enum": [
+                "ai_auto",
+                "ai_suggest",
+                "manual"
               ]
             },
             "allowAnswerUpload": {
@@ -191,7 +191,8 @@
           },
           "required": [
             "resultVisibility",
-            "descriptiveEvaluationDefault",
+            "shortAnswerEvaluation",
+            "descriptiveEvaluation",
             "allowAnswerUpload"
           ],
           "additionalProperties": false
@@ -404,17 +405,6 @@
                       }
                     ]
                   },
-                  "evaluation": {
-                    "type": "string",
-                    "enum": [
-                      "automatic",
-                      "accepted_answers_then_ai",
-                      "accepted_answers_only",
-                      "ai_auto",
-                      "ai_suggest",
-                      "manual"
-                    ]
-                  },
                   "points": {
                     "anyOf": [
                       {
@@ -540,7 +530,6 @@
                   "contextId",
                   "sourceRefs",
                   "explanation",
-                  "evaluation",
                   "points",
                   "editedAfterDraft",
                   "image",
@@ -645,17 +634,6 @@
                       {
                         "type": "null"
                       }
-                    ]
-                  },
-                  "evaluation": {
-                    "type": "string",
-                    "enum": [
-                      "automatic",
-                      "accepted_answers_then_ai",
-                      "accepted_answers_only",
-                      "ai_auto",
-                      "ai_suggest",
-                      "manual"
                     ]
                   },
                   "points": {
@@ -787,7 +765,6 @@
                   "contextId",
                   "sourceRefs",
                   "explanation",
-                  "evaluation",
                   "points",
                   "editedAfterDraft",
                   "image",
@@ -894,17 +871,6 @@
                       }
                     ]
                   },
-                  "evaluation": {
-                    "type": "string",
-                    "enum": [
-                      "automatic",
-                      "accepted_answers_then_ai",
-                      "accepted_answers_only",
-                      "ai_auto",
-                      "ai_suggest",
-                      "manual"
-                    ]
-                  },
                   "points": {
                     "anyOf": [
                       {
@@ -966,7 +932,6 @@
                   "contextId",
                   "sourceRefs",
                   "explanation",
-                  "evaluation",
                   "points",
                   "editedAfterDraft",
                   "image",
@@ -1072,17 +1037,6 @@
                       }
                     ]
                   },
-                  "evaluation": {
-                    "type": "string",
-                    "enum": [
-                      "automatic",
-                      "accepted_answers_then_ai",
-                      "accepted_answers_only",
-                      "ai_auto",
-                      "ai_suggest",
-                      "manual"
-                    ]
-                  },
                   "points": {
                     "anyOf": [
                       {
@@ -1153,7 +1107,6 @@
                   "contextId",
                   "sourceRefs",
                   "explanation",
-                  "evaluation",
                   "points",
                   "editedAfterDraft",
                   "image",
@@ -1257,17 +1210,6 @@
                       {
                         "type": "null"
                       }
-                    ]
-                  },
-                  "evaluation": {
-                    "type": "string",
-                    "enum": [
-                      "automatic",
-                      "accepted_answers_then_ai",
-                      "accepted_answers_only",
-                      "ai_auto",
-                      "ai_suggest",
-                      "manual"
                     ]
                   },
                   "points": {
@@ -1471,7 +1413,6 @@
                   "contextId",
                   "sourceRefs",
                   "explanation",
-                  "evaluation",
                   "points",
                   "editedAfterDraft",
                   "image",
@@ -1577,17 +1518,6 @@
                       {
                         "type": "null"
                       }
-                    ]
-                  },
-                  "evaluation": {
-                    "type": "string",
-                    "enum": [
-                      "automatic",
-                      "accepted_answers_then_ai",
-                      "accepted_answers_only",
-                      "ai_auto",
-                      "ai_suggest",
-                      "manual"
                     ]
                   },
                   "points": {
@@ -1718,7 +1648,6 @@
                   "contextId",
                   "sourceRefs",
                   "explanation",
-                  "evaluation",
                   "points",
                   "editedAfterDraft",
                   "image",
@@ -1825,17 +1754,6 @@
                       }
                     ]
                   },
-                  "evaluation": {
-                    "type": "string",
-                    "enum": [
-                      "automatic",
-                      "accepted_answers_then_ai",
-                      "accepted_answers_only",
-                      "ai_auto",
-                      "ai_suggest",
-                      "manual"
-                    ]
-                  },
                   "points": {
                     "anyOf": [
                       {
@@ -1939,7 +1857,6 @@
                   "contextId",
                   "sourceRefs",
                   "explanation",
-                  "evaluation",
                   "points",
                   "editedAfterDraft",
                   "image",
@@ -2044,17 +1961,6 @@
                       {
                         "type": "null"
                       }
-                    ]
-                  },
-                  "evaluation": {
-                    "type": "string",
-                    "enum": [
-                      "automatic",
-                      "accepted_answers_then_ai",
-                      "accepted_answers_only",
-                      "ai_auto",
-                      "ai_suggest",
-                      "manual"
                     ]
                   },
                   "points": {
@@ -2162,7 +2068,6 @@
                   "contextId",
                   "sourceRefs",
                   "explanation",
-                  "evaluation",
                   "points",
                   "editedAfterDraft",
                   "image",
@@ -2267,17 +2172,6 @@
                       {
                         "type": "null"
                       }
-                    ]
-                  },
-                  "evaluation": {
-                    "type": "string",
-                    "enum": [
-                      "automatic",
-                      "accepted_answers_then_ai",
-                      "accepted_answers_only",
-                      "ai_auto",
-                      "ai_suggest",
-                      "manual"
                     ]
                   },
                   "points": {
@@ -2415,7 +2309,6 @@
                   "contextId",
                   "sourceRefs",
                   "explanation",
-                  "evaluation",
                   "points",
                   "editedAfterDraft",
                   "image",

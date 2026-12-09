@@ -1,10 +1,4 @@
-import {
-  blankIdsInPrompt,
-  EVALUATIONS_BY_TYPE,
-  type Evaluation,
-  type ParentQuiz,
-  type StoredQuestion,
-} from "@quizzie/contract";
+import { blankIdsInPrompt, type ParentQuiz, type StoredQuestion } from "@quizzie/contract";
 import { CheckIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -12,9 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { errorText, saveQuestionGrading } from "@/lib/api";
-import { ANSWER_BASIS_LABELS, pointsText, QUESTION_EVALUATION_LABELS, TYPE_LABELS } from "@/lib/quiz-labels";
+import { errorText, saveQuestionPoints } from "@/lib/api";
+import { ANSWER_BASIS_LABELS, pointsText, TYPE_LABELS } from "@/lib/quiz-labels";
 
 type Props = { quiz: ParentQuiz; question: StoredQuestion; number: number; onSaved: () => Promise<void> };
 
@@ -184,22 +177,25 @@ function AnswerDetails({ question }: { question: StoredQuestion }) {
   }
 }
 
-function GradingEditor({ quiz, question, onSaved }: Omit<Props, "number">) {
-  const allowed = EVALUATIONS_BY_TYPE[question.type];
-  const [evaluation, setEvaluation] = useState<Evaluation>(question.evaluation);
+function PointsEditor({
+  quiz,
+  question,
+  onSaved,
+}: {
+  quiz: ParentQuiz;
+  question: StoredQuestion;
+  onSaved: () => Promise<void>;
+}) {
   const [points, setPoints] = useState(question.points === null ? "" : String(question.points));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const isWritten = question.type === "descriptive";
-  const pointsValue = isWritten ? null : Number(points);
-  const changed = evaluation !== question.evaluation || (!isWritten && pointsValue !== question.points);
-  const items = allowed.map((value) => ({ value, label: QUESTION_EVALUATION_LABELS[value] }));
+  const value = Number(points);
 
   async function save() {
     setPending(true);
     setError(null);
     try {
-      await saveQuestionGrading(quiz.quizId, question.id, { evaluation, points: pointsValue });
+      await saveQuestionPoints(quiz.quizId, question.id, { points: value });
       await onSaved();
     } catch (caught) {
       setError(errorText(caught));
@@ -212,49 +208,22 @@ function GradingEditor({ quiz, question, onSaved }: Omit<Props, "number">) {
     <div className="flex flex-col gap-2 border-t pt-4">
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${question.id}-evaluation`}>Marking</Label>
-          {allowed.length === 1 ? (
-            <p id={`${question.id}-evaluation`} className="h-8 text-sm leading-8 text-muted-foreground">
-              {QUESTION_EVALUATION_LABELS[evaluation]}
-            </p>
-          ) : (
-            <Select items={items} value={evaluation} onValueChange={(value) => value && setEvaluation(value)}>
-              <SelectTrigger id={`${question.id}-evaluation`} className="w-60">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {items.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        </div>
-        <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${question.id}-points`}>Points</Label>
-          {isWritten ? (
-            <p id={`${question.id}-points`} className="h-8 text-sm leading-8 text-muted-foreground">
-              {question.points === null ? "From the rubric" : `${question.points}, the rubric total`}
-            </p>
-          ) : (
-            <Input
-              id={`${question.id}-points`}
-              type="number"
-              min={0.5}
-              max={100}
-              step={0.5}
-              value={points}
-              onChange={(event) => setPoints(event.target.value)}
-              className="w-24"
-            />
-          )}
+          <Input
+            id={`${question.id}-points`}
+            type="number"
+            min={0.5}
+            max={100}
+            step={0.5}
+            value={points}
+            onChange={(event) => setPoints(event.target.value)}
+            className="w-24"
+          />
         </div>
         <Button
           variant="outline"
           onClick={() => void save()}
-          disabled={!changed || pending || (!isWritten && !(Number(points) > 0))}
+          disabled={value === question.points || pending || !(value > 0)}
         >
           {pending ? "Saving…" : "Save"}
         </Button>
@@ -315,7 +284,7 @@ export function QuestionReview({ quiz, question, number, onSaved }: Props) {
             This question comes from handwriting. Check it closely against your file.
           </p>
         )}
-        <GradingEditor quiz={quiz} question={question} onSaved={onSaved} />
+        {question.type !== "descriptive" && <PointsEditor quiz={quiz} question={question} onSaved={onSaved} />}
       </CardContent>
     </Card>
   );

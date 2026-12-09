@@ -1,11 +1,8 @@
 import {
-  type DescriptiveEvaluation,
-  EVALUATIONS_BY_TYPE,
   type ExtractionResponse,
   imagesIn,
   type ParentQuiz,
-  type QuestionGradingInput,
-  type QuestionType,
+  type QuestionPointsInput,
   type QuizAssignmentsInput,
   type QuizContent,
   type QuizDetailsInput,
@@ -40,11 +37,6 @@ export async function getMaxQuestionsPerQuiz(db: Database): Promise<number> {
   return settings.maxQuestionsPerQuiz;
 }
 
-function defaultEvaluation(type: QuestionType, descriptiveDefault: DescriptiveEvaluation) {
-  if (type === "descriptive") return descriptiveDefault;
-  return EVALUATIONS_BY_TYPE[type][0] ?? "automatic";
-}
-
 export function importProblems(response: ExtractionResponse): string[] {
   const problems: string[] = [];
   if (response.status === "insufficient_content") {
@@ -68,13 +60,12 @@ export function importProblems(response: ExtractionResponse): string[] {
   return problems;
 }
 
-export function toQuizContent(response: ExtractionResponse, descriptiveDefault: DescriptiveEvaluation): QuizContent {
+export function toQuizContent(response: ExtractionResponse): QuizContent {
   return quizContentSchema.parse({
     contexts: response.contexts,
     questions: response.questions.map((q) => ({
       ...q,
       fromAiQuestionId: q.id,
-      evaluation: defaultEvaluation(q.type, descriptiveDefault),
       points: q.type === "descriptive" ? (q.rubric ? rubricTotal(q.rubric) : null) : 1,
       editedAfterDraft: false,
     })),
@@ -86,7 +77,7 @@ export async function createQuizFromImport(
   account: AccountRow,
   response: ExtractionResponse,
 ): Promise<string> {
-  const content = toQuizContent(response, account.descriptiveEvaluationDefault);
+  const content = toQuizContent(response);
   return db.transaction(async (tx) => {
     const [quiz] = await tx
       .insert(quizzes)
@@ -95,6 +86,8 @@ export async function createQuizFromImport(
         accountId: account.id,
         title: response.title,
         level: response.level,
+        shortAnswerEvaluation: account.shortAnswerEvaluationDefault,
+        descriptiveEvaluation: account.descriptiveEvaluationDefault,
         contexts: content.contexts,
         questions: content.questions,
       })
@@ -160,7 +153,8 @@ export async function toParentQuiz(db: Database, quiz: QuizRow): Promise<ParentQ
         : null,
     settings: {
       resultVisibility: quiz.resultVisibility,
-      descriptiveEvaluationDefault: quiz.descriptiveEvaluationDefault,
+      shortAnswerEvaluation: quiz.shortAnswerEvaluation,
+      descriptiveEvaluation: quiz.descriptiveEvaluation,
       allowAnswerUpload: quiz.allowAnswerUpload,
     },
     assignedProfileIds: assignments.get(quiz.id) ?? [],
@@ -205,29 +199,27 @@ export async function updateQuizDetails(db: Database, quiz: QuizRow, details: Qu
 }
 
 export async function updateQuizSettings(db: Database, quiz: QuizRow, settings: QuizSettings) {
-  await db.update(quizzes).set(settings).where(eq(quizzes.id, quiz.id));
+  const markingChanged =
+    settings.shortAnswerEvaluation !== quiz.shortAnswerEvaluation ||
+    settings.descriptiveEvaluation !== quiz.descriptiveEvaluation;
+  await db
+    .update(quizzes)
+    .set(markingChanged ? { ...settings, quizVersion: nextVersion } : settings)
+    .where(eq(quizzes.id, quiz.id));
 }
 
-export type GradingChange = { ok: true } | { ok: false; status: 400 | 404; error: string; message: string };
+export type PointsChange = { ok: true } | { ok: false; status: 400 | 404; error: string; message: string };
 
-export async function updateQuestionGrading(
+export async function updateQuestionPoints(
   db: Database,
   quiz: QuizRow,
   questionId: string,
-  grading: QuestionGradingInput,
-): Promise<GradingChange> {
+  { points }: QuestionPointsInput,
+): Promise<PointsChange> {
   const question = quiz.questions.find((q) => q.id === questionId);
   if (!question)
     return { ok: false, status: 404, error: "not_found", message: "No question with that id in this quiz" };
-  if (!EVALUATIONS_BY_TYPE[question.type].includes(grading.evaluation)) {
-    return {
-      ok: false,
-      status: 400,
-      error: "invalid_evaluation",
-      message: `A ${question.type} question can't use ${grading.evaluation}`,
-    };
-  }
-  if (question.type === "descriptive" && grading.points !== null) {
+  if (question.type === "descriptive") {
     return {
       ok: false,
       status: 400,
@@ -235,17 +227,11 @@ export async function updateQuestionGrading(
       message: "A written question's points are its rubric total; change the rubric to change them",
     };
   }
-  if (question.type !== "descriptive" && grading.points === null) {
-    return { ok: false, status: 400, error: "points_required", message: "Give the question its points" };
-  }
-  const points = question.type === "descriptive" ? question.points : grading.points;
-  if (question.evaluation === grading.evaluation && question.points === points) return { ok: true };
+  if (question.points === points) return { ok: true };
 
   const questions = quizContentSchema.parse({
     contexts: quiz.contexts,
-    questions: quiz.questions.map((q) =>
-      q.id === questionId ? ({ ...q, evaluation: grading.evaluation, points } as StoredQuestion) : q,
-    ),
+    questions: quiz.questions.map((q) => (q.id === questionId ? ({ ...q, points } as StoredQuestion) : q)),
   }).questions;
   await db.update(quizzes).set({ questions, quizVersion: nextVersion }).where(eq(quizzes.id, quiz.id));
   return { ok: true };

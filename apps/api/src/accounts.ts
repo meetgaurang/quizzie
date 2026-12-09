@@ -98,6 +98,7 @@ export function toAccountView(account: AccountRow, profiles: ChildProfileRow[], 
     needsDetails: account.firstName === null || account.country === null || account.timeZone === null,
     settings: {
       resultVisibility: account.resultVisibility,
+      shortAnswerEvaluationDefault: account.shortAnswerEvaluationDefault,
       descriptiveEvaluationDefault: account.descriptiveEvaluationDefault,
       allowAnswerUpload: account.allowAnswerUpload,
     },

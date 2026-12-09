@@ -208,7 +208,8 @@ function QuizReviewPage() {
               <CardHeader>
                 <CardTitle>Settings for this quiz</CardTitle>
                 <CardDescription>
-                  Use your account settings, or choose something different for this quiz.
+                  Use your account settings, or choose something different for this quiz. Changing how answers are
+                  marked makes a new version of the quiz.
                 </CardDescription>
               </CardHeader>
               <CardContent>

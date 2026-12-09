@@ -3,6 +3,7 @@ CREATE TYPE "public"."descriptive_evaluation" AS ENUM('ai_auto', 'ai_suggest', '
 CREATE TYPE "public"."quiz_owner_kind" AS ENUM('app', 'account');--> statement-breakpoint
 CREATE TYPE "public"."quiz_status" AS ENUM('draft', 'published');--> statement-breakpoint
 CREATE TYPE "public"."result_visibility" AS ENUM('score_only', 'score_and_results', 'score_results_and_answers');--> statement-breakpoint
+CREATE TYPE "public"."short_answer_evaluation" AS ENUM('accepted_answers_only', 'accepted_answers_then_ai');--> statement-breakpoint
 CREATE TABLE "accounts" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"auth_user_id" text NOT NULL,
@@ -13,6 +14,7 @@ CREATE TABLE "accounts" (
 	"time_zone" text,
 	"is_app_owner" boolean DEFAULT false NOT NULL,
 	"result_visibility" "result_visibility" DEFAULT 'score_and_results' NOT NULL,
+	"short_answer_evaluation_default" "short_answer_evaluation" DEFAULT 'accepted_answers_only' NOT NULL,
 	"descriptive_evaluation_default" "descriptive_evaluation" DEFAULT 'ai_auto' NOT NULL,
 	"allow_answer_upload" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -66,8 +68,9 @@ CREATE TABLE "quizzes" (
 	"level" jsonb,
 	"status" "quiz_status" DEFAULT 'draft' NOT NULL,
 	"quiz_version" integer DEFAULT 1 NOT NULL,
+	"short_answer_evaluation" "short_answer_evaluation" NOT NULL,
+	"descriptive_evaluation" "descriptive_evaluation" NOT NULL,
 	"result_visibility" "result_visibility",
-	"descriptive_evaluation_default" "descriptive_evaluation",
 	"allow_answer_upload" boolean,
 	"contexts" jsonb NOT NULL,
 	"questions" jsonb NOT NULL,

@@ -1,5 +1,5 @@
 {
-  "id": "51245f0e-f605-4d06-a714-1b311cdfcb12",
+  "id": "e0cf115a-d5b0-4a53-ba5d-4f3d423253bc",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -65,6 +65,14 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'score_and_results'"
+        },
+        "short_answer_evaluation_default": {
+          "name": "short_answer_evaluation_default",
+          "type": "short_answer_evaluation",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'accepted_answers_only'"
         },
         "descriptive_evaluation_default": {
           "name": "descriptive_evaluation_default",
@@ -483,16 +491,23 @@
           "notNull": true,
           "default": 1
         },
+        "short_answer_evaluation": {
+          "name": "short_answer_evaluation",
+          "type": "short_answer_evaluation",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descriptive_evaluation": {
+          "name": "descriptive_evaluation",
+          "type": "descriptive_evaluation",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
         "result_visibility": {
           "name": "result_visibility",
           "type": "result_visibility",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "descriptive_evaluation_default": {
-          "name": "descriptive_evaluation_default",
-          "type": "descriptive_evaluation",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
@@ -619,6 +634,14 @@
         "score_only",
         "score_and_results",
         "score_results_and_answers"
+      ]
+    },
+    "public.short_answer_evaluation": {
+      "name": "short_answer_evaluation",
+      "schema": "public",
+      "values": [
+        "accepted_answers_only",
+        "accepted_answers_then_ai"
       ]
     }
   },

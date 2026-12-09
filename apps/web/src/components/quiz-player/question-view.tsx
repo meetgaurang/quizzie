@@ -1,5 +1,5 @@
 import type { Answer, AnswerOf, AnswerType, ViewQuestion } from "@quizzie/contract";
-import { pointsText, TYPE_LABELS } from "@/lib/quiz-labels";
+import { pointsText } from "@/lib/quiz-labels";
 import { MultiSelect, SingleChoice, TrueFalse } from "./choice-questions";
 import { Matching } from "./matching";
 import { Ordering } from "./ordering";
@@ -48,7 +48,7 @@ export function QuestionView({ question, number, answer, onChange }: Props) {
   return (
     <article className="rounded-xl border bg-card p-4 shadow-xs sm:p-6">
       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        Question {number} · {TYPE_LABELS[question.type]} · {pointsText(question.points)}
+        Question {number} · {pointsText(question.points)}
       </p>
       {!showsPromptInline && (
         <h2 className="mt-2 whitespace-pre-line text-lg font-medium leading-snug">{question.prompt}</h2>

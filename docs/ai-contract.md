@@ -230,7 +230,7 @@ All three lengths are graded the same way, against the rubric. For `short` and `
 
 ## Contract B: answer grading
 
-Used for descriptive answers whose `evaluation` setting uses AI, and for short answers, diagram labels and blanks set to `accepted_answers_then_ai` that don't match any accepted answer ([Evaluation setting and scoring](product-rules.md#evaluation-setting-and-scoring)).
+Used for descriptive answers when the quiz's `descriptiveEvaluation` uses AI, and for short answers, diagram labels and blanks that don't match any accepted answer when the quiz's `shortAnswerEvaluation` is `accepted_answers_then_ai` ([Evaluation setting and scoring](product-rules.md#evaluation-setting-and-scoring)).
 
 **One call per attempt.** When a child submits, the server marks everything it can itself, then sends all of the attempt's remaining answers to the model together, in one call. Each answer is still graded on its own, against its own question.
 

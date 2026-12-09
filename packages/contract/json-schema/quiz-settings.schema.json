@@ -17,19 +17,19 @@
         }
       ]
     },
-    "descriptiveEvaluationDefault": {
-      "anyOf": [
-        {
-          "type": "string",
-          "enum": [
-            "ai_auto",
-            "ai_suggest",
-            "manual"
-          ]
-        },
-        {
-          "type": "null"
-        }
+    "shortAnswerEvaluation": {
+      "type": "string",
+      "enum": [
+        "accepted_answers_only",
+        "accepted_answers_then_ai"
+      ]
+    },
+    "descriptiveEvaluation": {
+      "type": "string",
+      "enum": [
+        "ai_auto",
+        "ai_suggest",
+        "manual"
       ]
     },
     "allowAnswerUpload": {
@@ -41,7 +41,8 @@
   },
   "required": [
     "resultVisibility",
-    "descriptiveEvaluationDefault",
+    "shortAnswerEvaluation",
+    "descriptiveEvaluation",
     "allowAnswerUpload"
   ],
   "additionalProperties": false

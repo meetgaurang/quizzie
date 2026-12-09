@@ -152,6 +152,7 @@ describe("GET /me", () => {
       needsDetails: true,
       settings: {
         resultVisibility: "score_and_results",
+        shortAnswerEvaluationDefault: "accepted_answers_only",
         descriptiveEvaluationDefault: "ai_auto",
         allowAnswerUpload: false,
       },
@@ -214,6 +215,7 @@ describe("account details and settings", () => {
   it("saves the account settings", async () => {
     const settings = {
       resultVisibility: "score_only",
+      shortAnswerEvaluationDefault: "accepted_answers_then_ai",
       descriptiveEvaluationDefault: "manual",
       allowAnswerUpload: true,
     };

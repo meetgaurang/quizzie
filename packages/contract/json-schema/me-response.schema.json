@@ -95,6 +95,13 @@
                 "score_results_and_answers"
               ]
             },
+            "shortAnswerEvaluationDefault": {
+              "type": "string",
+              "enum": [
+                "accepted_answers_only",
+                "accepted_answers_then_ai"
+              ]
+            },
             "descriptiveEvaluationDefault": {
               "type": "string",
               "enum": [
@@ -109,6 +116,7 @@
           },
           "required": [
             "resultVisibility",
+            "shortAnswerEvaluationDefault",
             "descriptiveEvaluationDefault",
             "allowAnswerUpload"
           ],

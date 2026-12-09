@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { descriptiveEvaluationSchema, resultVisibilitySchema } from "./account.ts";
+import { descriptiveEvaluationSchema, resultVisibilitySchema, shortAnswerEvaluationSchema } from "./account.ts";
 import { quizLevelSchema } from "./level.ts";
 import { answerBasisProblems, contentProblems } from "./question-rules.ts";
 import {
@@ -13,29 +13,6 @@ import {
   TITLE_MAX_LENGTH,
 } from "./question-shapes.ts";
 import { sourceAssessmentSchema } from "./quiz-extraction.ts";
-
-export const EVALUATIONS = [
-  "automatic",
-  "accepted_answers_then_ai",
-  "accepted_answers_only",
-  "ai_auto",
-  "ai_suggest",
-  "manual",
-] as const;
-export const evaluationSchema = z.enum(EVALUATIONS);
-export type Evaluation = z.infer<typeof evaluationSchema>;
-
-export const EVALUATIONS_BY_TYPE: Record<QuestionType, readonly Evaluation[]> = {
-  single_choice: ["automatic"],
-  multi_select: ["automatic"],
-  true_false: ["automatic"],
-  matching: ["automatic"],
-  ordering: ["automatic"],
-  short_answer: ["accepted_answers_then_ai", "accepted_answers_only"],
-  diagram_labelling: ["accepted_answers_then_ai", "accepted_answers_only"],
-  fill_in_blanks: ["accepted_answers_then_ai", "accepted_answers_only"],
-  descriptive: ["ai_auto", "ai_suggest", "manual"],
-};
 
 export const ANSWER_BASES = ["answer_key", "ai_solved", "manual_entry", "none"] as const;
 export type AnswerBasis = (typeof ANSWER_BASES)[number];
@@ -54,22 +31,20 @@ const storedShapes = shapesWithImage(storedImageSchema);
 export const storedContextSchema = storedShapes.context.extend({ sourceRefs: z.array(sourceRefSchema) });
 export type StoredContext = z.infer<typeof storedContextSchema>;
 
-export const storedQuestionSchema = questionUnion(
-  {
-    id: idSchema,
-    fromAiQuestionId: idSchema.nullable(),
-    sourceNumber: z.string().min(1).nullable(),
-    answerBasis: z.enum(ANSWER_BASES),
-    prompt: z.string().min(1),
-    contextId: idSchema.nullable(),
-    sourceRefs: z.array(sourceRefSchema),
-    explanation: z.string().min(1).nullable(),
-    evaluation: evaluationSchema,
-    points: pointsSchema.nullable(),
-    editedAfterDraft: z.boolean(),
-  },
-  storedImageSchema,
-);
+const storedCommon = {
+  id: idSchema,
+  fromAiQuestionId: idSchema.nullable(),
+  sourceNumber: z.string().min(1).nullable(),
+  answerBasis: z.enum(ANSWER_BASES),
+  prompt: z.string().min(1),
+  contextId: idSchema.nullable(),
+  sourceRefs: z.array(sourceRefSchema),
+  explanation: z.string().min(1).nullable(),
+  points: pointsSchema.nullable(),
+  editedAfterDraft: z.boolean(),
+};
+
+export const storedQuestionSchema = questionUnion(storedCommon, storedImageSchema);
 export type StoredQuestion = z.infer<typeof storedQuestionSchema>;
 export type StoredQuestionOf<T extends QuestionType> = Extract<StoredQuestion, { type: T }>;
 
@@ -80,9 +55,6 @@ export function rubricTotal(rubric: { maxPoints: number }[]): number {
 export function storedQuestionProblems(q: StoredQuestion): string[] {
   const at = `Question ${q.id}`;
   const problems: string[] = [];
-  if (!EVALUATIONS_BY_TYPE[q.type].includes(q.evaluation)) {
-    problems.push(`${at}: evaluation ${q.evaluation} isn't allowed for ${q.type}`);
-  }
   if (q.type === "descriptive") {
     const expected = q.rubric ? rubricTotal(q.rubric) : null;
     if (q.points !== expected) problems.push(`${at}: points must be the rubric total (${expected ?? "null"})`);
@@ -128,7 +100,8 @@ export const quizOwnerSchema = z.discriminatedUnion("kind", [
 
 export const quizSettingsSchema = z.object({
   resultVisibility: resultVisibilitySchema.nullable(),
-  descriptiveEvaluationDefault: descriptiveEvaluationSchema.nullable(),
+  shortAnswerEvaluation: shortAnswerEvaluationSchema,
+  descriptiveEvaluation: descriptiveEvaluationSchema,
   allowAnswerUpload: z.boolean().nullable(),
 });
 export type QuizSettings = z.infer<typeof quizSettingsSchema>;
@@ -172,11 +145,8 @@ export const quizDetailsInputSchema = z.object({
 });
 export type QuizDetailsInput = z.infer<typeof quizDetailsInputSchema>;
 
-export const questionGradingInputSchema = z.object({
-  evaluation: evaluationSchema,
-  points: pointsSchema.nullable(),
-});
-export type QuestionGradingInput = z.infer<typeof questionGradingInputSchema>;
+export const questionPointsInputSchema = z.object({ points: pointsSchema });
+export type QuestionPointsInput = z.infer<typeof questionPointsInputSchema>;
 
 export const quizAssignmentsInputSchema = z.object({
   profileIds: z.array(z.uuid()).refine((ids) => new Set(ids).size === ids.length, "A child can be listed only once"),
