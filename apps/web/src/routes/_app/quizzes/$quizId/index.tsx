@@ -6,7 +6,7 @@ import { AppHeader, CrumbLink, CrumbPage, PageBody, PageTitle } from "@/componen
 import { AssignmentsForm } from "@/components/quiz/assignments-form";
 import { DeleteQuizDialog } from "@/components/quiz/delete-quiz-dialog";
 import { QuestionReview } from "@/components/quiz/question-review";
-import { QuizDetailsForm } from "@/components/quiz/quiz-details-form";
+import { QuizAboutForm, QuizAudienceForm } from "@/components/quiz/quiz-details-form";
 import { QuizSettingsForm } from "@/components/quiz/quiz-settings-form";
 import { QuizStatusBadge } from "@/components/quiz/quiz-status-badge";
 import { ContextPanel } from "@/components/quiz-player/shared";
@@ -209,7 +209,16 @@ function QuizReviewPage() {
                 <CardDescription>Changing these makes a new version of the quiz.</CardDescription>
               </CardHeader>
               <CardContent>
-                <QuizDetailsForm quiz={quiz} onSaved={reload} />
+                <QuizAboutForm quiz={quiz} onSaved={reload} />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg font-semibold">Audience</CardTitle>
+                <CardDescription>Who this quiz is for. Changing these makes a new version of the quiz.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <QuizAudienceForm quiz={quiz} onSaved={reload} />
               </CardContent>
             </Card>
             <Card>

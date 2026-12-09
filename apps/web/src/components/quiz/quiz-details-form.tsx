@@ -5,7 +5,7 @@ import {
   type QuizDetailsInput,
   type TimeLimit,
 } from "@quizzie/contract";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { SettingSelect } from "@/components/setting-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,15 +15,9 @@ import { TIME_LIMIT_LABELS } from "@/lib/quiz-labels";
 
 type Props = { quiz: ParentQuiz; onSaved: () => Promise<void> };
 
-type Draft = {
-  title: string;
-  duration: string;
-  timeLimit: TimeLimit;
-  agesMin: string;
-  agesMax: string;
-  label: string;
-  curriculum: string;
-};
+type Message = { kind: "saved" | "error"; text: string };
+type AboutDraft = { title: string; duration: string; timeLimit: TimeLimit };
+type AudienceDraft = { agesMin: string; agesMax: string; label: string; curriculum: string };
 
 const TIME_LIMIT_HINTS: Record<TimeLimit, string> = {
   none: "Children see no timer.",
@@ -31,27 +25,25 @@ const TIME_LIMIT_HINTS: Record<TimeLimit, string> = {
   enforced: "The quiz is submitted automatically when time runs out.",
 };
 
-function draftFrom(quiz: ParentQuiz): Draft {
-  return {
-    title: quiz.title,
-    duration: quiz.durationMinutes === null ? "" : String(quiz.durationMinutes),
-    timeLimit: quiz.timeLimit,
-    agesMin: quiz.level ? String(quiz.level.ages.min) : "",
-    agesMax: quiz.level ? String(quiz.level.ages.max) : "",
-    label: quiz.level?.label ?? "",
-    curriculum: quiz.level?.curriculum ?? "",
-  };
-}
-
 function optional(text: string): string | null {
   const trimmed = text.trim();
   return trimmed === "" ? null : trimmed;
 }
 
-function toInput(draft: Draft): QuizDetailsInput | string {
+function savedDetails(quiz: ParentQuiz): QuizDetailsInput {
+  return { title: quiz.title, level: quiz.level, durationMinutes: quiz.durationMinutes, timeLimit: quiz.timeLimit };
+}
+
+function aboutDraftFrom(quiz: ParentQuiz): AboutDraft {
+  return {
+    title: quiz.title,
+    duration: quiz.durationMinutes === null ? "" : String(quiz.durationMinutes),
+    timeLimit: quiz.timeLimit,
+  };
+}
+
+function aboutInput(draft: AboutDraft, quiz: ParentQuiz): QuizDetailsInput | string {
   const title = optional(draft.title);
-  const min = optional(draft.agesMin);
-  const max = optional(draft.agesMax);
   if (!title) return "Give the quiz a title.";
   const duration = optional(draft.duration);
   const durationMinutes = duration === null ? null : Number(duration);
@@ -61,13 +53,27 @@ function toInput(draft: Draft): QuizDetailsInput | string {
   ) {
     return `Give the duration in whole minutes, from 1 to ${DURATION_MAX_MINUTES}.`;
   }
-  const time = { durationMinutes, timeLimit: durationMinutes === null ? ("none" as const) : draft.timeLimit };
+  const timeLimit = durationMinutes === null ? "none" : draft.timeLimit;
+  return { ...savedDetails(quiz), title, durationMinutes, timeLimit };
+}
+
+function audienceDraftFrom(quiz: ParentQuiz): AudienceDraft {
+  return {
+    agesMin: quiz.level ? String(quiz.level.ages.min) : "",
+    agesMax: quiz.level ? String(quiz.level.ages.max) : "",
+    label: quiz.level?.label ?? "",
+    curriculum: quiz.level?.curriculum ?? "",
+  };
+}
+
+function audienceInput(draft: AudienceDraft, quiz: ParentQuiz): QuizDetailsInput | string {
+  const min = optional(draft.agesMin);
+  const max = optional(draft.agesMax);
   if ((min === null) !== (max === null)) return "Give both ages, or neither.";
-  if (min === null || max === null) return { title, level: null, ...time };
+  if (min === null || max === null) return { ...savedDetails(quiz), level: null };
   if (Number(min) > Number(max)) return "The first age can't be above the second.";
   return {
-    title,
-    ...time,
+    ...savedDetails(quiz),
     level: {
       ages: { min: Number(min), max: Number(max) },
       label: optional(draft.label),
@@ -76,12 +82,15 @@ function toInput(draft: Draft): QuizDetailsInput | string {
   };
 }
 
-export function QuizDetailsForm({ quiz, onSaved }: Props) {
+function useDetailsDraft<Draft>(
+  { quiz, onSaved }: Props,
+  draftFrom: (quiz: ParentQuiz) => Draft,
+  toInput: (draft: Draft, quiz: ParentQuiz) => QuizDetailsInput | string,
+) {
   const [draft, setDraft] = useState<Draft>(() => draftFrom(quiz));
   const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState<{ kind: "saved" | "error"; text: string } | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
   const changed = JSON.stringify(draft) !== JSON.stringify(draftFrom(quiz));
-  const hasDuration = draft.duration.trim() !== "";
 
   function update(change: Partial<Draft>) {
     setDraft((current) => ({ ...current, ...change }));
@@ -90,7 +99,7 @@ export function QuizDetailsForm({ quiz, onSaved }: Props) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const input = toInput(draft);
+    const input = toInput(draft, quiz);
     if (typeof input === "string") return setMessage({ kind: "error", text: input });
     setPending(true);
     setMessage(null);
@@ -98,7 +107,7 @@ export function QuizDetailsForm({ quiz, onSaved }: Props) {
       const saved = await saveQuizDetails(quiz.quizId, input);
       setDraft(draftFrom(saved));
       await onSaved();
-      setMessage({ kind: "saved", text: "Details saved." });
+      setMessage({ kind: "saved", text: "Saved." });
     } catch (caught) {
       setMessage({ kind: "error", text: errorText(caught) });
     } finally {
@@ -106,21 +115,48 @@ export function QuizDetailsForm({ quiz, onSaved }: Props) {
     }
   }
 
-  const ageInput = (key: "agesMin" | "agesMax", label: string) => (
-    <Input
-      aria-label={label}
-      type="number"
-      inputMode="numeric"
-      min={QUIZ_LEVEL_AGES.min}
-      max={QUIZ_LEVEL_AGES.max}
-      value={draft[key]}
-      onChange={(event) => update({ [key]: event.target.value })}
-      className="w-20"
-    />
+  return { draft, update, submit, pending, message, changed };
+}
+
+function DetailsForm({
+  form,
+  children,
+}: {
+  form: {
+    submit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
+    pending: boolean;
+    message: Message | null;
+    changed: boolean;
+  };
+  children: ReactNode;
+}) {
+  return (
+    <form onSubmit={(event) => void form.submit(event)} className="flex flex-col gap-4">
+      {children}
+      <div className="flex items-center gap-3">
+        <Button type="submit" variant="outline" disabled={!form.changed || form.pending}>
+          {form.pending ? "Saving…" : "Save"}
+        </Button>
+        {form.message && (
+          <p
+            role={form.message.kind === "error" ? "alert" : "status"}
+            className={form.message.kind === "error" ? "text-sm text-destructive" : "text-sm text-muted-foreground"}
+          >
+            {form.message.text}
+          </p>
+        )}
+      </div>
+    </form>
   );
+}
+
+export function QuizAboutForm(props: Props) {
+  const form = useDetailsDraft(props, aboutDraftFrom, aboutInput);
+  const { draft, update } = form;
+  const hasDuration = draft.duration.trim() !== "";
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
+    <DetailsForm form={form}>
       <div className="flex flex-col gap-2">
         <Label htmlFor="quiz-title">Title</Label>
         <Input
@@ -157,6 +193,29 @@ export function QuizDetailsForm({ quiz, onSaved }: Props) {
         className="w-full sm:w-96"
         disabled={!hasDuration}
       />
+    </DetailsForm>
+  );
+}
+
+export function QuizAudienceForm(props: Props) {
+  const form = useDetailsDraft(props, audienceDraftFrom, audienceInput);
+  const { draft, update } = form;
+
+  const ageInput = (key: "agesMin" | "agesMax", label: string) => (
+    <Input
+      aria-label={label}
+      type="number"
+      inputMode="numeric"
+      min={QUIZ_LEVEL_AGES.min}
+      max={QUIZ_LEVEL_AGES.max}
+      value={draft[key]}
+      onChange={(event) => update({ [key]: event.target.value })}
+      className="w-20"
+    />
+  );
+
+  return (
+    <DetailsForm form={form}>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">
           Ages <span className="font-normal text-muted-foreground">(optional)</span>
@@ -191,19 +250,6 @@ export function QuizDetailsForm({ quiz, onSaved }: Props) {
         />
         <p className="text-xs text-muted-foreground">Level and curriculum are kept only when ages are given.</p>
       </div>
-      <div className="flex items-center gap-3">
-        <Button type="submit" variant="outline" disabled={!changed || pending}>
-          {pending ? "Saving…" : "Save details"}
-        </Button>
-        {message && (
-          <p
-            role={message.kind === "error" ? "alert" : "status"}
-            className={message.kind === "error" ? "text-sm text-destructive" : "text-sm text-muted-foreground"}
-          >
-            {message.text}
-          </p>
-        )}
-      </div>
-    </form>
+    </DetailsForm>
   );
 }
