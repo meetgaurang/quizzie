@@ -25,6 +25,12 @@ export function levelText(level: QuizLevel | null): string | null {
   return level.label ? `${level.label} (${ages})` : `For ${ages}`;
 }
 
+export function totalPointsText(questions: { points: number | null }[]): string {
+  const total = Math.round(questions.reduce((sum, q) => sum + (q.points ?? 0), 0) * 100) / 100;
+  const unscored = questions.filter((q) => q.points === null).length;
+  return unscored > 0 ? `${pointsText(total)} so far` : pointsText(total);
+}
+
 export function pointsText(points: number | null): string {
   if (points === null) return "No points yet";
   return `${points} ${points === 1 ? "point" : "points"}`;

@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppHeader, CrumbLink, CrumbPage, PageBody } from "@/components/page-header";
 import { type DraftAnswer, QuestionView } from "@/components/quiz-player/question-view";
+import { QuizHeading } from "@/components/quiz-player/quiz-heading";
 import { ContextPanel } from "@/components/quiz-player/shared";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ApiError, getQuizPreview } from "@/lib/api";
@@ -43,7 +44,7 @@ function PreviewPage() {
             This is what a child sees. Answers aren't saved or marked here; taking quizzes comes in the next step.
           </AlertDescription>
         </Alert>
-        <h1 className="font-heading text-2xl font-semibold">{view.title}</h1>
+        <QuizHeading view={view} />
         {view.questions.map((question, index) => {
           const context = view.contexts.find((c) => c.id === question.contextId);
           const showContext = context && !shownContexts.has(context.id);

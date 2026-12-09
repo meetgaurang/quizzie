@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ApiError, errorText, getQuiz, publishQuiz } from "@/lib/api";
-import { levelText } from "@/lib/quiz-labels";
+import { levelText, totalPointsText } from "@/lib/quiz-labels";
 import { useAccount } from "@/lib/use-account";
 
 export const Route = createFileRoute("/_app/quizzes/$quizId/")({
@@ -87,7 +87,12 @@ function QuizReviewPage() {
         <PageTitle
           title={quiz.title}
           badge={<QuizStatusBadge status={quiz.status} />}
-          description={[level ?? "No age range set", questionCount, `version ${quiz.quizVersion}`].join(" · ")}
+          description={[
+            level ?? "No age range set",
+            questionCount,
+            totalPointsText(quiz.questions),
+            `version ${quiz.quizVersion}`,
+          ].join(" · ")}
           actions={
             <>
               {quiz.status === "draft" && (

@@ -72,7 +72,7 @@ Uploaded answers:
 
 ## Showing points while taking a quiz
 
-Whether a child sees what each question is worth ("Question 1 · 2 points") while taking a quiz is the `showQuestionPoints` setting (true/false):
+Whether a child sees what each question is worth ("Question 1 · 2 points"), and the quiz's total under its title ("6 questions · 7 points"), while taking a quiz is the `showQuestionPoints` setting (true/false):
 
 - **Account** — in the account's settings. Default for a new account: `true` (points shown).
 - **Quiz** — on the quiz, `true`, `false`, or `null` to use the account value. A quiz-level value overrides the account one.
