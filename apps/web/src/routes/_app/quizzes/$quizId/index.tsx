@@ -37,7 +37,7 @@ export const Route = createFileRoute("/_app/quizzes/$quizId/")({
 });
 
 function TabCount({ count }: { count: number }) {
-  return <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">{count}</span>;
+  return <span className="rounded-full bg-muted px-1.5 text-sm text-muted-foreground tabular-nums">{count}</span>;
 }
 
 function QuizReviewPage() {
@@ -169,14 +169,14 @@ function QuizReviewPage() {
         )}
 
         <Tabs defaultValue="questions" className="gap-4">
-          <TabsList className="w-full sm:w-fit">
-            <TabsTrigger value="questions" className="px-3">
+          <TabsList className="w-full group-data-horizontal/tabs:h-11 sm:w-fit">
+            <TabsTrigger value="questions" className="px-4 text-base">
               Questions <TabCount count={quiz.questions.length} />
             </TabsTrigger>
-            <TabsTrigger value="children" className="px-3">
+            <TabsTrigger value="children" className="px-4 text-base">
               Children <TabCount count={quiz.assignedProfileIds.length} />
             </TabsTrigger>
-            <TabsTrigger value="details" className="px-3">
+            <TabsTrigger value="details" className="px-4 text-base">
               Details
             </TabsTrigger>
           </TabsList>
@@ -193,7 +193,7 @@ function QuizReviewPage() {
           <TabsContent value="children">
             <Card>
               <CardHeader>
-                <CardTitle>Who gets this quiz</CardTitle>
+                <CardTitle className="text-lg font-semibold">Who gets this quiz</CardTitle>
                 <CardDescription>Choose which of your children get this quiz.</CardDescription>
               </CardHeader>
               <CardContent>
