@@ -9,6 +9,7 @@ import { DESCRIPTIVE_EVALUATION_LABELS, RESULT_VISIBILITY_LABELS, SHORT_ANSWER_E
 
 const ACCOUNT = "account";
 const UPLOAD_LABELS = { true: "Allowed", false: "Not allowed" };
+const POINTS_LABELS = { true: "Shown", false: "Hidden" };
 const SHORT_ANSWER_TYPES: QuestionType[] = ["short_answer", "diagram_labelling", "fill_in_blanks"];
 
 type Props = { quiz: ParentQuiz; accountSettings: AccountSettings; onSaved: () => Promise<void> };
@@ -87,6 +88,14 @@ export function QuizSettingsForm({ quiz, accountSettings, onSaved }: Props) {
         accountValue={accountSettings.resultVisibility}
         value={draft.resultVisibility}
         onChange={(value) => update({ resultVisibility: value as QuizSettings["resultVisibility"] })}
+      />
+      <OverrideSelect
+        id="quiz-show-points"
+        label="Points on each question while taking this quiz"
+        labels={POINTS_LABELS}
+        accountValue={String(accountSettings.showQuestionPoints)}
+        value={draft.showQuestionPoints === null ? null : String(draft.showQuestionPoints)}
+        onChange={(value) => update({ showQuestionPoints: value === null ? null : value === "true" })}
       />
       {hasShortAnswers && (
         <SettingSelect

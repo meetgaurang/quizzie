@@ -86,6 +86,7 @@ describe("importing a quiz", () => {
       shortAnswerEvaluationDefault: "accepted_answers_then_ai",
       descriptiveEvaluationDefault: "manual",
       allowAnswerUpload: false,
+      showQuestionPoints: true,
     };
     await api("PUT", "/me/settings", settings);
     const quiz = await importSample(api, "photosynthesis");
@@ -149,6 +150,20 @@ describe("a parent's quizzes", () => {
     expect((await samApi("GET", "/quizzes/not-a-uuid")).statusCode).toBe(404);
   });
 
+  it("shows question points in the preview unless the quiz or the account hides them", async () => {
+    const api = await signedIn(alex);
+    const quiz = await importSample(api, "shapes-and-fractions");
+    const previewShows = async () => (await api("GET", `/quizzes/${quiz.quizId}/preview`)).json().showQuestionPoints;
+    expect(await previewShows()).toBe(true);
+
+    const account = (await api("GET", "/me")).json().account;
+    await api("PUT", "/me/settings", { ...account.settings, showQuestionPoints: false });
+    expect(await previewShows()).toBe(false);
+
+    await api("PUT", `/quizzes/${quiz.quizId}/settings`, { ...quiz.settings, showQuestionPoints: true });
+    expect(await previewShows()).toBe(true);
+  });
+
   it("shows the child preview without answers", async () => {
     const api = await signedIn(alex);
     const quiz = await importSample(api, "shapes-and-fractions");
@@ -189,7 +204,7 @@ describe("editing a quiz", () => {
     expect(details).toMatchObject({ title: "Plants", level, quizVersion: 2 });
 
     const settingsUrl = `/quizzes/${quiz.quizId}/settings`;
-    const settings = { ...quiz.settings, resultVisibility: "score_only", allowAnswerUpload: true };
+    const settings = { ...quiz.settings, resultVisibility: "score_only", showQuestionPoints: false };
     const unmarked = (await api("PUT", settingsUrl, settings)).json().quiz;
     expect(unmarked).toMatchObject({ settings, quizVersion: 2 });
 

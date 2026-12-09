@@ -101,6 +101,7 @@ export function toAccountView(account: AccountRow, profiles: ChildProfileRow[], 
       shortAnswerEvaluationDefault: account.shortAnswerEvaluationDefault,
       descriptiveEvaluationDefault: account.descriptiveEvaluationDefault,
       allowAnswerUpload: account.allowAnswerUpload,
+      showQuestionPoints: account.showQuestionPoints,
     },
     profiles: profiles.map((profile) => ({ profileId: profile.id, name: profile.name, birthYear: profile.birthYear })),
   };

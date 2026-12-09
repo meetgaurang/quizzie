@@ -67,6 +67,7 @@ export const answerFreeViewSchema = z.object({
   quizId: z.uuid(),
   quizVersion: z.number().int().positive(),
   title: z.string(),
+  showQuestionPoints: z.boolean(),
   contexts: z.array(viewContextSchema),
   questions: z.array(viewQuestionSchema),
 });
@@ -128,13 +129,21 @@ function viewQuestion(q: StoredQuestion, imageUrl: ImageUrl): ViewQuestion {
 }
 
 export function toAnswerFreeView(
-  quiz: { quizId: string; quizVersion: number; title: string; contexts: StoredContext[]; questions: StoredQuestion[] },
+  quiz: {
+    quizId: string;
+    quizVersion: number;
+    title: string;
+    showQuestionPoints: boolean;
+    contexts: StoredContext[];
+    questions: StoredQuestion[];
+  },
   imageUrl: ImageUrl,
 ): AnswerFreeView {
   return answerFreeViewSchema.parse({
     quizId: quiz.quizId,
     quizVersion: quiz.quizVersion,
     title: quiz.title,
+    showQuestionPoints: quiz.showQuestionPoints,
     contexts: quiz.contexts.map((context) => ({
       id: context.id,
       title: context.title,

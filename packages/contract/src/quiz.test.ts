@@ -131,6 +131,7 @@ describe("answer-free view", () => {
           quizId: "00000000-0000-4000-8000-000000000000",
           quizVersion: 1,
           title: json.title,
+          showQuestionPoints: true,
           contexts: json.contexts.map((context) => ({ ...context, image: null })),
           questions,
         },
@@ -154,6 +155,7 @@ describe("answer-free view", () => {
         quizId: "00000000-0000-4000-8000-000000000000",
         quizVersion: 1,
         title: "Ordering",
+        showQuestionPoints: true,
         contexts: [],
         questions: [
           {

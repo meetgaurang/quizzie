@@ -17,6 +17,7 @@ CREATE TABLE "accounts" (
 	"short_answer_evaluation_default" "short_answer_evaluation" DEFAULT 'accepted_answers_only' NOT NULL,
 	"descriptive_evaluation_default" "descriptive_evaluation" DEFAULT 'ai_auto' NOT NULL,
 	"allow_answer_upload" boolean DEFAULT false NOT NULL,
+	"show_question_points" boolean DEFAULT true NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "accounts_authUserId_unique" UNIQUE("auth_user_id")
@@ -72,6 +73,7 @@ CREATE TABLE "quizzes" (
 	"descriptive_evaluation" "descriptive_evaluation" NOT NULL,
 	"result_visibility" "result_visibility",
 	"allow_answer_upload" boolean,
+	"show_question_points" boolean,
 	"contexts" jsonb NOT NULL,
 	"questions" jsonb NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,

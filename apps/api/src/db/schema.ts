@@ -48,6 +48,7 @@ export const accounts = pgTable("accounts", {
   shortAnswerEvaluationDefault: shortAnswerEvaluation().notNull().default("accepted_answers_only"),
   descriptiveEvaluationDefault: descriptiveEvaluation().notNull().default("ai_auto"),
   allowAnswerUpload: boolean().notNull().default(false),
+  showQuestionPoints: boolean().notNull().default(true),
   ...timestamps,
 });
 
@@ -85,6 +86,7 @@ export const quizzes = pgTable(
     descriptiveEvaluation: descriptiveEvaluation().notNull(),
     resultVisibility: resultVisibility(),
     allowAnswerUpload: boolean(),
+    showQuestionPoints: boolean(),
     contexts: jsonb().$type<StoredContext[]>().notNull(),
     questions: jsonb().$type<StoredQuestion[]>().notNull(),
     ...timestamps,

@@ -54,6 +54,7 @@ function PreviewPage() {
               <QuestionView
                 question={question}
                 number={index + 1}
+                showPoints={view.showQuestionPoints}
                 answer={answers[question.id] ?? null}
                 onChange={(answer) => setAnswers((current) => ({ ...current, [question.id]: answer }))}
               />

@@ -41,13 +41,23 @@ const questionParamsSchema = z.object({ quizId: z.uuid(), questionId: z.string()
 const QUIZ_NOT_FOUND = { error: "not_found", message: "No quiz with that id in this account" };
 
 export function registerQuizRoutes(app: FastifyInstance, { db, requireAccount, parse }: RouteHelpers) {
-  async function requireQuiz(request: FastifyRequest, reply: FastifyReply): Promise<QuizRow | null> {
+  async function requireOwnQuiz(
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<{ account: AccountRow; quiz: QuizRow } | null> {
     const account = await requireAccount(request, reply);
     if (!account) return null;
     const params = quizParamsSchema.safeParse(request.params);
     const quiz = params.success ? await findQuiz(db, account.id, params.data.quizId) : null;
-    if (!quiz) await reply.code(404).send(QUIZ_NOT_FOUND);
-    return quiz;
+    if (!quiz) {
+      await reply.code(404).send(QUIZ_NOT_FOUND);
+      return null;
+    }
+    return { account, quiz };
+  }
+
+  async function requireQuiz(request: FastifyRequest, reply: FastifyReply): Promise<QuizRow | null> {
+    return (await requireOwnQuiz(request, reply))?.quiz ?? null;
   }
 
   async function quizResponse(quizId: string, accountId: string) {
@@ -97,13 +107,15 @@ export function registerQuizRoutes(app: FastifyInstance, { db, requireAccount, p
   });
 
   app.get("/quizzes/:quizId/preview", async (request, reply) => {
-    const quiz = await requireQuiz(request, reply);
-    if (!quiz) return reply;
+    const found = await requireOwnQuiz(request, reply);
+    if (!found) return reply;
+    const { account, quiz } = found;
     return toAnswerFreeView(
       {
         quizId: quiz.id,
         quizVersion: quiz.quizVersion,
         title: quiz.title,
+        showQuestionPoints: quiz.showQuestionPoints ?? account.showQuestionPoints,
         contexts: quiz.contexts,
         questions: quiz.questions,
       },

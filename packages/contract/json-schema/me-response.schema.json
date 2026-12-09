@@ -112,13 +112,17 @@
             },
             "allowAnswerUpload": {
               "type": "boolean"
+            },
+            "showQuestionPoints": {
+              "type": "boolean"
             }
           },
           "required": [
             "resultVisibility",
             "shortAnswerEvaluationDefault",
             "descriptiveEvaluationDefault",
-            "allowAnswerUpload"
+            "allowAnswerUpload",
+            "showQuestionPoints"
           ],
           "additionalProperties": false
         },

@@ -1,5 +1,5 @@
 {
-  "id": "e0cf115a-d5b0-4a53-ba5d-4f3d423253bc",
+  "id": "3e6b00a2-0061-4045-acdb-7cf3a2923593",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -88,6 +88,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "show_question_points": {
+          "name": "show_question_points",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
         },
         "created_at": {
           "name": "created_at",
@@ -514,6 +521,12 @@
         },
         "allow_answer_upload": {
           "name": "allow_answer_upload",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "show_question_points": {
+          "name": "show_question_points",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false

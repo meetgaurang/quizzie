@@ -155,6 +155,7 @@ describe("GET /me", () => {
         shortAnswerEvaluationDefault: "accepted_answers_only",
         descriptiveEvaluationDefault: "ai_auto",
         allowAnswerUpload: false,
+        showQuestionPoints: true,
       },
       profiles: [],
     });
@@ -218,6 +219,7 @@ describe("account details and settings", () => {
       shortAnswerEvaluationDefault: "accepted_answers_then_ai",
       descriptiveEvaluationDefault: "manual",
       allowAnswerUpload: true,
+      showQuestionPoints: false,
     };
     const response = await (await signedIn(alex)).send("PUT", "/me/settings", settings);
     expect(response.json().account.settings).toEqual(settings);

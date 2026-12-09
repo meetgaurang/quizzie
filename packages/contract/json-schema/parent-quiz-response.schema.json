@@ -187,13 +187,20 @@
                 "boolean",
                 "null"
               ]
+            },
+            "showQuestionPoints": {
+              "type": [
+                "boolean",
+                "null"
+              ]
             }
           },
           "required": [
             "resultVisibility",
             "shortAnswerEvaluation",
             "descriptiveEvaluation",
-            "allowAnswerUpload"
+            "allowAnswerUpload",
+            "showQuestionPoints"
           ],
           "additionalProperties": false
         },

@@ -70,6 +70,15 @@ Uploaded answers:
 - `suggestedWordRange` is only a guide for uploads; it can't be checked before submitting.
 - In the result view ([What the child sees after submitting](app-contract.md#what-the-child-sees-after-submitting)), "the child's own answer" for an upload is the uploaded files.
 
+## Showing points while taking a quiz
+
+Whether a child sees what each question is worth ("Question 1 · 2 points") while taking a quiz is the `showQuestionPoints` setting (true/false):
+
+- **Account** — in the account's settings. Default for a new account: `true` (points shown).
+- **Quiz** — on the quiz, `true`, `false`, or `null` to use the account value. A quiz-level value overrides the account one.
+- It only changes what the child sees, not how answers are graded, so it does not increment `quizVersion`.
+- The answer-free view carries the effective value as `showQuestionPoints` ([App contract](app-contract.md)). The points themselves are still sent, because they aren't part of the answer key. Results after submitting follow `resultVisibility`, not this setting.
+
 ## Images in questions, options and contexts
 
 The model picks the crop, the server cuts it out once, and the parent can replace or remove it.
@@ -91,9 +100,10 @@ The model picks the crop, the server cuts it out once, and the parent can replac
 | `shortAnswerEvaluationDefault` | Each account | `accepted_answers_only` | No: copied into the quiz's own `shortAnswerEvaluation`, which is part of the quiz | When a quiz is created |
 | `descriptiveEvaluationDefault` | Each account | `ai_auto` | No: copied into the quiz's own `descriptiveEvaluation`, which is part of the quiz | When a quiz is created |
 | `allowAnswerUpload` | Each account | `false` | Yes | Fixed for an attempt when it starts |
+| `showQuestionPoints` | Each account | `true` | Yes | Whenever the quiz is shown to a child |
 | `maxQuestionsPerQuiz` | The app owner, app-wide | 75 | **No** | Checked at extraction and whenever a quiz is saved. Can't exceed the hard limit of 100 ([Upload limits](architecture.md#upload-limits)) |
 
-The four account settings start at the defaults above when an account is created, and the parent can change them. Global quizzes have no account; their quiz-level values are copied with them ([Accounts, profiles and quiz ownership](data-and-accounts.md#accounts-profiles-and-quiz-ownership)), and a `null` value means the copying account's setting.
+The five account settings start at the defaults above when an account is created, and the parent can change them. Global quizzes have no account; their quiz-level values are copied with them ([Accounts, profiles and quiz ownership](data-and-accounts.md#accounts-profiles-and-quiz-ownership)), and a `null` value means the copying account's setting.
 
 None of these settings increments `quizVersion`. A quiz's `shortAnswerEvaluation` and `descriptiveEvaluation` are not among them: they are part of the quiz, and changing them does.
 

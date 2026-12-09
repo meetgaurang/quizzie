@@ -15,11 +15,12 @@ function answerOfType<T extends AnswerType>(answer: DraftAnswer | null, type: T)
 type Props = {
   question: ViewQuestion;
   number: number;
+  showPoints: boolean;
   answer: DraftAnswer | null;
   onChange: (answer: DraftAnswer | null) => void;
 };
 
-function AnswerInput({ question, answer, onChange }: Omit<Props, "number">) {
+function AnswerInput({ question, answer, onChange }: Omit<Props, "number" | "showPoints">) {
   switch (question.type) {
     case "single_choice":
       return <SingleChoice question={question} answer={answerOfType(answer, question.type)} onChange={onChange} />;
@@ -42,13 +43,14 @@ function AnswerInput({ question, answer, onChange }: Omit<Props, "number">) {
   }
 }
 
-export function QuestionView({ question, number, answer, onChange }: Props) {
+export function QuestionView({ question, number, showPoints, answer, onChange }: Props) {
   const showsPromptInline = question.type === "fill_in_blanks";
   const showsImageInAnswer = question.type === "diagram_labelling";
   return (
     <article className="rounded-xl border bg-card p-4 shadow-xs sm:p-6">
       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        Question {number} · {pointsText(question.points)}
+        Question {number}
+        {showPoints && ` · ${pointsText(question.points)}`}
       </p>
       {!showsPromptInline && (
         <h2 className="mt-2 whitespace-pre-line text-lg font-medium leading-snug">{question.prompt}</h2>

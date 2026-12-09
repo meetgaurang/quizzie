@@ -8,6 +8,7 @@ import { DESCRIPTIVE_EVALUATION_LABELS, RESULT_VISIBILITY_LABELS, SHORT_ANSWER_E
 type Props = { settings: AccountSettings; onSaved: () => Promise<void> };
 
 const UPLOAD_LABELS = { allowed: "Allowed", not_allowed: "Not allowed" };
+const POINTS_LABELS = { shown: "Shown", hidden: "Hidden" };
 
 export function SettingsForm({ settings, onSaved }: Props) {
   const [draft, setDraft] = useState(settings);
@@ -17,7 +18,8 @@ export function SettingsForm({ settings, onSaved }: Props) {
     draft.resultVisibility !== settings.resultVisibility ||
     draft.shortAnswerEvaluationDefault !== settings.shortAnswerEvaluationDefault ||
     draft.descriptiveEvaluationDefault !== settings.descriptiveEvaluationDefault ||
-    draft.allowAnswerUpload !== settings.allowAnswerUpload;
+    draft.allowAnswerUpload !== settings.allowAnswerUpload ||
+    draft.showQuestionPoints !== settings.showQuestionPoints;
 
   function update(change: Partial<AccountSettings>) {
     setDraft((current) => ({ ...current, ...change }));
@@ -47,6 +49,14 @@ export function SettingsForm({ settings, onSaved }: Props) {
         labels={RESULT_VISIBILITY_LABELS}
         value={draft.resultVisibility}
         onChange={(resultVisibility) => update({ resultVisibility })}
+      />
+      <SettingSelect
+        id="showQuestionPoints"
+        label="Points on each question"
+        hint="Whether children see what each question is worth while taking a quiz. Each quiz can change this later."
+        labels={POINTS_LABELS}
+        value={draft.showQuestionPoints ? "shown" : "hidden"}
+        onChange={(value) => update({ showQuestionPoints: value === "shown" })}
       />
       <SettingSelect
         id="shortAnswerEvaluationDefault"

@@ -103,6 +103,7 @@ export const quizSettingsSchema = z.object({
   shortAnswerEvaluation: shortAnswerEvaluationSchema,
   descriptiveEvaluation: descriptiveEvaluationSchema,
   allowAnswerUpload: z.boolean().nullable(),
+  showQuestionPoints: z.boolean().nullable(),
 });
 export type QuizSettings = z.infer<typeof quizSettingsSchema>;
 

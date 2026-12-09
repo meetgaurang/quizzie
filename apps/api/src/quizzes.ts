@@ -156,6 +156,7 @@ export async function toParentQuiz(db: Database, quiz: QuizRow): Promise<ParentQ
       shortAnswerEvaluation: quiz.shortAnswerEvaluation,
       descriptiveEvaluation: quiz.descriptiveEvaluation,
       allowAnswerUpload: quiz.allowAnswerUpload,
+      showQuestionPoints: quiz.showQuestionPoints,
     },
     assignedProfileIds: assignments.get(quiz.id) ?? [],
     contexts: quiz.contexts,

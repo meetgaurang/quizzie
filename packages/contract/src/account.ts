@@ -51,6 +51,7 @@ export const accountSettingsSchema = z.object({
   shortAnswerEvaluationDefault: shortAnswerEvaluationSchema,
   descriptiveEvaluationDefault: descriptiveEvaluationSchema,
   allowAnswerUpload: z.boolean(),
+  showQuestionPoints: z.boolean(),
 });
 export type AccountSettings = z.infer<typeof accountSettingsSchema>;
 

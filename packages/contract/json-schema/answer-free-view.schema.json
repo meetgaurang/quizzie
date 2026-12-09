@@ -15,6 +15,9 @@
     "title": {
       "type": "string"
     },
+    "showQuestionPoints": {
+      "type": "boolean"
+    },
     "contexts": {
       "type": "array",
       "items": {
@@ -1103,6 +1106,7 @@
     "quizId",
     "quizVersion",
     "title",
+    "showQuestionPoints",
     "contexts",
     "questions"
   ],
