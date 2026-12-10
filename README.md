@@ -59,6 +59,8 @@ pnpm db:migrate
 
 Migrations run as a deploy step, never when the API starts.
 
+To browse and edit the local database, run `pnpm db:studio` and open https://local.drizzle.studio. It uses `DATABASE_URL` from `apps/api/.env`.
+
 ## Contract changes
 
 After changing a schema in `packages/contract/src`, regenerate the JSON Schema files and commit them. CI fails if they are out of date.
