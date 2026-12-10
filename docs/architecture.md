@@ -10,7 +10,7 @@ What Quizzie is built with, where it runs, how sign-in works, and the limits on 
 | Web app | TanStack Start in SPA mode |
 | UI components | shadcn/ui on Base UI, styled with Tailwind. The components' source is copied into `apps/web/src/components/ui` and restyled for Quizzie, so there is no component package to upgrade. The quiz screen's question components are Quizzie's own |
 | API | Node.js with Fastify |
-| Shared contract | `packages/contract`: Zod schemas for the [AI contract](ai-contract.md) and the [app contract](app-contract.md). JSON Schema files are generated from them and committed, and CI fails if they drift |
+| Shared contract | `packages/contract`: Zod schemas for the [AI contract](ai-contract.md) and the [app contract](app-contract.md). JSON Schema files for the AI contracts are generated from them and committed, and CI fails if they drift |
 | Repository layout | A pnpm workspace: `apps/web`, `apps/api`, `packages/contract` |
 | AI | The Claude API through the official Anthropic TypeScript SDK, with the model `claude-opus-5-5` and structured outputs |
 | Sign-in | Supabase Auth; the API verifies tokens with `jose` ([Signing in](#signing-in)) |

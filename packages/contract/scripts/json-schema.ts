@@ -1,44 +1,13 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import {
-  accountDetailsInputSchema,
-  accountSettingsSchema,
-  answerFreeViewSchema,
-  answerSchema,
-  authConfigSchema,
-  childProfileInputSchema,
-  extractionRequestSchema,
-  extractionResponseShape,
-  meResponseSchema,
-  parentQuizResponseSchema,
-  questionPointsInputSchema,
-  quizAssignmentsInputSchema,
-  quizDetailsInputSchema,
-  quizLevelSchema,
-  quizListResponseSchema,
-  quizSettingsSchema,
-} from "../src/index.ts";
+import { extractionRequestSchema, extractionResponseShape } from "../src/index.ts";
 
 const outputDir = join(import.meta.dirname, "..", "json-schema");
 
 const schemas: Record<string, z.ZodType> = {
-  "answer.schema.json": answerSchema,
-  "auth-config.schema.json": authConfigSchema,
-  "quiz-level.schema.json": quizLevelSchema,
-  "me-response.schema.json": meResponseSchema,
-  "account-details-input.schema.json": accountDetailsInputSchema,
-  "account-settings.schema.json": accountSettingsSchema,
-  "child-profile-input.schema.json": childProfileInputSchema,
   "quiz-extraction-request.schema.json": extractionRequestSchema,
   "quiz-extraction-response.schema.json": extractionResponseShape,
-  "answer-free-view.schema.json": answerFreeViewSchema,
-  "parent-quiz-response.schema.json": parentQuizResponseSchema,
-  "quiz-list-response.schema.json": quizListResponseSchema,
-  "quiz-details-input.schema.json": quizDetailsInputSchema,
-  "quiz-settings.schema.json": quizSettingsSchema,
-  "question-points-input.schema.json": questionPointsInputSchema,
-  "quiz-assignments-input.schema.json": quizAssignmentsInputSchema,
 };
 
 function render(schema: z.ZodType): string {
@@ -67,9 +36,18 @@ for (const [file, schema] of Object.entries(schemas)) {
   }
 }
 
-if (stale.length > 0) {
+const extra = (await readdir(outputDir)).filter((file) => file.endsWith(".schema.json") && !(file in schemas));
+for (const file of extra) {
+  if (!check) await rm(join(outputDir, file));
+}
+
+if (check && (stale.length > 0 || extra.length > 0)) {
+  const problems = [
+    stale.length > 0 ? `out of date: ${stale.join(", ")}` : null,
+    extra.length > 0 ? `no longer generated: ${extra.join(", ")}` : null,
+  ];
   console.error(
-    `JSON Schema files are out of date: ${stale.join(", ")}. Run: pnpm --filter @quizzie/contract json-schema`,
+    `JSON Schema files are ${problems.filter(Boolean).join("; ")}. Run: pnpm --filter @quizzie/contract json-schema`,
   );
   process.exit(1);
 }

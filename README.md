@@ -8,7 +8,7 @@ Parents upload worksheets as PDFs or photos, AI turns them into online quizzes, 
 |---|---|
 | `apps/api` | The API: Node.js, Fastify, Drizzle ORM on PostgreSQL |
 | `apps/web` | The web app: TanStack Start in SPA mode, Tailwind, shadcn/ui on Base UI |
-| `packages/contract` | Zod schemas shared by the API and the web app, and the JSON Schema files generated from them |
+| `packages/contract` | Zod schemas shared by the API and the web app, and the AI contracts' JSON Schema files generated from them |
 | `example` | A standalone prototype of the quiz screen ([example/README.md](example/README.md)) |
 
 ## Running it locally
@@ -63,7 +63,7 @@ To browse and edit the local database, run `pnpm db:studio` and open https://loc
 
 ## Contract changes
 
-After changing a schema in `packages/contract/src`, regenerate the JSON Schema files and commit them. CI fails if they are out of date.
+After changing an AI contract schema in `packages/contract/src`, regenerate its JSON Schema files and commit them. CI fails if they are out of date.
 
 ```bash
 pnpm --filter @quizzie/contract json-schema

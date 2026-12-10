@@ -24,7 +24,7 @@ packages/contract
   src/quiz.ts                the stored quiz and the parent's view of it ([Quizzes](data-and-accounts.md#quizzes))
   src/quiz-views.ts          answer-free view ([Answer key stays on the server](app-contract.md#answer-key-stays-on-the-server)); result view to come: API → web app
   src/answers.ts             answer shapes and text limits ([Answer shapes](app-contract.md#answer-shapes)): web app → API
-  json-schema/*.schema.json  JSON Schema generated from the Zod schemas, committed
+  json-schema/*.schema.json  JSON Schema of the AI contracts, generated from the Zod schemas, committed
   samples/*.json             example contract A responses, used by tests and by the import page in development
 ```
 
@@ -33,7 +33,7 @@ packages/contract
 - **The API** sends the generated JSON Schema to Claude as the required output format (structured outputs), so the model's reply has to match the shape.
 - **The API** then parses the reply with the Zod schema. That also runs the rules JSON Schema can't express ([How the contract is enforced](#how-the-contract-is-enforced)).
 - **The SPA** imports the TypeScript types to render quizzes and the review screen.
-- **The committed JSON Schema files** are the language-neutral copy of the contract. CI fails if they drift from the Zod source.
+- **The committed JSON Schema files** are the language-neutral copy of the AI contracts, so changes to what Claude receives and returns show up in review. CI fails if they drift from the Zod source. The app contract has none: the web app and the API share the Zod schemas directly.
 
 The AI's output is **not** the stored quiz. The stored quiz ([Quizzes](data-and-accounts.md#quizzes)) wraps the AI output and adds things the AI never produces: cropped images, parent edits, publish state. That keeps the contract about the AI only.
 
