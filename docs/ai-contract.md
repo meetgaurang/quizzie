@@ -102,7 +102,7 @@ Handwritten source files are supported on a best-effort basis: the model reads w
 | `type` | `QuestionType` | `single_choice` \| `multi_select` \| `true_false` \| `short_answer` \| `descriptive` \| `matching` \| `ordering` \| `diagram_labelling` \| `fill_in_blanks` |
 | `sourceNumber` | string \| null | The question's number as printed, e.g. `"5"` or `"3(b)"`. Answer keys refer to questions by it ([Contract C: answer filling](#contract-c-answer-filling)) |
 | `answerBasis` | `"answer_key"` \| `"none"` | Whether the sources give this question's answer (table below) |
-| `prompt` | string | The question text, as written in the source |
+| `prompt` | string | The question text, as written in the source, keeping its line breaks: a new line where the source starts one, and a blank line around a separate block such as an equation or a box of clues. Mixed numbers are written "2¼" or "2 and 1/4", never "2 1/4" |
 | `contextId` | string \| null | The shared context the question depends on, if any (below) |
 | `sourceRefs` | `SourceRef[]`, 1 or more | Where the question, and its answer if given, appear in the sources, so the parent can find it in their own file during review |
 | `sourceRefs[].sourceId` | string | Must match a request source |

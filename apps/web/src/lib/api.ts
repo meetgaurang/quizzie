@@ -162,6 +162,7 @@ export async function deleteQuiz(quizId: string): Promise<void> {
 
 export function errorText(error: unknown): string {
   if (error instanceof ApiError) return error.message;
+  if (error instanceof UnauthorizedError) return "Your sign-in has expired. Sign in again, then try once more.";
   return "Something went wrong. Check your connection and try again.";
 }
 

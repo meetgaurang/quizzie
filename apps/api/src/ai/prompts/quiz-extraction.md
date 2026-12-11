@@ -9,6 +9,16 @@ Extract the questions that already exist in the attached sources and return them
 - Copy question text, options and passages as written. Fix obvious scanning errors only when the intended text is certain.
 - Set `contractVersion` to "{{contractVersion}}".
 
+# Text layout
+
+Keep the source's layout in every text you copy: question `prompt`, context `text`, options, items and `explanation`.
+
+- Start a new line (`\n`) wherever the source starts a new sentence or part on its own line.
+- Leave a blank line (`\n\n`) before and after a separate block, such as an equation or sum set on its own line, a box of clues or facts, a table written as text, or a new paragraph.
+- Write bullet points as "• " at the start of a line, and numbered steps as they're printed.
+- Don't add a break where a line only wraps because the page or column is narrow.
+- Write mixed numbers and fractions as they read: "2¼" or "2 and 1/4", never "2 1/4", which a child could read as 21/4. Simple fractions such as "1/6" are fine.
+
 # Sources
 
 Each source has an id such as "s1", given in the message. Give exactly one `sourceAssessments` entry per source:
