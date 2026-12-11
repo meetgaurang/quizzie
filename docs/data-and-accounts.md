@@ -138,7 +138,7 @@ The parent chooses PDFs or photos on the **Make a quiz** page. Several files mak
 
 **If the server restarts** while jobs are queued or running, they are marked failed when it starts again, asking the parent to try again.
 
-**Quizzes can also be imported.** The parent uploads or pastes a contract A response ([Contract A response](ai-contract.md#contract-a-response)) and the API checks it with the same rules extraction uses, then saves a draft. The response is stored in `ai_calls` with the origin `import` and no provider or model. Imports with images are refused for now; that includes every `diagram_labelling` question.
+**The app owner can also import quizzes,** for testing without AI costs and for opening replies saved by the model comparison command. Parents don't see Import; the API refuses it from anyone but the app owner. The app owner uploads or pastes a contract A response ([Contract A response](ai-contract.md#contract-a-response)) and the API checks it with the same rules extraction uses, then saves a draft. The response is stored in `ai_calls` with the origin `import` and no provider or model. Imports with images are refused for now; that includes every `diagram_labelling` question.
 
 Points per question are set by the app, not the AI, when the question is created:
 

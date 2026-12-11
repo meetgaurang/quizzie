@@ -13,16 +13,18 @@ export const Route = createFileRoute("/_app/quizzes/")({
   component: QuizListPage,
 });
 
-function QuizButtons() {
+function QuizButtons({ canImport }: { canImport: boolean }) {
   return (
     <div className="flex flex-wrap gap-2">
       <Button nativeButton={false} render={<Link to="/quizzes/new" />}>
         <PlusIcon />
         Make a quiz
       </Button>
-      <Button variant="outline" nativeButton={false} render={<Link to="/quizzes/import" />}>
-        Import
-      </Button>
+      {canImport && (
+        <Button variant="outline" nativeButton={false} render={<Link to="/quizzes/import" />}>
+          Import
+        </Button>
+      )}
     </div>
   );
 }
@@ -41,7 +43,7 @@ function QuizListPage() {
         <PageTitle
           title="Your quizzes"
           description={`Hi ${account.firstName}. Check each quiz, publish it, then give it to your children.`}
-          actions={quizzes.length > 0 && <QuizButtons />}
+          actions={quizzes.length > 0 && <QuizButtons canImport={account.isAppOwner} />}
         />
 
         {quizzes.length === 0 ? (
@@ -55,7 +57,7 @@ function QuizListPage() {
                 Upload a worksheet, test or exam paper as a PDF or photo, and the AI turns it into a quiz for you to
                 check.
               </p>
-              <QuizButtons />
+              <QuizButtons canImport={account.isAppOwner} />
             </CardContent>
           </Card>
         ) : (

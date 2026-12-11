@@ -75,6 +75,9 @@ export function registerQuizRoutes(app: FastifyInstance, { db, requireAccount, p
   app.post("/quizzes/import", async (request, reply) => {
     const account = await requireAccount(request, reply);
     if (!account) return reply;
+    if (!account.isAppOwner) {
+      return reply.code(403).send({ error: "forbidden", message: "Only the app owner can import quizzes" });
+    }
     const sources = sourcesFromAssessments(
       z
         .object({ sourceAssessments: z.array(z.object({ sourceId: z.string() })) })

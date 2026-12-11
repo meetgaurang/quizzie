@@ -1,6 +1,6 @@
 # Quizzie design docs
 
-Status: **being built.** Implemented so far: sign-in (development and Supabase), account details, child profiles and settings, quizzes from imported contract A JSON (review, publish, give to children, child preview), and making quizzes from uploaded PDFs and photos through OpenRouter, text-only questions for now ([Making a quiz from files](data-and-accounts.md#making-a-quiz-from-files)), plus a model comparison command ([Calling the model](ai-contract.md#calling-the-model)). The code is described in the [repository README](../README.md).
+Status: **being built.** Implemented so far: sign-in (development and Supabase), account details, child profiles and settings, quiz review, publishing, giving quizzes to children and child preview, making quizzes from uploaded PDFs and photos through OpenRouter, text-only questions for now ([Making a quiz from files](data-and-accounts.md#making-a-quiz-from-files)), plus a model comparison command ([Calling the model](ai-contract.md#calling-the-model)) and, for the app owner, importing contract A JSON. The code is described in the [repository README](../README.md).
 
 In v1 a **parent** makes and manages quizzes, a **child** takes them, and the **app owner** makes the global quizzes anyone can browse. [Accounts, profiles and quiz ownership](data-and-accounts.md#accounts-profiles-and-quiz-ownership) has the details.
 

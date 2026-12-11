@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { eq } from "drizzle-orm";
 import { createLocalJWKSet } from "jose";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.ts";
@@ -34,6 +35,10 @@ async function signedIn(identity: DevIdentity) {
   });
   await app.ready();
   const headers = { authorization: `Bearer ${(await issuer.issueToken(identity)).accessToken}` };
+  await app.inject({ method: "GET", url: "/me", headers });
+  if (identity.seed?.isAppOwner) {
+    await db.update(accounts).set({ isAppOwner: true }).where(eq(accounts.authUserId, identity.userId));
+  }
   return (method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: object) =>
     app.inject({ method, url, headers, ...(payload ? { payload } : {}) });
 }
@@ -116,6 +121,12 @@ describe("importing a quiz", () => {
     expect(response.statusCode).toBe(400);
     expect(response.json().error).toBe("cannot_import");
     expect(response.json().problems[0]).toBe("Question 1 has images (image)");
+  });
+
+  it("is only for the app owner", async () => {
+    const response = await (await signedIn(sam))("POST", "/quizzes/import", sample("photosynthesis"));
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({ error: "forbidden", message: "Only the app owner can import quizzes" });
   });
 
   it("keeps to the app's question limit", async () => {

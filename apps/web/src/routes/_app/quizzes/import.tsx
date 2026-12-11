@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate, useRouter } from "@tanstack/react-router";
 import { type ChangeEvent, type FormEvent, useState } from "react";
 import { AppHeader, CrumbLink, CrumbPage, PageBody, PageTitle } from "@/components/page-header";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError, errorText, importQuiz } from "@/lib/api";
+import { useAccount } from "@/lib/use-account";
 
 export const Route = createFileRoute("/_app/quizzes/import")({
   component: ImportPage,
@@ -21,6 +22,10 @@ function sampleName(path: string): string {
 }
 
 function ImportPage() {
+  return useAccount().isAppOwner ? <ImportForm /> : <Navigate to="/quizzes/new" replace />;
+}
+
+function ImportForm() {
   const router = useRouter();
   const [text, setText] = useState("");
   const [pending, setPending] = useState(false);
@@ -67,7 +72,7 @@ function ImportPage() {
       <PageBody>
         <PageTitle
           title="Import a quiz"
-          description="Paste or choose a quiz extraction file: the JSON the AI will produce from your worksheets. It's saved as a draft for you to check before publishing."
+          description="For the app owner: paste or choose a quiz extraction file, such as a sample or a reply saved by pnpm ai:compare. It's saved as a draft to check before publishing."
         />
         <Card>
           <CardContent>
