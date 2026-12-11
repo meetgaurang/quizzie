@@ -59,6 +59,8 @@ pnpm db:migrate
 
 Migrations run as a deploy step, never when the API starts.
 
+To make quizzes from PDFs and photos, set `AI_PROVIDER=openrouter` and `OPENROUTER_API_KEY` in `apps/api/.env` and restart the API. Then, signed in as the app owner, choose a default model under Settings → Making quizzes and use **Make a quiz**. To compare models on a folder of quiz files, run `pnpm ai:compare <folder> --models <model,model>`. Every AI call costs money; see [Calling the model](docs/ai-contract.md#calling-the-model).
+
 To browse and edit the local database, run `pnpm db:studio` and open https://local.drizzle.studio. It uses `DATABASE_URL` from `apps/api/.env`.
 
 ## Contract changes

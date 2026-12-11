@@ -30,10 +30,10 @@ packages/contract
 
 `quiz.ts`, `quiz-views.ts` and `answers.ts` are not AI contracts. They are the contract between the web app and the API, kept in the same package so the quiz screen and the marking code share one definition.
 
-- **The API** sends the generated JSON Schema to Claude as the required output format (structured outputs), so the model's reply has to match the shape.
+- **The API** sends the JSON Schema to the model as the required output format (structured outputs), so the model's reply has to match the shape ([Calling the model](#calling-the-model)).
 - **The API** then parses the reply with the Zod schema. That also runs the rules JSON Schema can't express ([How the contract is enforced](#how-the-contract-is-enforced)).
 - **The SPA** imports the TypeScript types to render quizzes and the review screen.
-- **The committed JSON Schema files** are the language-neutral copy of the AI contracts, so changes to what Claude receives and returns show up in review. CI fails if they drift from the Zod source. The app contract has none: the web app and the API share the Zod schemas directly.
+- **The committed JSON Schema files** are the language-neutral copy of the AI contracts, so changes to what the model receives and returns show up in review. CI fails if they drift from the Zod source. The app contract has none: the web app and the API share the Zod schemas directly.
 
 The AI's output is **not** the stored quiz. The stored quiz ([Quizzes](data-and-accounts.md#quizzes)) wraps the AI output and adds things the AI never produces: cropped images, parent edits, publish state. That keeps the contract about the AI only.
 
@@ -41,7 +41,7 @@ The AI's output is **not** the stored quiz. The stored quiz ([Quizzes](data-and-
 
 ### Contract A request
 
-The files themselves go to Claude as document and image content blocks. The rest of the request becomes the instructions.
+The files themselves go to the model as file and image parts of the message. The rest of the request becomes the instructions ([Calling the model](#calling-the-model)).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -260,7 +260,7 @@ Used for descriptive answers when the quiz's `descriptiveEvaluation` uses AI, an
 | `questionId` | string | Unique within the request. Ties the result back to the question |
 | `question` | the stored `short_answer`, `diagram_labelling`, `fill_in_blanks` or `descriptive` question | Includes the prompt and the accepted answers or rubric. Its image is sent too, so the grader sees what the child saw. No source files are sent |
 | `context` | `Context` \| null | The shared context the question refers to, with its image, or `null` |
-| `answer` | `{kind: "text", text}` \| `{kind: "upload", files}` \| `{kind: "parts", parts: {id, text}[]}` | Passed to the model as data to grade, never as instructions. `upload` is only possible for descriptive questions ([Answering descriptive questions: type or upload](product-rules.md#answering-descriptive-questions-type-or-upload)); the files go to Claude as image or document content blocks. For labels and blanks, only the parts that didn't match an accepted answer are sent |
+| `answer` | `{kind: "text", text}` \| `{kind: "upload", files}` \| `{kind: "parts", parts: {id, text}[]}` | Passed to the model as data to grade, never as instructions. `upload` is only possible for descriptive questions ([Answering descriptive questions: type or upload](product-rules.md#answering-descriptive-questions-type-or-upload)); the files go to the model as image or file parts. For labels and blanks, only the parts that didn't match an accepted answer are sent |
 
 `QuizLevel` — who a quiz is meant for. Year levels differ between countries, so the age range is the part that means the same everywhere:
 
@@ -391,7 +391,7 @@ The stored question's `answerBasis` records where its answer came from: `answer_
 
 Three layers, in order:
 
-1. **Structured outputs.** Claude is given the JSON Schema, so the reply has the right fields and types.
+1. **Structured outputs.** The model is given the JSON Schema, so the reply has the right fields and types. A model that can't enforce a schema gets it in the instructions instead, so this layer is weaker for it ([Calling the model](#calling-the-model)).
 2. **Zod parsing on the server**, including rules JSON Schema can't express:
    - `status: ok` has at least one question; `insufficient_content` has none and has a `reason`
    - question ids are unique; option ids are unique within a question
@@ -409,7 +409,7 @@ Three layers, in order:
    - answer filling: exactly one `FilledAnswer` per question sent; `filled` answers pass the same per-type checks as above; `not_found` and `cannot_solve` have a `reason`
    - grading: exactly one result per item sent, each with a `questionId` from the request and the `kind` matching its question; one `parts` entry per label or blank sent; one `criteria` entry per rubric criterion; and `0 ≤ pointsAwarded ≤ maxPoints`
 
-   A reply that fails parsing is retried once with the errors given back to the model; if it fails again, the job fails with a clear error. Grading is checked item by item instead ([Contract B response](#contract-b-response)).
+   A reply that fails parsing is retried once with the errors given back to the model; if it fails again, the call fails with a clear error. Grading is checked item by item instead ([Contract B response](#contract-b-response)).
 3. **Parent review** before publishing. This is the main protection against the model's mistakes, such as a misread question, an invented option or a wrong answer. The review screen shows:
    - the answer badges ([Applying the answers](#applying-the-answers))
    - a warning on questions from handwritten sources ([Contract A response](#contract-a-response))
@@ -417,6 +417,43 @@ Three layers, in order:
    - each question's `sourceRefs`, so the parent can find it in their own file
 
 There is no automatic check that the model's text matches the source files in v1. It would only work for PDFs with a text layer, not for photos, and it can't catch a wrong answer or a missed question. Whether one is needed later will be judged from how often parents correct extracted questions (`editedAfterDraft`, [Quizzes](data-and-accounts.md#quizzes)) compared with the AI's original response.
+
+## Calling the model
+
+The API talks to AI services through a provider interface (`apps/api/src/ai/provider.ts`). Each service has one adapter that turns a request into that service's API call and maps its replies and errors to Quizzie's own. The only adapter so far is OpenRouter (`openrouter.ts`), which reaches many models with one key, so models can be compared before one is chosen. Replacing it means writing another adapter and adding it to `providers.ts`; the extraction code doesn't change. The model is chosen per call.
+
+Settings, in `apps/api/.env` (see `.env.example`):
+
+| Setting | Notes |
+|---|---|
+| `AI_PROVIDER` | `openrouter`, or empty to turn AI off |
+| `OPENROUTER_API_KEY` | Needed when the provider is `openrouter`. Never committed |
+| `OPENROUTER_DATA_COLLECTION` | `deny` (default) sends requests only to model hosts that don't train on them |
+| `AI_TIMEOUT_SECONDS` | How long to wait for one reply. Default 600 |
+| `AI_MAX_OUTPUT_TOKENS` | Upper limit for a reply, lowered to the model's own limit. Default 32000 |
+
+**The prompt** is a Markdown file, [`apps/api/src/ai/prompts/quiz-extraction.md`](../apps/api/src/ai/prompts/quiz-extraction.md). It tells the model how to apply this contract; the field definitions above stay the reference, so a rule change is made here and in the prompt. Values such as `{{maxQuestions}}` are filled in when the call is made, and a placeholder left unfilled stops the call. Each call records the prompt's version, its name plus a fingerprint of its text (e.g. `quiz-extraction@3f2a9c1b04de`), so results can be traced to the exact prompt.
+
+**The JSON Schema** is built from the Zod schema when the API starts and sent inside every request, never as a link. Before sending it is minified (about 5,000 tokens), `oneOf` becomes `anyOf`, and number, length and pattern limits are removed, because structured outputs often don't support them. The Zod check that follows enforces all of them. Models that enforce a schema get it as the output format; others get it in the instructions ([`json-output.md`](../apps/api/src/ai/prompts/json-output.md)). Which applies is read from the provider's model list.
+
+**PDFs** go to models that read files themselves as they are. For other models OpenRouter converts the PDF to text first, by default with an OCR service that it charges for per page.
+
+**Each extraction:**
+
+1. Sends the instructions, the files and a list of the sources.
+2. Checks the reply against the full contract (layer 2 above). A reply in a Markdown code fence is accepted.
+3. If it fails, sends the problems back once and checks the corrected reply.
+4. Returns the checked response, or a failure with a plain reason and the problems found.
+
+A busy or unavailable service, or one that doesn't reply in time, is tried up to twice more, waiting as long as the service asks or a few seconds. A reply cut off at the output limit, or a refusal, stops at once. Errors are mapped to Quizzie's own kinds: rate limited, unavailable, timed out, refused, too large, unknown model, not allowed (key or credit), bad request and unexpected.
+
+**Every call is logged** in `ai_calls` ([AI calls](data-and-accounts.md#ai-calls)), including failed ones and each retry.
+
+**Comparing models.** `pnpm ai:compare <folder> --models a,b,c` runs extraction on every PDF or image in the folder (a subfolder is one quiz made from all its files) with each model, and prints a table: passed or failed, the number of questions and of questions with images, calls made, cost and time. `--prompt <file>` compares a different prompt, `--max-questions` and `--concurrency` are optional. Replies are saved as JSON that the import page accepts, with a `report.md`, under `ai-runs/` (not committed). These calls cost money and are logged with the origin `comparison`.
+
+**Text only for now.** Questions with images can be extracted, and the comparison counts them, but they can't be imported until images are cropped from uploads ([Images in questions, options and contexts](product-rules.md#images-in-questions-options-and-contexts)). Uploads in the app leave them out and say so ([Making a quiz from files](data-and-accounts.md#making-a-quiz-from-files)).
+
+**When a model rejects the schema.** Some models list structured outputs but refuse a schema this size: Anthropic's allow at most 16 fields that can be more than one type, and this schema has about 90 (mostly fields that can be `null`). When the request is refused as a bad request, it is sent once more with the schema in the instructions instead; the comparison report says "schema rejected, so sent in the prompt". The rejected request costs nothing.
 
 ## Versioning
 

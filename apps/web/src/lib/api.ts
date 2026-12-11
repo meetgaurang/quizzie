@@ -1,18 +1,26 @@
 import {
   type AccountDetailsInput,
   type AccountSettings,
+  type AiModel,
   type AnswerFreeView,
+  type AppSettings,
+  aiModelsResponseSchema,
   answerFreeViewSchema,
+  appSettingsResponseSchema,
   type ChildProfileInput,
+  type ExtractionJob,
+  extractionJobResponseSchema,
   type MeResponse,
   meResponseSchema,
   type ParentQuiz,
   parentQuizResponseSchema,
   type QuestionPointsInput,
   type QuizDetailsInput,
+  type QuizMaking,
   type QuizSettings,
   type QuizSummary,
   quizListResponseSchema,
+  quizMakingSchema,
 } from "@quizzie/contract";
 import { z } from "zod";
 import { getAccessToken } from "./auth";
@@ -36,7 +44,7 @@ async function apiFetch(path: string, init: RequestInit = {}): Promise<unknown> 
   const headers = new Headers(init.headers);
   const token = await getAccessToken();
   if (token) headers.set("authorization", `Bearer ${token}`);
-  if (init.body) headers.set("content-type", "application/json");
+  if (typeof init.body === "string") headers.set("content-type", "application/json");
   const response = await fetch(`/api${path}`, { ...init, headers });
   if (response.status === 401) throw new UnauthorizedError("Sign in to continue");
   if (!response.ok) {
@@ -89,6 +97,35 @@ export async function listQuizzes(): Promise<QuizSummary[]> {
 
 export function importQuiz(extraction: unknown): Promise<ParentQuiz> {
   return sendForQuiz("POST", "/quizzes/import", extraction);
+}
+
+export async function getQuizMaking(): Promise<QuizMaking> {
+  return quizMakingSchema.parse(await apiFetch("/quiz-making"));
+}
+
+export async function startExtraction(files: File[], model: string | null): Promise<ExtractionJob> {
+  const form = new FormData();
+  if (model) form.append("model", model);
+  for (const file of files) form.append("files", file, file.name);
+  return extractionJobResponseSchema.parse(await apiFetch("/extraction-jobs", { method: "POST", body: form })).job;
+}
+
+export async function getExtractionJob(jobId: string): Promise<ExtractionJob> {
+  return extractionJobResponseSchema.parse(await apiFetch(`/extraction-jobs/${encodeURIComponent(jobId)}`)).job;
+}
+
+export async function listAiModels(): Promise<AiModel[]> {
+  return aiModelsResponseSchema.parse(await apiFetch("/ai/models")).models;
+}
+
+export async function getAppSettings(): Promise<AppSettings> {
+  return appSettingsResponseSchema.parse(await apiFetch("/app-settings")).settings;
+}
+
+export async function saveAppSettings(settings: AppSettings): Promise<AppSettings> {
+  return appSettingsResponseSchema.parse(
+    await apiFetch("/app-settings", { method: "PUT", body: JSON.stringify(settings) }),
+  ).settings;
 }
 
 export async function getQuiz(quizId: string): Promise<ParentQuiz> {

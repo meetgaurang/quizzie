@@ -1,5 +1,6 @@
 import {
   DESCRIPTIVE_EVALUATIONS,
+  EXTRACTION_JOB_STATUSES,
   QUIZ_STATUSES,
   type QuizLevel,
   RESULT_VISIBILITIES,
@@ -7,11 +8,13 @@ import {
   type StoredContext,
   type StoredQuestion,
   TIME_LIMITS,
+  type UploadedFile,
 } from "@quizzie/contract";
 import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -23,6 +26,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import { AI_CALL_KINDS, AI_CALL_ORIGINS, AI_CALL_STATUSES } from "../ai/call-record.ts";
 
 export const resultVisibility = pgEnum("result_visibility", RESULT_VISIBILITIES);
 export const timeLimit = pgEnum("time_limit", TIME_LIMITS);
@@ -70,7 +74,10 @@ export const childProfiles = pgTable(
 
 export const quizStatus = pgEnum("quiz_status", QUIZ_STATUSES);
 export const quizOwnerKind = pgEnum("quiz_owner_kind", ["app", "account"]);
-export const aiResponseKind = pgEnum("ai_response_kind", ["extraction", "answer_filling"]);
+export const aiCallOrigin = pgEnum("ai_call_origin", AI_CALL_ORIGINS);
+export const aiCallKind = pgEnum("ai_call_kind", AI_CALL_KINDS);
+export const aiCallStatus = pgEnum("ai_call_status", AI_CALL_STATUSES);
+export const extractionJobStatus = pgEnum("extraction_job_status", EXTRACTION_JOB_STATUSES);
 
 export const quizzes = pgTable(
   "quizzes",
@@ -119,22 +126,59 @@ export const quizAssignments = pgTable(
   (table) => [primaryKey({ columns: [table.quizId, table.profileId] }), index().on(table.profileId)],
 );
 
-export const aiResponses = pgTable(
-  "ai_responses",
+export const aiCalls = pgTable(
+  "ai_calls",
   {
     id: uuid().primaryKey().defaultRandom(),
-    quizId: uuid()
-      .notNull()
-      .references(() => quizzes.id, { onDelete: "cascade" }),
-    kind: aiResponseKind().notNull(),
-    model: text().notNull(),
-    response: jsonb().notNull(),
+    runId: uuid().notNull(),
+    attempt: smallint().notNull().default(1),
+    origin: aiCallOrigin().notNull(),
+    kind: aiCallKind().notNull(),
+    accountId: uuid().references(() => accounts.id, { onDelete: "cascade" }),
+    quizId: uuid().references(() => quizzes.id, { onDelete: "set null" }),
+    provider: text(),
+    model: text(),
+    promptVersion: text(),
+    status: aiCallStatus().notNull(),
+    problems: jsonb().$type<string[]>().notNull().default([]),
+    error: text(),
+    response: jsonb(),
+    replyText: text(),
     inputTokens: integer(),
+    cachedInputTokens: integer(),
     outputTokens: integer(),
-    succeeded: boolean().notNull(),
+    costUsd: doublePrecision(),
+    durationMs: integer(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index().on(table.quizId)],
+  (table) => [
+    index().on(table.quizId),
+    index().on(table.accountId),
+    index().on(table.runId),
+    index().on(table.createdAt),
+  ],
+);
+
+export const extractionJobs = pgTable(
+  "extraction_jobs",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    accountId: uuid()
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    status: extractionJobStatus().notNull().default("queued"),
+    model: text().notNull(),
+    files: jsonb().$type<UploadedFile[]>().notNull(),
+    runId: uuid(),
+    quizId: uuid().references(() => quizzes.id, { onDelete: "set null" }),
+    reason: text(),
+    problems: jsonb().$type<string[]>().notNull().default([]),
+    notes: jsonb().$type<string[]>().notNull().default([]),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    startedAt: timestamp({ withTimezone: true }),
+    finishedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [index().on(table.accountId), index().on(table.quizId), index().on(table.status)],
 );
 
 export const appSettings = pgTable(
@@ -142,6 +186,7 @@ export const appSettings = pgTable(
   {
     id: smallint().primaryKey().default(1),
     maxQuestionsPerQuiz: integer().notNull().default(75),
+    extractionModel: text(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
       .defaultNow()
@@ -156,3 +201,7 @@ export const appSettings = pgTable(
 export type AccountRow = typeof accounts.$inferSelect;
 export type ChildProfileRow = typeof childProfiles.$inferSelect;
 export type QuizRow = typeof quizzes.$inferSelect;
+
+export type AiCallRow = typeof aiCalls.$inferSelect;
+export type NewAiCall = typeof aiCalls.$inferInsert;
+export type ExtractionJobRow = typeof extractionJobs.$inferSelect;

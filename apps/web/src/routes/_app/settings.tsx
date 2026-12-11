@@ -1,4 +1,5 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { AppSettingsForm } from "@/components/app-settings-form";
 import { AppHeader, CrumbPage, PageBody, PageTitle } from "@/components/page-header";
 import { SettingsForm } from "@/components/settings-form";
 import { useAccount } from "@/lib/use-account";
@@ -22,6 +23,7 @@ function SettingsPage() {
           description="Defaults for all your quizzes. You can change them for a single quiz on its Details tab."
         />
         <SettingsForm settings={account.settings} onSaved={() => router.invalidate()} />
+        {account.isAppOwner && <AppSettingsForm />}
       </PageBody>
     </>
   );

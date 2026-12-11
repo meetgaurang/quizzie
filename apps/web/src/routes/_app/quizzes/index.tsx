@@ -13,12 +13,17 @@ export const Route = createFileRoute("/_app/quizzes/")({
   component: QuizListPage,
 });
 
-function ImportButton() {
+function QuizButtons() {
   return (
-    <Button nativeButton={false} render={<Link to="/quizzes/import" />}>
-      <PlusIcon />
-      Import a quiz
-    </Button>
+    <div className="flex flex-wrap gap-2">
+      <Button nativeButton={false} render={<Link to="/quizzes/new" />}>
+        <PlusIcon />
+        Make a quiz
+      </Button>
+      <Button variant="outline" nativeButton={false} render={<Link to="/quizzes/import" />}>
+        Import
+      </Button>
+    </div>
   );
 }
 
@@ -36,7 +41,7 @@ function QuizListPage() {
         <PageTitle
           title="Your quizzes"
           description={`Hi ${account.firstName}. Check each quiz, publish it, then give it to your children.`}
-          actions={quizzes.length > 0 && <ImportButton />}
+          actions={quizzes.length > 0 && <QuizButtons />}
         />
 
         {quizzes.length === 0 ? (
@@ -47,9 +52,10 @@ function QuizListPage() {
               </span>
               <p className="font-medium">No quizzes yet</p>
               <p className="max-w-sm text-sm text-muted-foreground">
-                Import a quiz to get started. Making quizzes from your own PDFs and photos comes in a later step.
+                Upload a worksheet, test or exam paper as a PDF or photo, and the AI turns it into a quiz for you to
+                check.
               </p>
-              <ImportButton />
+              <QuizButtons />
             </CardContent>
           </Card>
         ) : (

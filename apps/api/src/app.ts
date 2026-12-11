@@ -25,6 +25,8 @@ import type { DevIssuer } from "./auth/dev-issuer.ts";
 import type { Identity, TokenVerifier } from "./auth/verify.ts";
 import type { Database } from "./db/client.ts";
 import type { AccountRow } from "./db/schema.ts";
+import { type AiService, createJobRunner } from "./extraction-jobs.ts";
+import { registerExtractionRoutes } from "./extraction-routes.ts";
 import { registerQuizRoutes } from "./quiz-routes.ts";
 
 export type AppDependencies = {
@@ -33,6 +35,7 @@ export type AppDependencies = {
   devIssuer: DevIssuer | null;
   authConfig: AuthConfig;
   logLevel?: string;
+  ai?: AiService | null;
 };
 
 type Caller = { identity: Identity; account: AccountRow };
@@ -46,8 +49,10 @@ function bearerToken(request: FastifyRequest): string | null {
   return token === "" ? null : token;
 }
 
-export function buildApp({ db, verifyToken, devIssuer, authConfig, logLevel = "info" }: AppDependencies) {
+export function buildApp({ db, verifyToken, devIssuer, authConfig, logLevel = "info", ai = null }: AppDependencies) {
   const app = Fastify({ logger: { level: logLevel } });
+  const jobs = ai ? createJobRunner(db, ai, app.log) : null;
+  app.decorate("jobs", jobs);
 
   async function requireCaller(request: FastifyRequest, reply: FastifyReply): Promise<Caller | null> {
     const token = bearerToken(request);
@@ -139,11 +144,14 @@ export function buildApp({ db, verifyToken, devIssuer, authConfig, logLevel = "i
     return accountResponse(caller);
   });
 
-  registerQuizRoutes(app, {
+  const routeHelpers = {
     db,
     parse,
-    requireAccount: async (request, reply) => (await requireCaller(request, reply))?.account ?? null,
-  });
+    requireAccount: async (request: FastifyRequest, reply: FastifyReply) =>
+      (await requireCaller(request, reply))?.account ?? null,
+  };
+  registerQuizRoutes(app, routeHelpers);
+  registerExtractionRoutes(app, routeHelpers, ai && jobs ? { ...ai, jobs } : null);
 
   if (devIssuer) {
     app.get("/dev/auth/jwks.json", async () => devIssuer.jwks());

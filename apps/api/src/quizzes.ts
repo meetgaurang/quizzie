@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
 import {
   type ExtractionResponse,
   imagesIn,
+  type MadeBy,
   type ParentQuiz,
   type QuestionPointsInput,
   type QuizAssignmentsInput,
@@ -17,25 +19,19 @@ import {
 } from "@quizzie/contract";
 import { and, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
+
+export { getMaxQuestionsPerQuiz } from "./app-settings.ts";
+
 import type { Database } from "./db/client.ts";
 import {
   type AccountRow,
-  aiResponses,
-  appSettings,
+  aiCalls,
   childProfiles,
+  extractionJobs,
   type QuizRow,
   quizAssignments,
   quizzes,
 } from "./db/schema.ts";
-
-export const IMPORTED_MODEL = "imported";
-
-export async function getMaxQuestionsPerQuiz(db: Database): Promise<number> {
-  await db.insert(appSettings).values({ id: 1 }).onConflictDoNothing();
-  const [settings] = await db.select().from(appSettings).where(eq(appSettings.id, 1));
-  if (!settings) throw new Error("App settings row is missing");
-  return settings.maxQuestionsPerQuiz;
-}
 
 export function importProblems(response: ExtractionResponse): string[] {
   const problems: string[] = [];
@@ -72,38 +68,80 @@ export function toQuizContent(response: ExtractionResponse): QuizContent {
   });
 }
 
+export function withoutPictures(response: ExtractionResponse): { response: ExtractionResponse; notes: string[] } {
+  const contextsWithPictures = new Set(
+    response.contexts.filter((context) => imagesIn(context).length > 0).map((context) => context.id),
+  );
+  const leftOut = response.questions.filter(
+    (q) => imagesIn(q).length > 0 || (q.contextId !== null && contextsWithPictures.has(q.contextId)),
+  );
+  if (leftOut.length === 0) return { response, notes: [] };
+  const questions = response.questions.filter((q) => !leftOut.includes(q));
+  const usedContexts = new Set(questions.map((q) => q.contextId));
+  const names = leftOut.map((q) => questionLabel(response.questions, q.id));
+  const notes = [
+    `${names.join(", ")} ${leftOut.length === 1 ? "has a picture, so it was" : "have pictures, so they were"} left out. Pictures in quizzes come in a later step.`,
+  ];
+  return {
+    response: { ...response, questions, contexts: response.contexts.filter((context) => usedContexts.has(context.id)) },
+    notes,
+  };
+}
+
 export async function createQuizFromImport(
   db: Database,
   account: AccountRow,
   response: ExtractionResponse,
 ): Promise<string> {
-  const content = toQuizContent(response);
   return db.transaction(async (tx) => {
-    const [quiz] = await tx
-      .insert(quizzes)
-      .values({
-        ownerKind: "account",
-        accountId: account.id,
-        title: response.title,
-        level: response.level,
-        durationMinutes: response.duration?.minutes ?? null,
-        timeLimit: response.duration ? "not_enforced" : "none",
-        shortAnswerEvaluation: account.shortAnswerEvaluationDefault,
-        descriptiveEvaluation: account.descriptiveEvaluationDefault,
-        contexts: content.contexts,
-        questions: content.questions,
-      })
-      .returning({ id: quizzes.id });
-    if (!quiz) throw new Error("Quiz insert returned nothing");
-    await tx.insert(aiResponses).values({
-      quizId: quiz.id,
+    const quizId = await insertQuiz(tx, account, response);
+    await tx.insert(aiCalls).values({
+      runId: randomUUID(),
+      origin: "import",
       kind: "extraction",
-      model: IMPORTED_MODEL,
+      accountId: account.id,
+      quizId,
+      status: "succeeded",
       response,
-      succeeded: true,
     });
-    return quiz.id;
+    return quizId;
   });
+}
+
+export async function createQuizFromExtraction(
+  db: Database,
+  account: AccountRow,
+  response: ExtractionResponse,
+  runId: string,
+): Promise<string> {
+  return db.transaction(async (tx) => {
+    const quizId = await insertQuiz(tx, account, response);
+    await tx.update(aiCalls).set({ quizId }).where(eq(aiCalls.runId, runId));
+    return quizId;
+  });
+}
+
+type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+async function insertQuiz(tx: Transaction, account: AccountRow, response: ExtractionResponse): Promise<string> {
+  const content = toQuizContent(response);
+  const [quiz] = await tx
+    .insert(quizzes)
+    .values({
+      ownerKind: "account",
+      accountId: account.id,
+      title: response.title,
+      level: response.level,
+      durationMinutes: response.duration?.minutes ?? null,
+      timeLimit: response.duration ? "not_enforced" : "none",
+      shortAnswerEvaluation: account.shortAnswerEvaluationDefault,
+      descriptiveEvaluation: account.descriptiveEvaluationDefault,
+      contexts: content.contexts,
+      questions: content.questions,
+    })
+    .returning({ id: quizzes.id });
+  if (!quiz) throw new Error("Quiz insert returned nothing");
+  return quiz.id;
 }
 
 function ownQuiz(accountId: string, quizId: string) {
@@ -129,19 +167,42 @@ async function assignedProfileIds(db: Database, quizIds: string[]): Promise<Map<
 
 const storedSourcesSchema = z.object({ sourceAssessments: z.array(sourceAssessmentSchema) });
 
-async function extractionSources(db: Database, quizId: string): Promise<SourceAssessment[]> {
-  const [latest] = await db
-    .select({ response: aiResponses.response })
-    .from(aiResponses)
-    .where(and(eq(aiResponses.quizId, quizId), eq(aiResponses.kind, "extraction"), eq(aiResponses.succeeded, true)))
-    .orderBy(desc(aiResponses.createdAt))
-    .limit(1);
+async function extractionDetails(
+  db: Database,
+  quizId: string,
+): Promise<{ sources: SourceAssessment[]; madeBy: MadeBy | null; notes: string[] }> {
+  const [[latest], [job]] = await Promise.all([
+    db
+      .select({
+        response: aiCalls.response,
+        provider: aiCalls.provider,
+        model: aiCalls.model,
+        promptVersion: aiCalls.promptVersion,
+      })
+      .from(aiCalls)
+      .where(and(eq(aiCalls.quizId, quizId), eq(aiCalls.kind, "extraction"), eq(aiCalls.status, "succeeded")))
+      .orderBy(desc(aiCalls.createdAt))
+      .limit(1),
+    db
+      .select({ notes: extractionJobs.notes })
+      .from(extractionJobs)
+      .where(eq(extractionJobs.quizId, quizId))
+      .orderBy(desc(extractionJobs.createdAt))
+      .limit(1),
+  ]);
   const parsed = storedSourcesSchema.safeParse(latest?.response);
-  return parsed.success ? parsed.data.sourceAssessments : [];
+  const madeBy =
+    latest?.provider && latest.model && latest.promptVersion
+      ? { provider: latest.provider, model: latest.model, promptVersion: latest.promptVersion }
+      : null;
+  return { sources: parsed.success ? parsed.data.sourceAssessments : [], madeBy, notes: job?.notes ?? [] };
 }
 
 export async function toParentQuiz(db: Database, quiz: QuizRow): Promise<ParentQuiz> {
-  const [assignments, sources] = await Promise.all([assignedProfileIds(db, [quiz.id]), extractionSources(db, quiz.id)]);
+  const [assignments, extraction] = await Promise.all([
+    assignedProfileIds(db, [quiz.id]),
+    extractionDetails(db, quiz.id),
+  ]);
   return {
     quizId: quiz.id,
     quizVersion: quiz.quizVersion,
@@ -165,7 +226,9 @@ export async function toParentQuiz(db: Database, quiz: QuizRow): Promise<ParentQ
     assignedProfileIds: assignments.get(quiz.id) ?? [],
     contexts: quiz.contexts,
     questions: quiz.questions,
-    sources,
+    sources: extraction.sources,
+    extractionNotes: extraction.notes,
+    madeBy: extraction.madeBy,
     createdAt: quiz.createdAt.toISOString(),
     updatedAt: quiz.updatedAt.toISOString(),
   };

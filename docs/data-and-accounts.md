@@ -12,11 +12,12 @@ App data: roles, accounts, quizzes and attempts, and the database tables. This i
 | `quiz_assignments` | Which children each quiz is given to |
 | `quiz_uploads` | A record of each uploaded file (the files themselves are temporary, [Uploaded files are temporary](architecture.md#uploaded-files-are-temporary)) |
 | `quiz_images` | One row per image; the image file itself is in S3 |
-| `ai_responses` | The AI's original extraction and answer-filling responses, unchanged, in a `jsonb` column |
+| `extraction_jobs` | One row per upload to make a quiz: its files' names, sizes and pages, the model, its progress, and the quiz it made or why it failed ([Making a quiz from files](#making-a-quiz-from-files)) |
+| `ai_calls` | A log of every AI call: who and what it was for, the model and prompt, tokens, cost, time, outcome, and the AI's reply unchanged in a `jsonb` column ([AI calls](#ai-calls)) |
 | `attempts` | One row per attempt |
 | `attempt_answers` | One row per question in an attempt, including skipped ones ([Attempts](#attempts)) |
 | `answer_uploads` | One row per file a child uploads for a descriptive answer |
-| `app_settings` | App-wide values set by the app owner, such as `maxQuestionsPerQuiz` |
+| `app_settings` | App-wide values set by the app owner: `maxQuestionsPerQuiz` and `extractionModel` |
 
 - Document-shaped data (questions, contexts, answers, AI responses) is stored in `jsonb` columns. Everything Quizzie filters or joins on (owner, status, version, grading status) is an ordinary column.
 - Image and upload files are not stored in the database; their rows hold their S3 location.
@@ -79,7 +80,7 @@ A child profile can later be linked to its own login ([Roadmap](roadmap.md)); th
 
 - The copy is a new quiz with a new `quizId`, owned by the account, at `quizVersion` 1 and `published`, because a global quiz can only be published once every question has an answer.
 - **Copied:** the title, the `level`, the `durationMinutes` and `timeLimit`, the `shortAnswerEvaluation` and `descriptiveEvaluation`, the contexts, the questions with all their answer fields, `answerBasis` and `points`, the images (as new files with new random names), and the quiz-level settings.
-- **Not copied:** the AI responses (`ai_responses`), and the `sourceRefs` of questions, contexts and answers. They refer to the app owner's uploads, which the parent never had, so they stay with the global quiz. There are no source files to copy, because uploaded files are deleted after extraction ([Uploaded files are temporary](architecture.md#uploaded-files-are-temporary)).
+- **Not copied:** the AI calls (`ai_calls`), and the `sourceRefs` of questions, contexts and answers. They refer to the app owner's uploads, which the parent never had, so they stay with the global quiz. There are no source files to copy, because uploaded files are deleted after extraction ([Uploaded files are temporary](architecture.md#uploaded-files-are-temporary)).
 - The copy records `copiedFrom: {quizId, quizVersion}`.
 - The copy is fully editable, like any account quiz. Editing it never changes the global quiz, and later edits to the global quiz never reach copies. Unpublishing or deleting a global quiz doesn't affect existing copies either.
 - Assigning the same global quiz again makes another, separate copy. The browse page shows when a quiz is already in the account.
@@ -122,7 +123,22 @@ Which changes count as a new `quizVersion`:
 | Title, level, `durationMinutes`, `timeLimit`, `shortAnswerEvaluation`, `descriptiveEvaluation`, questions, answers, a question's `points`, images | Yes |
 | Publishing, the quiz-level settings ([Settings summary](product-rules.md#settings-summary)), which children it's given to | No |
 
-**Until AI extraction exists, quizzes are imported.** The parent uploads or pastes a contract A response ([Contract A response](ai-contract.md#contract-a-response)) and the API checks it with the same rules extraction will use, then saves a draft. The response is stored in `ai_responses` with the model `imported`. Imports with images are refused for now, because images are cropped from uploaded files ([Images in questions, options and contexts](product-rules.md#images-in-questions-options-and-contexts)); that includes every `diagram_labelling` question.
+### Making a quiz from files
+
+The parent chooses PDFs or photos on the **Make a quiz** page. Several files make one quiz, in the order chosen.
+
+1. The API checks the files at once ([Upload limits](architecture.md#upload-limits)): the type is read from the file's contents, not its name, PDF pages are counted, and password-protected or broken PDFs are refused with a clear message. No AI call is made for files that fail.
+2. It saves an `extraction_jobs` row (`queued`) and answers straight away. The extraction runs in the background ([Calling the model](ai-contract.md#calling-the-model)), and the page checks back every few seconds, showing how long it has been running. The parent can leave the page; the quiz appears in their list when it is ready.
+3. On success the draft is saved, every AI call of the run is linked to it in `ai_calls`, and the page opens the quiz.
+4. On failure the job holds the reason and the problems found, and the page shows them with **Try again**, which sends the same files again (the app owner can pick another model first). After a page reload the files must be chosen again.
+
+**Model.** Parents' uploads use the app-wide `extractionModel` ([Settings summary](product-rules.md#settings-summary)). The app owner can choose any model on each upload, to compare models. The app owner sees which model and prompt made each quiz on its page.
+
+**Pictures are left out for now.** Questions whose own image, options or context have a picture are removed before the draft is saved, because images are cropped from uploads in a later step ([Images in questions, options and contexts](product-rules.md#images-in-questions-options-and-contexts)). The quiz's Check before publishing box says which were left out, and the unchanged AI reply in `ai_calls` still has them. If every question has a picture, the job fails and says why.
+
+**If the server restarts** while jobs are queued or running, they are marked failed when it starts again, asking the parent to try again.
+
+**Quizzes can also be imported.** The parent uploads or pastes a contract A response ([Contract A response](ai-contract.md#contract-a-response)) and the API checks it with the same rules extraction uses, then saves a draft. The response is stored in `ai_calls` with the origin `import` and no provider or model. Imports with images are refused for now; that includes every `diagram_labelling` question.
 
 Points per question are set by the app, not the AI, when the question is created:
 
@@ -133,7 +149,23 @@ Points per question are set by the app, not the AI, when the question is created
 
 The parent can change points in review or when editing. For a descriptive question, `points` always equals its rubric total: to make it worth more, the parent changes the criteria's `maxPoints`, so grades never need scaling.
 
-The responses in `ai_responses` are the AI's output, not copies of the quiz. Each row also records the model, the token counts, when the call ran and whether it succeeded. They are written once and let us see what the AI produced versus what the parent changed, and later measure extraction quality.
+### AI calls
+
+`ai_calls` holds one row per call to an AI service, written once. The replies are the AI's output, not copies of the quiz: they let us see what the AI produced versus what the parent changed, measure extraction quality, and compare models and prompts. Only the app owner will see this log, across all accounts.
+
+| Field | Notes |
+|---|---|
+| `runId`, `attempt` | One extraction is one run. A retry after a busy service or a rule failure is another attempt in the same run |
+| `origin` | `upload` (a parent's upload), `import` (an imported response) or `comparison` (`pnpm ai:compare`) |
+| `kind` | `extraction` or `answer_filling` |
+| `accountId`, `quizId` | Whose call it was and the quiz it made. Both empty for comparisons. Deleting the account deletes its calls; deleting the quiz keeps them |
+| `provider`, `model`, `promptVersion` | e.g. `openrouter`, `google/gemini-3-pro`, `quiz-extraction@3f2a9c1b04de`. Empty for imports |
+| `status` | `succeeded` (passed the contract check), `invalid` (a reply that broke the rules, listed in `problems`) or `failed` (no usable reply, explained in `error`) |
+| `response` | The reply as JSON, when it was JSON |
+| `replyText` | The raw reply, only when it wasn't JSON |
+| `inputTokens`, `cachedInputTokens`, `outputTokens`, `costUsd`, `durationMs` | As the service reported them |
+
+A per-account activity log, shown to parents, is planned separately ([Roadmap](roadmap.md), Activity log).
 
 ## Attempts
 

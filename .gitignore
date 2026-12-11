@@ -7,3 +7,6 @@ coverage/
 !.env.example
 .dev-signing-key.json
 .tanstack/
+ai-runs/
+ai-quizzes/
+/samples/

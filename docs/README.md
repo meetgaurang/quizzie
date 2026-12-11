@@ -1,12 +1,12 @@
 # Quizzie design docs
 
-Status: **being built.** Implemented so far: sign-in (development and Supabase), account details, child profiles and settings, and quizzes from imported contract A JSON (review, publish, give to children, child preview). The code is described in the [repository README](../README.md).
+Status: **being built.** Implemented so far: sign-in (development and Supabase), account details, child profiles and settings, quizzes from imported contract A JSON (review, publish, give to children, child preview), and making quizzes from uploaded PDFs and photos through OpenRouter, text-only questions for now ([Making a quiz from files](data-and-accounts.md#making-a-quiz-from-files)), plus a model comparison command ([Calling the model](ai-contract.md#calling-the-model)). The code is described in the [repository README](../README.md).
 
 In v1 a **parent** makes and manages quizzes, a **child** takes them, and the **app owner** makes the global quizzes anyone can browse. [Accounts, profiles and quiz ownership](data-and-accounts.md#accounts-profiles-and-quiz-ownership) has the details.
 
 | Document | What it covers |
 |---|---|
-| [AI contract](ai-contract.md) | The data exchanged with the AI model: contract A (quiz extraction), B (answer grading) and C (answer filling), how they are enforced, and versioning |
+| [AI contract](ai-contract.md) | The data exchanged with the AI model: contract A (quiz extraction), B (answer grading) and C (answer filling), how they are enforced, how the model is called, and versioning |
 | [App contract](app-contract.md) | The data exchanged between the web app and the API: the answer-free view, answer shapes, text limits, submission and the result view |
 | [Product rules](product-rules.md) | Evaluation settings and scoring, descriptive answers, images and settings |
 | [Data and accounts](data-and-accounts.md) | Roles, accounts, global quizzes and copies, personal details, database tables, quizzes and attempts |

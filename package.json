@@ -13,6 +13,7 @@
     "db:migrate": "pnpm --filter @quizzie/api db:migrate",
     "db:seed": "pnpm --filter @quizzie/api db:seed",
     "db:studio": "pnpm --filter @quizzie/api db:studio",
+    "ai:compare": "pnpm --filter @quizzie/api ai:compare",
     "lint": "biome check .",
     "format": "biome check --write .",
     "typecheck": "pnpm -r typecheck",

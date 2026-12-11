@@ -19,6 +19,7 @@ import { Route as AppChildrenRouteImport } from './routes/_app/children'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppQuizzesIndexRouteImport } from './routes/_app/quizzes/index'
 import { Route as AppQuizzesImportRouteImport } from './routes/_app/quizzes/import'
+import { Route as AppQuizzesNewRouteImport } from './routes/_app/quizzes/new'
 import { Route as AppQuizzesQuizIdIndexRouteImport } from './routes/_app/quizzes/$quizId/index'
 import { Route as AppQuizzesQuizIdPreviewRouteImport } from './routes/_app/quizzes/$quizId/preview'
 
@@ -71,6 +72,11 @@ const AppQuizzesImportRoute = AppQuizzesImportRouteImport.update({
   path: '/quizzes/import',
   getParentRoute: () => AppRoute,
 } as any)
+const AppQuizzesNewRoute = AppQuizzesNewRouteImport.update({
+  id: '/quizzes/new',
+  path: '/quizzes/new',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppQuizzesQuizIdIndexRoute = AppQuizzesQuizIdIndexRouteImport.update({
   id: '/quizzes/$quizId/',
   path: '/quizzes/$quizId/',
@@ -91,6 +97,7 @@ export interface FileRoutesByFullPath {
   '/children': typeof AppChildrenRoute
   '/settings': typeof AppSettingsRoute
   '/quizzes/import': typeof AppQuizzesImportRoute
+  '/quizzes/new': typeof AppQuizzesNewRoute
   '/quizzes/': typeof AppQuizzesIndexRoute
   '/quizzes/$quizId/preview': typeof AppQuizzesQuizIdPreviewRoute
   '/quizzes/$quizId/': typeof AppQuizzesQuizIdIndexRoute
@@ -104,6 +111,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AppSettingsRoute
   '/': typeof AppIndexRoute
   '/quizzes/import': typeof AppQuizzesImportRoute
+  '/quizzes/new': typeof AppQuizzesNewRoute
   '/quizzes': typeof AppQuizzesIndexRoute
   '/quizzes/$quizId/preview': typeof AppQuizzesQuizIdPreviewRoute
   '/quizzes/$quizId': typeof AppQuizzesQuizIdIndexRoute
@@ -119,6 +127,7 @@ export interface FileRoutesById {
   '/_app/settings': typeof AppSettingsRoute
   '/_app/': typeof AppIndexRoute
   '/_app/quizzes/import': typeof AppQuizzesImportRoute
+  '/_app/quizzes/new': typeof AppQuizzesNewRoute
   '/_app/quizzes/': typeof AppQuizzesIndexRoute
   '/_app/quizzes/$quizId/preview': typeof AppQuizzesQuizIdPreviewRoute
   '/_app/quizzes/$quizId/': typeof AppQuizzesQuizIdIndexRoute
@@ -134,6 +143,7 @@ export interface FileRouteTypes {
     | '/children'
     | '/settings'
     | '/quizzes/import'
+    | '/quizzes/new'
     | '/quizzes/'
     | '/quizzes/$quizId/preview'
     | '/quizzes/$quizId/'
@@ -147,6 +157,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/'
     | '/quizzes/import'
+    | '/quizzes/new'
     | '/quizzes'
     | '/quizzes/$quizId/preview'
     | '/quizzes/$quizId'
@@ -161,6 +172,7 @@ export interface FileRouteTypes {
     | '/_app/settings'
     | '/_app/'
     | '/_app/quizzes/import'
+    | '/_app/quizzes/new'
     | '/_app/quizzes/'
     | '/_app/quizzes/$quizId/preview'
     | '/_app/quizzes/$quizId/'
@@ -245,6 +257,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppQuizzesImportRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/quizzes/new': {
+      id: '/_app/quizzes/new'
+      path: '/quizzes/new'
+      fullPath: '/quizzes/new'
+      preLoaderRoute: typeof AppQuizzesNewRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/quizzes/$quizId/': {
       id: '/_app/quizzes/$quizId/'
       path: '/quizzes/$quizId'
@@ -268,6 +287,7 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppQuizzesImportRoute: typeof AppQuizzesImportRoute
+  AppQuizzesNewRoute: typeof AppQuizzesNewRoute
   AppQuizzesIndexRoute: typeof AppQuizzesIndexRoute
   AppQuizzesQuizIdPreviewRoute: typeof AppQuizzesQuizIdPreviewRoute
   AppQuizzesQuizIdIndexRoute: typeof AppQuizzesQuizIdIndexRoute
@@ -279,6 +299,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,
   AppQuizzesImportRoute: AppQuizzesImportRoute,
+  AppQuizzesNewRoute: AppQuizzesNewRoute,
   AppQuizzesIndexRoute: AppQuizzesIndexRoute,
   AppQuizzesQuizIdPreviewRoute: AppQuizzesQuizIdPreviewRoute,
   AppQuizzesQuizIdIndexRoute: AppQuizzesQuizIdIndexRoute,

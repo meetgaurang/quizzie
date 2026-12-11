@@ -129,6 +129,12 @@ function QuizReviewPage() {
           }
         />
 
+        {account.isAppOwner && quiz.madeBy && (
+          <p className="-mt-2 text-sm wrap-anywhere text-muted-foreground">
+            Made by {quiz.madeBy.model} · prompt {quiz.madeBy.promptVersion}
+          </p>
+        )}
+
         {publishError && (
           <Alert variant="destructive">
             <CircleAlertIcon />
@@ -145,7 +151,7 @@ function QuizReviewPage() {
           </Alert>
         )}
 
-        {(unanswered > 0 || gaps.length > 0 || notes.length > 0) && (
+        {(unanswered > 0 || gaps.length > 0 || notes.length > 0 || quiz.extractionNotes.length > 0) && (
           <Alert className="border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
             <TriangleAlertIcon />
             <AlertTitle>{quiz.status === "published" ? "Worth checking" : "Check before publishing"}</AlertTitle>
@@ -162,6 +168,9 @@ function QuizReviewPage() {
                     {gaps.length === 1 ? "Question" : "Questions"} {gaps.join(", ")} in the source may be missing.
                   </li>
                 )}
+                {quiz.extractionNotes.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
                 {notes.map((note) => (
                   <li key={note.sourceId}>{note.text}</li>
                 ))}

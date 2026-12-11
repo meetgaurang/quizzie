@@ -53,12 +53,12 @@ export function AppSidebar({ account }: { account: Account }) {
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton
-                  tooltip="Import a quiz"
-                  render={<Link to="/quizzes/import" onClick={closeOnPhone} />}
+                  tooltip="Make a quiz"
+                  render={<Link to="/quizzes/new" onClick={closeOnPhone} />}
                   className="h-10 bg-primary text-primary-foreground md:h-8 hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
                 >
                   <PlusIcon />
-                  <span>Import a quiz</span>
+                  <span>Make a quiz</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
@@ -71,7 +71,10 @@ export function AppSidebar({ account }: { account: Account }) {
               {NAV_ITEMS.map((item) => {
                 const active =
                   Boolean(matchRoute({ to: item.to, fuzzy: true })) &&
-                  !(item.to === "/quizzes" && matchRoute({ to: "/quizzes/import" }));
+                  !(
+                    item.to === "/quizzes" &&
+                    (matchRoute({ to: "/quizzes/import" }) || matchRoute({ to: "/quizzes/new" }))
+                  );
                 return (
                   <SidebarMenuItem key={item.to}>
                     <SidebarMenuButton

@@ -1,11 +1,13 @@
 import { join } from "node:path";
 import type { AuthConfig } from "@quizzie/contract";
 import { createLocalJWKSet, type JWTVerifyGetKey } from "jose";
+import { createAiProvider } from "./ai/providers.ts";
 import { buildApp } from "./app.ts";
 import { createDevIssuer, type DevIssuer, loadOrCreateSigningKey } from "./auth/dev-issuer.ts";
 import { createTokenVerifier, remoteKeySet } from "./auth/verify.ts";
 import { type AuthSettings, loadConfig } from "./config.ts";
 import { createDatabase } from "./db/client.ts";
+import { failInterruptedJobs } from "./extraction-jobs.ts";
 
 type AuthSetup = { devIssuer: DevIssuer | null; keySet: JWTVerifyGetKey; authConfig: AuthConfig };
 
@@ -32,7 +34,11 @@ const app = buildApp({
   devIssuer,
   authConfig,
   logLevel: config.logLevel,
+  ai: config.ai ? { provider: createAiProvider(config.ai), maxOutputTokens: config.ai.maxOutputTokens } : null,
 });
+
+const interrupted = await failInterruptedJobs(db);
+if (interrupted > 0) app.log.warn({ interrupted }, "Marked unfinished quiz uploads as failed");
 
 app.addHook("onClose", async () => {
   await pool.end();
@@ -47,3 +53,5 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
 await app.listen({ host: config.host, port: config.port });
 if (devIssuer) app.log.warn("Development sign-in is enabled");
 else app.log.info({ issuer: config.auth.issuer }, "Signing in with Supabase");
+if (config.ai) app.log.info({ provider: config.ai.provider }, "Making quizzes from files is on");
+else app.log.warn("Making quizzes from files is off: AI_PROVIDER isn't set");

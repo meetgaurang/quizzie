@@ -1,6 +1,7 @@
 export * from "./account.ts";
 export * from "./answers.ts";
 export * from "./auth.ts";
+export * from "./extraction-jobs.ts";
 export * from "./level.ts";
 export * from "./question-rules.ts";
 export * from "./question-shapes.ts";

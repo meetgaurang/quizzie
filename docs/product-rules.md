@@ -124,6 +124,7 @@ The model picks the crop, the server cuts it out once, and the parent can replac
 | `allowAnswerUpload` | Each account | `false` | Yes | Fixed for an attempt when it starts |
 | `showQuestionPoints` | Each account | `true` | Yes | Whenever the quiz is shown to a child |
 | `maxQuestionsPerQuiz` | The app owner, app-wide | 75 | **No** | Checked at extraction and whenever a quiz is saved. Can't exceed the hard limit of 100 ([Upload limits](architecture.md#upload-limits)) |
+| `extractionModel` | The app owner, app-wide, on the Settings page | none | **No** | The AI model used for every parent's uploads. Until it is set, only the app owner can make quizzes from files, choosing a model on each upload ([Making a quiz from files](data-and-accounts.md#making-a-quiz-from-files)) |
 
 The five account settings start at the defaults above when an account is created, and the parent can change them. Global quizzes have no account; their quiz-level values are copied with them ([Accounts, profiles and quiz ownership](data-and-accounts.md#accounts-profiles-and-quiz-ownership)), and a `null` value means the copying account's setting.
 

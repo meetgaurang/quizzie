@@ -20,3 +20,4 @@
      - **The child's own email, invited by the parent:** normal password resets, but only for children who have an email address.
      - **Sign-in code or QR code from the parent's device:** easiest for young children, but more custom work.
    - Before this ships, check the children's privacy rules that apply, such as COPPA in the US and Australia's Children's Online Privacy Code under the Privacy Act.
+7. **Activity log** — a per-account record of what happened, shown to the parent on an Activity page: quizzes generated from uploads first, more kinds of activity later. Each entry records who did it (the parent, a child, the AI, the system, and teachers once they exist) and, later, the organisation. It is separate from the AI call log, which only the app owner sees ([AI calls](data-and-accounts.md#ai-calls)).

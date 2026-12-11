@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { descriptiveEvaluationSchema, resultVisibilitySchema, shortAnswerEvaluationSchema } from "./account.ts";
+import { madeBySchema } from "./extraction-jobs.ts";
 import { quizLevelSchema } from "./level.ts";
 import { answerBasisProblems, contentProblems } from "./question-rules.ts";
 import {
@@ -126,6 +127,8 @@ export const parentQuizSchema = z.object({
   contexts: z.array(storedContextSchema),
   questions: z.array(storedQuestionSchema),
   sources: z.array(sourceAssessmentSchema),
+  extractionNotes: z.array(z.string()),
+  madeBy: madeBySchema.nullable(),
   createdAt: z.iso.datetime({ offset: true }),
   updatedAt: z.iso.datetime({ offset: true }),
 });
