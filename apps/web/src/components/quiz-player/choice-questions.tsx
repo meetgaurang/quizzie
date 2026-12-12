@@ -25,7 +25,7 @@ function ChoiceCard({
     // biome-ignore lint/a11y/noLabelWithoutControl: children always hold a Base UI Radio or Checkbox, which renders the input
     <label
       className={cn(
-        "flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border bg-card p-4 text-base transition-colors hover:bg-muted/50",
+        "flex cursor-pointer items-center gap-3 rounded-lg border bg-card p-3 text-left transition-colors hover:bg-muted/50",
         "has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-checked:ring-1 has-data-checked:ring-primary",
         "has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
         className,
@@ -50,7 +50,7 @@ export function SingleChoice({ question, answer, onChange }: Props<"single_choic
         {question.options.map((option) => (
           <ChoiceCard
             key={option.id}
-            control={(labelId) => <RadioGroupItem value={option.id} aria-labelledby={labelId} className="size-5" />}
+            control={(labelId) => <RadioGroupItem value={option.id} aria-labelledby={labelId} />}
           >
             <ChoiceContent choice={option} />
           </ChoiceCard>
@@ -76,7 +76,6 @@ export function MultiSelect({ question, answer, onChange }: Props<"multi_select"
           control={(labelId) => (
             <Checkbox
               aria-labelledby={labelId}
-              className="size-5"
               checked={picked.includes(option.id)}
               onCheckedChange={(checked) => toggle(option.id, checked)}
             />
@@ -101,8 +100,8 @@ export function TrueFalse({ answer, onChange }: Props<"true_false">) {
       {["true", "false"].map((choice) => (
         <ChoiceCard
           key={choice}
-          className="justify-center text-lg font-medium"
-          control={(labelId) => <RadioGroupItem value={choice} aria-labelledby={labelId} className="size-5" />}
+          className="justify-center py-4 text-base font-medium"
+          control={(labelId) => <RadioGroupItem value={choice} aria-labelledby={labelId} />}
         >
           {choice === "true" ? "True" : "False"}
         </ChoiceCard>
