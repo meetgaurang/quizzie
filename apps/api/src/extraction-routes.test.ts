@@ -169,6 +169,8 @@ describe("making quizzes from files", () => {
       model: "fake/model",
       promptVersion: expect.stringMatching(/^quiz-extraction@/),
     });
+    const listed = (await owner.send("GET", "/quizzes")).json().quizzes;
+    expect(listed).toEqual([expect.objectContaining({ quizId: finished.quizId, madeBy: quiz.madeBy })]);
 
     const calls = await db.select().from(aiCalls).where(eq(aiCalls.quizId, finished.quizId));
     expect(calls).toHaveLength(1);

@@ -78,8 +78,12 @@ function QuizListPage() {
                           <span className="font-medium">{quiz.title}</span>
                           <QuizStatusBadge status={quiz.status} />
                         </span>
-                        <span className="text-sm text-muted-foreground">
-                          {[level, `${quiz.questionCount} ${quiz.questionCount === 1 ? "question" : "questions"}`]
+                        <span className="text-sm wrap-anywhere text-muted-foreground">
+                          {[
+                            level,
+                            `${quiz.questionCount} ${quiz.questionCount === 1 ? "question" : "questions"}`,
+                            account.isAppOwner && quiz.madeBy && `Made by ${quiz.madeBy.model}`,
+                          ]
                             .filter(Boolean)
                             .join(" · ")}
                         </span>

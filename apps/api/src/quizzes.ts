@@ -167,6 +167,34 @@ async function assignedProfileIds(db: Database, quizIds: string[]): Promise<Map<
 
 const storedSourcesSchema = z.object({ sourceAssessments: z.array(sourceAssessmentSchema) });
 
+const succeededExtraction = and(eq(aiCalls.kind, "extraction"), eq(aiCalls.status, "succeeded"));
+
+function toMadeBy(call: { provider: string | null; model: string | null; promptVersion: string | null } | undefined) {
+  return call?.provider && call.model && call.promptVersion
+    ? { provider: call.provider, model: call.model, promptVersion: call.promptVersion }
+    : null;
+}
+
+async function madeByQuizzes(db: Database, quizIds: string[]): Promise<Map<string, MadeBy>> {
+  const byQuiz = new Map<string, MadeBy>();
+  if (quizIds.length === 0) return byQuiz;
+  const rows = await db
+    .selectDistinctOn([aiCalls.quizId], {
+      quizId: aiCalls.quizId,
+      provider: aiCalls.provider,
+      model: aiCalls.model,
+      promptVersion: aiCalls.promptVersion,
+    })
+    .from(aiCalls)
+    .where(and(inArray(aiCalls.quizId, quizIds), succeededExtraction))
+    .orderBy(aiCalls.quizId, desc(aiCalls.createdAt));
+  for (const row of rows) {
+    const madeBy = toMadeBy(row);
+    if (row.quizId && madeBy) byQuiz.set(row.quizId, madeBy);
+  }
+  return byQuiz;
+}
+
 async function extractionDetails(
   db: Database,
   quizId: string,
@@ -180,7 +208,7 @@ async function extractionDetails(
         promptVersion: aiCalls.promptVersion,
       })
       .from(aiCalls)
-      .where(and(eq(aiCalls.quizId, quizId), eq(aiCalls.kind, "extraction"), eq(aiCalls.status, "succeeded")))
+      .where(and(eq(aiCalls.quizId, quizId), succeededExtraction))
       .orderBy(desc(aiCalls.createdAt))
       .limit(1),
     db
@@ -191,11 +219,11 @@ async function extractionDetails(
       .limit(1),
   ]);
   const parsed = storedSourcesSchema.safeParse(latest?.response);
-  const madeBy =
-    latest?.provider && latest.model && latest.promptVersion
-      ? { provider: latest.provider, model: latest.model, promptVersion: latest.promptVersion }
-      : null;
-  return { sources: parsed.success ? parsed.data.sourceAssessments : [], madeBy, notes: job?.notes ?? [] };
+  return {
+    sources: parsed.success ? parsed.data.sourceAssessments : [],
+    madeBy: toMadeBy(latest),
+    notes: job?.notes ?? [],
+  };
 }
 
 export async function toParentQuiz(db: Database, quiz: QuizRow): Promise<ParentQuiz> {
@@ -240,10 +268,8 @@ export async function listQuizzes(db: Database, accountId: string): Promise<Quiz
     .from(quizzes)
     .where(and(eq(quizzes.ownerKind, "account"), eq(quizzes.accountId, accountId)))
     .orderBy(desc(quizzes.updatedAt));
-  const assignments = await assignedProfileIds(
-    db,
-    rows.map((row) => row.id),
-  );
+  const quizIds = rows.map((row) => row.id);
+  const [assignments, madeBy] = await Promise.all([assignedProfileIds(db, quizIds), madeByQuizzes(db, quizIds)]);
   return rows.map((quiz) => ({
     quizId: quiz.id,
     quizVersion: quiz.quizVersion,
@@ -253,6 +279,7 @@ export async function listQuizzes(db: Database, accountId: string): Promise<Quiz
     questionCount: quiz.questions.length,
     unansweredCount: quiz.questions.filter((q) => q.answerBasis === "none").length,
     assignedProfileIds: assignments.get(quiz.id) ?? [],
+    madeBy: madeBy.get(quiz.id) ?? null,
     updatedAt: quiz.updatedAt.toISOString(),
   }));
 }

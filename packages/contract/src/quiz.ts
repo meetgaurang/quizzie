@@ -144,6 +144,7 @@ export const quizSummarySchema = z.object({
   questionCount: z.number().int().nonnegative(),
   unansweredCount: z.number().int().nonnegative(),
   assignedProfileIds: z.array(z.uuid()),
+  madeBy: madeBySchema.nullable(),
   updatedAt: z.iso.datetime({ offset: true }),
 });
 export type QuizSummary = z.infer<typeof quizSummarySchema>;
