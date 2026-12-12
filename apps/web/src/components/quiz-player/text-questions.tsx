@@ -1,10 +1,20 @@
-import { type AnswerOf, countWords, DESCRIPTIVE_LIMITS, SHORT_TEXT_LIMIT } from "@quizzie/contract";
+import {
+  type AnswerOf,
+  countWords,
+  DESCRIPTIVE_LIMITS,
+  SHORT_TEXT_LIMIT,
+  type ViewQuestionOf,
+} from "@quizzie/contract";
 import { Fragment } from "react";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+import { Counter, Hint, QuizImageView } from "./shared";
 
 type TextPart = { id: string; text: string };
 
-import type { ViewQuestionOf } from "@quizzie/contract";
-import { Counter, fieldClass, Hint, inputClass, QuizImageView } from "./shared";
+const FIELD_SIZE = "h-11 px-3 md:text-base";
 
 type Props<T extends "short_answer" | "diagram_labelling" | "fill_in_blanks" | "descriptive"> = {
   question: ViewQuestionOf<T>;
@@ -20,12 +30,12 @@ export function ShortAnswer({ question, answer, onChange }: Props<"short_answer"
       <label htmlFor={inputId} className="text-sm font-medium">
         Your answer
       </label>
-      <input
+      <Input
         id={inputId}
         type="text"
         autoComplete="off"
         maxLength={SHORT_TEXT_LIMIT}
-        className={inputClass}
+        className={FIELD_SIZE}
         value={text}
         onChange={(e) => onChange({ type: "short_answer", text: e.target.value })}
       />
@@ -50,7 +60,7 @@ function WordBankSelect({
   value,
   wordBank,
   onChange,
-  className = inputClass,
+  className = "w-full",
 }: {
   id: string;
   label: string;
@@ -60,14 +70,21 @@ function WordBankSelect({
   className?: string;
 }) {
   return (
-    <select id={id} aria-label={label} className={className} value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">Choose a word…</option>
+    <NativeSelect
+      id={id}
+      aria-label={label}
+      size="lg"
+      className={className}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <NativeSelectOption value="">Choose a word…</NativeSelectOption>
       {wordBank.map((word) => (
-        <option key={word} value={word}>
+        <NativeSelectOption key={word} value={word}>
           {word}
-        </option>
+        </NativeSelectOption>
       ))}
-    </select>
+    </NativeSelect>
   );
 }
 
@@ -100,12 +117,12 @@ export function DiagramLabelling({ question, answer, onChange }: Props<"diagram_
                   onChange={(v) => update(label.id, v)}
                 />
               ) : (
-                <input
+                <Input
                   id={fieldId}
                   type="text"
                   autoComplete="off"
                   maxLength={SHORT_TEXT_LIMIT}
-                  className={inputClass}
+                  className={FIELD_SIZE}
                   value={value}
                   onChange={(e) => update(label.id, e.target.value)}
                 />
@@ -144,7 +161,7 @@ export function FillInBlanks({ question, answer, onChange }: Props<"fill_in_blan
           ))}
         </ul>
       )}
-      <p className="text-lg leading-[2.6rem]">
+      <p className="text-lg leading-[3.25rem]">
         {promptSegments(question.prompt).map((segment) => {
           if (segment.kind === "text") return <Fragment key={segment.key}>{segment.text}</Fragment>;
           const value = partText(answer?.blanks, segment.id);
@@ -156,16 +173,16 @@ export function FillInBlanks({ question, answer, onChange }: Props<"fill_in_blan
               value={value}
               wordBank={question.wordBank}
               onChange={(v) => update(segment.id, v)}
-              className={`${fieldClass} mx-1 inline-block py-1 align-baseline`}
+              className="mx-1 inline-block align-baseline"
             />
           ) : (
-            <input
+            <Input
               key={segment.key}
               aria-label={segment.label}
               type="text"
               autoComplete="off"
               maxLength={SHORT_TEXT_LIMIT}
-              className={`${fieldClass} mx-1 inline-block w-44 py-1 align-baseline`}
+              className={cn(FIELD_SIZE, "mx-1 inline-block w-44 align-baseline")}
               value={value}
               onChange={(e) => update(segment.id, e.target.value)}
             />
@@ -176,7 +193,7 @@ export function FillInBlanks({ question, answer, onChange }: Props<"fill_in_blan
   );
 }
 
-const ROWS = { short: 4, long: 9, essay: 16 } as const;
+const MIN_HEIGHT = { short: "min-h-28", long: "min-h-56", essay: "min-h-96" } as const;
 
 export function Descriptive({ question, answer, onChange }: Props<"descriptive">) {
   const text = answer?.kind === "text" ? answer.text : "";
@@ -195,11 +212,10 @@ export function Descriptive({ question, answer, onChange }: Props<"descriptive">
           </span>
         )}
       </label>
-      <textarea
+      <Textarea
         id={inputId}
-        rows={ROWS[question.length]}
         maxLength={limit}
-        className={`${inputClass} resize-y leading-relaxed`}
+        className={cn("resize-y px-3 text-base leading-relaxed md:text-base", MIN_HEIGHT[question.length])}
         value={text}
         onChange={(e) => onChange({ type: "descriptive", kind: "text", text: e.target.value })}
       />

@@ -1,5 +1,6 @@
 import type { AnswerOf, ViewQuestionOf } from "@quizzie/contract";
-import { ChoiceContent, choiceLabel, Hint, inputClass } from "./shared";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { ChoiceContent, choiceLabel, Hint } from "./shared";
 
 type Props = {
   question: ViewQuestionOf<"matching">;
@@ -23,24 +24,25 @@ export function Matching({ question, answer, onChange }: Props) {
           return (
             <li
               key={left.id}
-              className="grid items-center gap-2 rounded-lg border  bg-card p-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] sm:gap-4"
+              className="grid items-center gap-2 rounded-xl border bg-card p-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] sm:gap-4"
             >
               <label htmlFor={selectId} className="font-medium">
                 <ChoiceContent choice={left} />
               </label>
-              <select
+              <NativeSelect
                 id={selectId}
-                className={inputClass}
+                size="lg"
+                className="w-full"
                 value={current}
                 onChange={(e) => choose(left.id, e.target.value)}
               >
-                <option value="">Choose a match…</option>
+                <NativeSelectOption value="">Choose a match…</NativeSelectOption>
                 {question.rightItems.map((right) => (
-                  <option key={right.id} value={right.id}>
+                  <NativeSelectOption key={right.id} value={right.id}>
                     {choiceLabel(right)}
-                  </option>
+                  </NativeSelectOption>
                 ))}
-              </select>
+              </NativeSelect>
             </li>
           );
         })}

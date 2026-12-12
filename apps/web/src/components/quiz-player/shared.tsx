@@ -43,18 +43,6 @@ export function Hint({ children }: { children: ReactNode }) {
   return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 
-export function optionClass(selected: boolean): string {
-  return cn(
-    "flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-left transition-colors",
-    selected ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-muted/50",
-  );
-}
-
-export const fieldClass =
-  "rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30";
-
-export const inputClass = `w-full ${fieldClass}`;
-
 export function Counter({ current, limit, unit }: { current: number; limit: number; unit: string }) {
   return (
     <span
