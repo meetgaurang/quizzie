@@ -338,9 +338,16 @@ Used after extraction, when some questions have no answer (`answerBasis: "none"`
 
 - **Upload an answer key** — PDF or images (the same formats and HEIC conversion as other uploads). The model matches the key's answers to the existing questions.
 - **Ask AI to work out the answers** — for all questions without an answer, or only the ones the parent selects.
-- **Enter answers manually** — the parent fills in each question's answer in the editor. No AI call is made; the answer is stored with `answerBasis: "manual_entry"`.
+- **Enter answers manually** — **Set answer** on a question without one, or **Change answer** on any question, opens an editor in the question's card: the correct option or options, true or false, a match for each item, the items in order, accepted answers (one per line) for a short answer or each blank, or a rubric and an optional model answer for a written question. No AI call is made; the answer is stored with `answerBasis: "manual_entry"`, and saving the same answer again changes nothing. Replacing an answer that came from the sources also sets `editedAfterDraft`. Diagram labelling questions can't be edited yet, because they need pictures.
 
 A quiz can't be published while any question has no answer. Contract C covers the first two options; manual entry is an ordinary edit.
+
+**Choosing at upload (not built yet).** The parent can decide before the quiz is made, so a quiz they want AI answers for arrives with them:
+
+- The **Make a quiz** page asks the parent to include the answer key with the files if they have one. Extraction already copies answers from the sources, so this needs no extra step.
+- It also asks "If the files don't include answers": **Work them out with AI** or **I'll add them myself** (the default, because solving costs more than extraction and takes longer).
+- With **Work them out with AI**, the same job runs contract C in `ai_solve` mode straight after extraction, for the questions still at `answerBasis: "none"` only. The answers arrive marked "AI answer" for the parent to check. A failure here doesn't lose the quiz: the draft is saved, and the review screen says the answers couldn't be worked out.
+- The review screen keeps all three options either way, for questions still without an answer and for redoing any answer.
 
 ### Contract C request
 

@@ -132,6 +132,8 @@ The parent chooses PDFs or photos on the **Make a quiz** page. Several files mak
 3. On success the draft is saved, every AI call of the run is linked to it in `ai_calls`, and the page opens the quiz.
 4. On failure the job holds the reason and the problems found, and the page shows them with **Try again**, which sends the same files again (the app owner can pick another model first). After a page reload the files must be chosen again.
 
+**Answers (not built yet).** The page will ask the parent to include the answer key if they have one, and whether the AI should work out any answers the files don't give. The choice is kept on the `extraction_jobs` row, and with AI chosen the job runs answer filling straight after extraction ([Contract C: answer filling](ai-contract.md#contract-c-answer-filling)).
+
 **Model.** Parents' uploads use the app-wide `extractionModel` ([Settings summary](product-rules.md#settings-summary)). The app owner can choose any model on each upload, to compare models. The app owner sees which model and prompt made each quiz on its page.
 
 **Pictures are left out for now.** Questions whose own image, options or context have a picture are removed before the draft is saved, because images are cropped from uploads in a later step ([Images in questions, options and contexts](product-rules.md#images-in-questions-options-and-contexts)). The quiz's Check before publishing box says which were left out, and the unchanged AI reply in `ai_calls` still has them. If every question has a picture, the job fails and says why.

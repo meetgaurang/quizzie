@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { descriptiveEvaluationSchema, resultVisibilitySchema, shortAnswerEvaluationSchema } from "./account.ts";
+import { SHORT_TEXT_LIMIT } from "./answers.ts";
 import { madeBySchema } from "./extraction-jobs.ts";
 import { quizLevelSchema } from "./level.ts";
 import { answerBasisProblems, contentProblems } from "./question-rules.ts";
@@ -165,6 +166,55 @@ export type QuizDetailsInput = z.infer<typeof quizDetailsInputSchema>;
 
 export const questionPointsInputSchema = z.object({ points: pointsSchema });
 export type QuestionPointsInput = z.infer<typeof questionPointsInputSchema>;
+
+export const ACCEPTED_ANSWERS_LIMIT = 20;
+export const RUBRIC_CRITERIA_LIMIT = 10;
+export const MODEL_ANSWER_LIMIT = 30000;
+
+function noRepeats(values: string[]): boolean {
+  return new Set(values).size === values.length;
+}
+
+const acceptedAnswersInputSchema = z
+  .array(z.string().trim().min(1, "An accepted answer can't be empty").max(SHORT_TEXT_LIMIT))
+  .min(1, "Give at least one accepted answer")
+  .max(ACCEPTED_ANSWERS_LIMIT)
+  .refine(noRepeats, "An accepted answer is listed twice");
+
+const rubricCriterionInputSchema = z.object({
+  criterion: z.string().trim().min(1, "Every criterion needs a name").max(200),
+  description: z.string().trim().min(1, "Every criterion needs a description").max(1000),
+  maxPoints: pointsSchema,
+});
+
+export const questionAnswerInputSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("single_choice"), correctOptionId: idSchema }),
+  z.object({
+    type: z.literal("multi_select"),
+    correctOptionIds: z.array(idSchema).min(1, "Pick at least one correct option").refine(noRepeats),
+  }),
+  z.object({ type: z.literal("true_false"), correctAnswer: z.boolean() }),
+  z.object({ type: z.literal("short_answer"), acceptedAnswers: acceptedAnswersInputSchema }),
+  z.object({
+    type: z.literal("matching"),
+    correctPairs: z.array(z.object({ leftId: idSchema, rightId: idSchema })).min(1),
+  }),
+  z.object({ type: z.literal("ordering"), correctOrder: z.array(idSchema).min(1) }),
+  z.object({
+    type: z.literal("fill_in_blanks"),
+    blanks: z.array(z.object({ id: idSchema, acceptedAnswers: acceptedAnswersInputSchema })).min(1),
+  }),
+  z.object({
+    type: z.literal("descriptive"),
+    rubric: z
+      .array(rubricCriterionInputSchema)
+      .min(1, "Add at least one criterion")
+      .max(RUBRIC_CRITERIA_LIMIT)
+      .refine((rubric) => rubricTotal(rubric) <= 100, "The rubric can be worth at most 100 points"),
+    modelAnswer: z.string().trim().min(1).max(MODEL_ANSWER_LIMIT).nullable(),
+  }),
+]);
+export type QuestionAnswerInput = z.infer<typeof questionAnswerInputSchema>;
 
 export const quizAssignmentsInputSchema = z.object({
   profileIds: z.array(z.uuid()).refine((ids) => new Set(ids).size === ids.length, "A child can be listed only once"),

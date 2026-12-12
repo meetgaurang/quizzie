@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { errorText, saveQuestionPoints } from "@/lib/api";
 import { ANSWER_BASIS_LABELS, pointsText, TYPE_LABELS } from "@/lib/quiz-labels";
+import { AnswerEditor, type EditableQuestion } from "./answer-editor";
 
 type Props = { quiz: ParentQuiz; question: StoredQuestion; number: number; onSaved: () => Promise<void> };
 
@@ -243,6 +244,8 @@ export function QuestionReview({ quiz, question, number, onSaved }: Props) {
     (ref) => quiz.sources.find((source) => source.sourceId === ref.sourceId)?.handwriting !== "none",
   );
   const unanswered = question.answerBasis === "none";
+  const [editing, setEditing] = useState(false);
+  const editable: EditableQuestion | null = question.type === "diagram_labelling" ? null : question;
 
   return (
     <Card>
@@ -272,7 +275,20 @@ export function QuestionReview({ quiz, question, number, onSaved }: Props) {
         <p className="whitespace-pre-line text-base">
           {question.type === "fill_in_blanks" ? promptWithGaps(question.prompt) : question.prompt}
         </p>
-        <AnswerDetails question={question} />
+        {editing && editable ? (
+          <AnswerEditor quiz={quiz} question={editable} onSaved={onSaved} onCancel={() => setEditing(false)} />
+        ) : (
+          <>
+            <AnswerDetails question={question} />
+            {editable && (
+              <div>
+                <Button variant={unanswered ? "default" : "outline"} size="sm" onClick={() => setEditing(true)}>
+                  {unanswered ? "Set answer" : "Change answer"}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
         {question.explanation && (
           <p>
             <span className="font-medium">Explanation: </span>

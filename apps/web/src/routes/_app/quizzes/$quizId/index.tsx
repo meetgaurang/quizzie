@@ -159,8 +159,7 @@ function QuizReviewPage() {
               <ul className="list-disc pl-4">
                 {unanswered > 0 && (
                   <li>
-                    {unanswered} {unanswered === 1 ? "question has" : "questions have"} no answer yet. Answering them
-                    comes in a later step.
+                    {unanswered} {unanswered === 1 ? "question has" : "questions have"} no answer yet.
                   </li>
                 )}
                 {gaps.length > 0 && (

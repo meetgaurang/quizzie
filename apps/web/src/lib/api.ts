@@ -14,6 +14,7 @@ import {
   meResponseSchema,
   type ParentQuiz,
   parentQuizResponseSchema,
+  type QuestionAnswerInput,
   type QuestionPointsInput,
   type QuizDetailsInput,
   type QuizMaking,
@@ -146,6 +147,10 @@ export function saveQuizSettings(quizId: string, settings: QuizSettings): Promis
 
 export function saveQuestionPoints(quizId: string, questionId: string, input: QuestionPointsInput) {
   return sendForQuiz("PUT", `${quizPath(quizId)}/questions/${encodeURIComponent(questionId)}/points`, input);
+}
+
+export function saveQuestionAnswer(quizId: string, questionId: string, input: QuestionAnswerInput) {
+  return sendForQuiz("PUT", `${quizPath(quizId)}/questions/${encodeURIComponent(questionId)}/answer`, input);
 }
 
 export function publishQuiz(quizId: string): Promise<ParentQuiz> {

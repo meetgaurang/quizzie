@@ -4,6 +4,7 @@ import {
   imagesIn,
   type MadeBy,
   type ParentQuiz,
+  type QuestionAnswerInput,
   type QuestionPointsInput,
   type QuizAssignmentsInput,
   type QuizContent,
@@ -15,6 +16,7 @@ import {
   rubricTotal,
   type SourceAssessment,
   type StoredQuestion,
+  type StoredQuestionOf,
   sourceAssessmentSchema,
 } from "@quizzie/contract";
 import { and, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
@@ -335,6 +337,99 @@ export async function updateQuestionPoints(
     questions: quiz.questions.map((q) => (q.id === questionId ? ({ ...q, points } as StoredQuestion) : q)),
   }).questions;
   await db.update(quizzes).set({ questions, quizVersion: nextVersion }).where(eq(quizzes.id, quiz.id));
+  return { ok: true };
+}
+
+function withBlankAnswers(
+  q: StoredQuestionOf<"fill_in_blanks">,
+  blanks: { id: string; acceptedAnswers: string[] }[],
+): StoredQuestion | string {
+  const given = new Map(blanks.map((blank) => [blank.id, blank.acceptedAnswers]));
+  if (
+    given.size !== blanks.length ||
+    given.size !== q.blanks.length ||
+    q.blanks.some((blank) => !given.has(blank.id))
+  ) {
+    return "Give accepted answers for every blank, and only those blanks";
+  }
+  return { ...q, blanks: q.blanks.map((blank) => ({ ...blank, acceptedAnswers: given.get(blank.id) ?? null })) };
+}
+
+function withAnswer(q: StoredQuestion, input: QuestionAnswerInput): StoredQuestion | string {
+  if (q.type !== input.type) return `${q.type} question can't take a ${input.type} answer`;
+  switch (input.type) {
+    case "single_choice":
+      return { ...q, correctOptionId: input.correctOptionId } as StoredQuestion;
+    case "multi_select":
+      return { ...q, correctOptionIds: input.correctOptionIds } as StoredQuestion;
+    case "true_false":
+      return { ...q, correctAnswer: input.correctAnswer } as StoredQuestion;
+    case "short_answer":
+      return { ...q, acceptedAnswers: input.acceptedAnswers } as StoredQuestion;
+    case "matching":
+      return { ...q, correctPairs: input.correctPairs } as StoredQuestion;
+    case "ordering":
+      return { ...q, correctOrder: input.correctOrder } as StoredQuestion;
+    case "fill_in_blanks":
+      return withBlankAnswers(q as StoredQuestionOf<"fill_in_blanks">, input.blanks);
+    case "descriptive":
+      return {
+        ...q,
+        rubric: input.rubric,
+        modelAnswer: input.modelAnswer,
+        points: rubricTotal(input.rubric),
+      } as StoredQuestion;
+  }
+}
+
+export type AnswerChange =
+  | { ok: true }
+  | { ok: false; status: 400 | 404; error: string; message: string; problems?: string[] };
+
+export async function updateQuestionAnswer(
+  db: Database,
+  quiz: QuizRow,
+  questionId: string,
+  input: QuestionAnswerInput,
+): Promise<AnswerChange> {
+  const question = quiz.questions.find((q) => q.id === questionId);
+  if (!question)
+    return { ok: false, status: 404, error: "not_found", message: "No question with that id in this quiz" };
+  const answered = withAnswer(question, input);
+  if (typeof answered === "string") {
+    return {
+      ok: false,
+      status: 400,
+      error: "invalid_answer",
+      message: "That answer doesn't fit the question",
+      problems: [answered],
+    };
+  }
+  if (JSON.stringify(answered) === JSON.stringify(question)) return { ok: true };
+
+  const updated = {
+    ...answered,
+    answerBasis: "manual_entry",
+    editedAfterDraft: question.editedAfterDraft || question.answerBasis !== "none",
+  } as StoredQuestion;
+  const checked = quizContentSchema.safeParse({
+    contexts: quiz.contexts,
+    questions: quiz.questions.map((q) => (q.id === questionId ? updated : q)),
+  });
+  if (!checked.success) {
+    const label = questionLabel(quiz.questions, questionId);
+    return {
+      ok: false,
+      status: 400,
+      error: "invalid_answer",
+      message: "That answer doesn't fit the question",
+      problems: checked.error.issues.map((issue) => issue.message.replace(`Question ${questionId}:`, `${label}:`)),
+    };
+  }
+  await db
+    .update(quizzes)
+    .set({ questions: checked.data.questions, quizVersion: nextVersion })
+    .where(eq(quizzes.id, quiz.id));
   return { ok: true };
 }
 

@@ -257,6 +257,95 @@ describe("editing a quiz", () => {
   });
 });
 
+describe("setting answers by hand", () => {
+  type Question = { id: string; answerBasis: string; editedAfterDraft: boolean; points: number | null };
+  const byId = (quiz: { questions: Question[] }, id: string) => quiz.questions.find((q) => q.id === id);
+
+  it("fills missing answers, marks them entered by hand, and lets the quiz be published", async () => {
+    const api = await signedIn(alex);
+    const quiz = await importSample(api, "water-cycle");
+    const url = (questionId: string) => `/quizzes/${quiz.quizId}/questions/${questionId}/answer`;
+
+    const blank = await api("PUT", url("q5"), {
+      type: "fill_in_blanks",
+      blanks: [{ id: "b1", acceptedAnswers: [" condensation ", "Condensation"] }],
+    });
+    expect(blank.statusCode).toBe(200);
+    expect(byId(blank.json().quiz, "q5")).toMatchObject({
+      answerBasis: "manual_entry",
+      editedAfterDraft: false,
+      blanks: [{ id: "b1", acceptedAnswers: ["condensation", "Condensation"] }],
+    });
+
+    const rubric = [
+      { criterion: "Uses the sun", description: "Says the sun heats the water.", maxPoints: 2 },
+      { criterion: "Names a stage", description: "Names evaporation or condensation.", maxPoints: 1.5 },
+    ];
+    const written = (await api("PUT", url("q7"), { type: "descriptive", rubric, modelAnswer: null })).json().quiz;
+    expect(byId(written, "q7")).toMatchObject({ answerBasis: "manual_entry", rubric, points: 3.5, modelAnswer: null });
+    expect(written.quizVersion).toBe(3);
+
+    const published = (await api("POST", `/quizzes/${quiz.quizId}/publish`)).json().quiz;
+    expect(published.status).toBe("published");
+  });
+
+  it("replaces an answer from the key and records the correction", async () => {
+    const api = await signedIn(alex);
+    const quiz = await importSample(api, "shapes-and-fractions");
+    const url = (questionId: string) => `/quizzes/${quiz.quizId}/questions/${questionId}/answer`;
+
+    const order = (await api("PUT", url("q5"), { type: "ordering", correctOrder: ["i2", "i4", "i3", "i1"] })).json();
+    expect(byId(order.quiz, "q5")).toMatchObject({
+      answerBasis: "manual_entry",
+      editedAfterDraft: true,
+      correctOrder: ["i2", "i4", "i3", "i1"],
+    });
+
+    const same = (await api("PUT", url("q3"), { type: "true_false", correctAnswer: true })).json().quiz;
+    expect(byId(same, "q3")).toMatchObject({ answerBasis: "answer_key", editedAfterDraft: false });
+    expect(same.quizVersion).toBe(order.quiz.quizVersion);
+  });
+
+  it("refuses answers that don't fit the question", async () => {
+    const api = await signedIn(alex);
+    const quiz = await importSample(api, "shapes-and-fractions");
+    const send = (questionId: string, answer: object) =>
+      api("PUT", `/quizzes/${quiz.quizId}/questions/${questionId}/answer`, answer);
+
+    const wrongType = await send("q3", { type: "short_answer", acceptedAnswers: ["yes"] });
+    expect(wrongType.statusCode).toBe(400);
+    expect(wrongType.json()).toMatchObject({ error: "invalid_answer" });
+
+    const missingItem = (await send("q5", { type: "ordering", correctOrder: ["i1", "i2", "i3"] })).json();
+    expect(missingItem.problems).toEqual([
+      "Question 4 (5 in the source): correctOrder must list every item exactly once",
+    ]);
+
+    const halfMatched = await send("q6", { type: "matching", correctPairs: [{ leftId: "l1", rightId: "r1" }] });
+    expect(halfMatched.json().problems[0]).toContain("needs exactly one pair for each left item");
+
+    const missingBlank = await send("q7", { type: "fill_in_blanks", blanks: [{ id: "b1", acceptedAnswers: ["top"] }] });
+    expect(missingBlank.json().problems).toEqual(["Give accepted answers for every blank, and only those blanks"]);
+
+    expect((await send("q4", { type: "short_answer", acceptedAnswers: [" "] })).statusCode).toBe(400);
+    expect((await send("q99", { type: "true_false", correctAnswer: false })).statusCode).toBe(404);
+  });
+
+  it("keeps fill-in answers to the word bank", async () => {
+    const api = await signedIn(alex);
+    const quiz = await importSample(api, "photosynthesis");
+    const response = await api("PUT", `/quizzes/${quiz.quizId}/questions/q5/answer`, {
+      type: "fill_in_blanks",
+      blanks: [
+        { id: "b1", acceptedAnswers: ["carbon dioxide"] },
+        { id: "b2", acceptedAnswers: ["hydrogen"] },
+      ],
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.json().problems).toEqual(["Question 5: every accepted answer of b2 must be in the word bank"]);
+  });
+});
+
 describe("publishing and giving a quiz to children", () => {
   it("won't publish while questions have no answer", async () => {
     const api = await signedIn(alex);

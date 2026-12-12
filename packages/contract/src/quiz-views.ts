@@ -90,7 +90,7 @@ function viewChoices(choices: { id: string; text: string | null; image: StoredIm
   return choices.map((choice) => ({ id: choice.id, text: choice.text, image: viewImage(choice.image, imageUrl) }));
 }
 
-function viewQuestion(q: StoredQuestion, imageUrl: ImageUrl): ViewQuestion {
+export function toViewQuestion(q: StoredQuestion, imageUrl: ImageUrl): ViewQuestion {
   const common = {
     id: q.id,
     prompt: q.prompt,
@@ -157,6 +157,6 @@ export function toAnswerFreeView(
       text: context.text,
       image: viewImage(context.image, imageUrl),
     })),
-    questions: quiz.questions.map((q) => viewQuestion(q, imageUrl)),
+    questions: quiz.questions.map((q) => toViewQuestion(q, imageUrl)),
   });
 }

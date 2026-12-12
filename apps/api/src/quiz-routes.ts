@@ -2,6 +2,7 @@ import {
   extractionResponseSchema,
   parentQuizResponseSchema,
   publishProblems,
+  questionAnswerInputSchema,
   questionPointsInputSchema,
   quizAssignmentsInputSchema,
   quizDetailsInputSchema,
@@ -24,6 +25,7 @@ import {
   publishQuiz,
   setAssignments,
   toParentQuiz,
+  updateQuestionAnswer,
   updateQuestionPoints,
   updateQuizDetails,
   updateQuizSettings,
@@ -154,6 +156,23 @@ export function registerQuizRoutes(app: FastifyInstance, { db, requireAccount, p
     if (!input) return reply;
     const change = await updateQuestionPoints(db, quiz, questionId, input);
     if (!change.ok) return reply.code(change.status).send({ error: change.error, message: change.message });
+    return quizResponse(quiz.id, quiz.accountId ?? "");
+  });
+
+  app.put("/quizzes/:quizId/questions/:questionId/answer", async (request, reply) => {
+    const quiz = await requireQuiz(request, reply);
+    if (!quiz) return reply;
+    const { questionId } = questionParamsSchema.parse(request.params);
+    const input = await parse(questionAnswerInputSchema, request.body, reply);
+    if (!input) return reply;
+    const change = await updateQuestionAnswer(db, quiz, questionId, input);
+    if (!change.ok) {
+      return reply.code(change.status).send({
+        error: change.error,
+        message: change.message,
+        ...(change.problems ? { problems: change.problems } : {}),
+      });
+    }
     return quizResponse(quiz.id, quiz.accountId ?? "");
   });
 
