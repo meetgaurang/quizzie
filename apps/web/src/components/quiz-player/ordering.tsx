@@ -3,7 +3,8 @@ import {
   DndContext,
   type DragEndEvent,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
@@ -28,7 +29,8 @@ export function Ordering({ question, answer, onChange }: Props) {
   const order = answer?.order ?? question.items.map((item) => item.id);
   const byId = new Map(question.items.map((item) => [item.id, item]));
   const sensors = useSensors(
-    useSensor(PointerSensor),
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
@@ -42,8 +44,8 @@ export function Ordering({ question, answer, onChange }: Props) {
   return (
     <div className="grid gap-3">
       <Hint>
-        Drag the items into the right order. With a keyboard, focus a handle, press Space, move with the arrow keys and
-        press Space again.
+        Drag the items into the right order. On a touch screen, press and hold an item first. With a keyboard, focus an
+        item, press Space, move it with the arrow keys and press Space again.
       </Hint>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={order} strategy={verticalListSortingStrategy}>
@@ -60,38 +62,35 @@ export function Ordering({ question, answer, onChange }: Props) {
 }
 
 function SortableItem({ item, position }: { item: ViewChoice; position: number }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
-    id: item.id,
-  });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
   return (
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`flex items-center gap-3 rounded-lg border bg-card p-3 ${
-        isDragging ? "relative z-10 border-primary shadow-lg" : ""
+      className={`flex cursor-grab touch-manipulation select-none items-center gap-3 rounded-lg border bg-card p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:cursor-grabbing ${
+        isDragging ? "relative z-10 border-primary shadow-lg" : "hover:bg-muted/50"
       }`}
+      {...attributes}
+      {...listeners}
+      aria-label={`${choiceLabel(item)}, position ${position}. Press Space to move it.`}
     >
       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
         {position}
       </span>
       <ChoiceContent choice={item} />
-      <button
-        ref={setActivatorNodeRef}
-        type="button"
-        aria-label={`Move ${choiceLabel(item)}, currently position ${position}`}
-        className="ml-auto cursor-grab touch-none rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:cursor-grabbing"
-        {...attributes}
-        {...listeners}
+      <svg
+        viewBox="0 0 20 20"
+        className="ml-auto h-5 w-5 shrink-0 text-muted-foreground"
+        fill="currentColor"
+        aria-hidden="true"
       >
-        <svg viewBox="0 0 20 20" className="h-5 w-5" fill="currentColor" aria-hidden="true">
-          <circle cx="7" cy="5" r="1.5" />
-          <circle cx="13" cy="5" r="1.5" />
-          <circle cx="7" cy="10" r="1.5" />
-          <circle cx="13" cy="10" r="1.5" />
-          <circle cx="7" cy="15" r="1.5" />
-          <circle cx="13" cy="15" r="1.5" />
-        </svg>
-      </button>
+        <circle cx="7" cy="5" r="1.5" />
+        <circle cx="13" cy="5" r="1.5" />
+        <circle cx="7" cy="10" r="1.5" />
+        <circle cx="13" cy="10" r="1.5" />
+        <circle cx="7" cy="15" r="1.5" />
+        <circle cx="13" cy="15" r="1.5" />
+      </svg>
     </li>
   );
 }
