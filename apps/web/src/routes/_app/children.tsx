@@ -1,6 +1,7 @@
 import { MAX_CHILD_PROFILES } from "@quizzie/contract";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PlusIcon, UsersIcon } from "lucide-react";
+import { ChildDevicesDialog } from "@/components/child-devices-dialog";
 import { ChildProfileDialog } from "@/components/child-profile-dialog";
 import { AppHeader, CrumbPage, PageBody, PageTitle } from "@/components/page-header";
 import { RemoveChildDialog } from "@/components/remove-child-dialog";
@@ -29,7 +30,7 @@ function ChildrenPage() {
       <PageBody>
         <PageTitle
           title="Children"
-          description="Children take the quizzes you give them. They don't need their own sign-in."
+          description="Children take the quizzes you give them on their own device. Use Devices to set one up; they don't need a password."
           actions={
             canAdd && (
               <ChildProfileDialog trigger={<Button />} onSaved={reload}>
@@ -57,11 +58,12 @@ function ChildrenPage() {
                   <Avatar>
                     <AvatarFallback>{profile.name.trim()[0]?.toUpperCase() ?? "?"}</AvatarFallback>
                   </Avatar>
-                  <span className="flex min-w-0 flex-1 items-center gap-2">
+                  <span className="flex min-w-40 flex-1 items-center gap-2">
                     <span className="truncate font-medium">{profile.name}</span>
                     <Badge variant="secondary">{ageLabel(profile.birthYear)}</Badge>
                   </span>
                   <span className="flex gap-1">
+                    <ChildDevicesDialog profile={profile} />
                     <ChildProfileDialog
                       profile={profile}
                       trigger={<Button variant="ghost" size="sm" />}

@@ -7,9 +7,10 @@ App data: roles, accounts, quizzes and attempts, and the database tables. This i
 | Table | Holds |
 |---|---|
 | `accounts` | One row per parent account: `authUserId` (the Supabase Auth user id), the parent's details, `isAppOwner`, the account settings |
-| `child_profiles` | One row per child profile |
+| `child_profiles` | One row per child profile, including `deviceLinkVersion`, which **Reset link** increases ([Children's devices](#childrens-devices)) |
 | `quizzes` | One row per quiz. `contexts` and `questions` are `jsonb` columns, checked by the contract's Zod schemas |
 | `quiz_assignments` | Which children each quiz is given to |
+| `child_devices` | One row per device signed in as a child: the child, a scrambled copy of the device's sign-in code, when it was set up and last used |
 | `quiz_uploads` | A record of each uploaded file (the files themselves are temporary, [Uploaded files are temporary](architecture.md#uploaded-files-are-temporary)) |
 | `quiz_images` | One row per image; the image file itself is in S3 |
 | `extraction_jobs` | One row per upload to make a quiz: its files' names, sizes and pages, the model, its progress, and the quiz it made or why it failed ([Making a quiz from files](#making-a-quiz-from-files)) |
@@ -31,7 +32,7 @@ Who's who in v1:
 |---|---|---|
 | **App owner** | Whoever runs Quizzie | Makes global quizzes the same way a parent makes their own quizzes: upload, review, fill answers, publish. Sets the app-wide limits |
 | **Parent** | The account holder, and the account's only login | Creates quizzes from their own uploads, copies global quizzes into the account, edits, fills answers, grades, chooses which children get each quiz, and sees every result. Doesn't take quizzes |
-| **Child** | A profile inside the parent's account, with no login, email or password | Takes the quizzes given to them, and sees their own results as allowed by `resultVisibility` ([What the child sees after submitting](app-contract.md#what-the-child-sees-after-submitting)) |
+| **Child** | A profile inside the parent's account, with no email or password. Uses Quizzie on a device the parent sets up ([Children's devices](#childrens-devices)) | Takes the quizzes given to them, and sees their own results as allowed by `resultVisibility` ([What the child sees after submitting](app-contract.md#what-the-child-sees-after-submitting)) |
 | **Visitor** | Anyone, signed in or not | Browses global quizzes |
 
 Wherever this document says the parent does something to a quiz, the app owner does the same to a global quiz. Teachers, schools and classes come later ([Roadmap](roadmap.md)) and will take the parent and child roles.
@@ -56,12 +57,22 @@ Quizzie collects only the personal details it uses:
 - `birthYear` must make the child between 1 and 60 years old. The range is deliberately wide, so Quizzie doesn't assume who the learner is.
 - Names can be up to 50 characters and the city up to 100.
 - An account can have up to 10 child profiles (`MAX_CHILD_PROFILES` in the contract), which can be raised later.
-- **Removing a child profile deletes it.** Once attempts exist, it will also delete that child's attempts and results, and the confirmation will say so.
+- **Removing a child profile deletes it** and signs out the child's devices. Once attempts exist, it will also delete that child's attempts and results, and the confirmation will say so.
 - Not collected: street address, phone number, and a child's last name, full date of birth, school or photo. If paid plans arrive, the payment provider collects the billing address.
 
 A child profile can later be linked to its own login ([Roadmap](roadmap.md)); the data model doesn't change, because the login points to the existing `profileId`.
 
-**Switching profiles** needs no PIN or password in v1. **Known limitation:** a child using the device can switch to the parent view and see answers, rubrics and other children's results. A parent PIN is listed for later ([Roadmap](roadmap.md)).
+### Children's devices
+
+A child takes quizzes on a device the parent sets up for them, such as their own tablet. The child never uses the parent's sign-in, so they can't reach the parent view, answers or other children's results.
+
+- **Each child has one setup link**, shown with a QR code under **Devices** on the Children page. The parent scans the QR code with the child's device, or copies or shares the link to it. The same link sets up any number of devices, and sets a device up again after it was signed out.
+- **The link works until the parent uses Reset link.** A new link replaces it and the old one stops working; devices already set up stay signed in. **Anyone with the link can sign in as that child**, so the dialog says to share it only with the child's devices, and a device the parent doesn't recognise can be signed out from the list.
+- **Links aren't stored.** A link is the child's id and a signature: an HMAC-SHA256 of the child's id and `deviceLinkVersion`, made with the API's `DEVICE_LINK_SECRET`. The API works the link out again to show it, and checks a link by recomputing the signature. Reset increases `deviceLinkVersion`, which changes the signature. Someone with a copy of the database alone can't make a working link.
+- **Opening the link** shows "Set up this device for Leo". Confirming signs the browser in as that child with a separate long random code kept in the browser's storage; the database keeps only a scrambled copy (SHA-256) of it. If the browser was signed in as the parent, the parent is signed out there. If it was set up for another child, it switches, and the other child's device entry is removed. If it's already set up for that child, the page just offers to go to the child's quizzes.
+- **One child per device.** A child can have several devices.
+- **A device stays signed in** until it's signed out, in one of three ways: the parent signs it out from the child's Devices list, which shows when each was set up and last used; someone uses **Sign out** on the device itself, after confirming; or the parent removes the child. Each removes the device's row, so its code can't be used again, and the browser forgets the code (it's kept in local storage).
+- **What a child's device can reach:** only the child area of the web app and the API's `/child/…` endpoints, which act for that child only: the published quizzes given to them, their attempts and their results. A parent's sign-in isn't accepted there, and a child's isn't accepted anywhere else.
 
 **Quiz ownership.** Every quiz has an `owner`: `{kind: "app"}` for a global quiz, or `{kind: "account", accountId}`.
 

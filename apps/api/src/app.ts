@@ -23,6 +23,7 @@ import {
 import { DEV_IDENTITIES, findDevIdentity } from "./auth/dev-identities.ts";
 import type { DevIssuer } from "./auth/dev-issuer.ts";
 import type { Identity, TokenVerifier } from "./auth/verify.ts";
+import { registerChildRoutes } from "./child-routes.ts";
 import type { Database } from "./db/client.ts";
 import type { AccountRow } from "./db/schema.ts";
 import { type AiService, createJobRunner } from "./extraction-jobs.ts";
@@ -34,6 +35,7 @@ export type AppDependencies = {
   verifyToken: TokenVerifier;
   devIssuer: DevIssuer | null;
   authConfig: AuthConfig;
+  deviceLinkSecret: string;
   logLevel?: string;
   ai?: AiService | null;
 };
@@ -49,7 +51,15 @@ function bearerToken(request: FastifyRequest): string | null {
   return token === "" ? null : token;
 }
 
-export function buildApp({ db, verifyToken, devIssuer, authConfig, logLevel = "info", ai = null }: AppDependencies) {
+export function buildApp({
+  db,
+  verifyToken,
+  devIssuer,
+  authConfig,
+  deviceLinkSecret,
+  logLevel = "info",
+  ai = null,
+}: AppDependencies) {
   const app = Fastify({ logger: { level: logLevel } });
   const jobs = ai ? createJobRunner(db, ai, app.log) : null;
   app.decorate("jobs", jobs);
@@ -151,6 +161,7 @@ export function buildApp({ db, verifyToken, devIssuer, authConfig, logLevel = "i
       (await requireCaller(request, reply))?.account ?? null,
   };
   registerQuizRoutes(app, routeHelpers);
+  registerChildRoutes(app, routeHelpers, deviceLinkSecret);
   registerExtractionRoutes(app, routeHelpers, ai && jobs ? { ...ai, jobs } : null);
 
   if (devIssuer) {

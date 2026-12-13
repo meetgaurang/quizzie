@@ -67,9 +67,24 @@ export const childProfiles = pgTable(
       .references(() => accounts.id, { onDelete: "cascade" }),
     name: text().notNull(),
     birthYear: smallint().notNull(),
+    deviceLinkVersion: integer().notNull().default(1),
     ...timestamps,
   },
   (table) => [index().on(table.accountId)],
+);
+
+export const childDevices = pgTable(
+  "child_devices",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    profileId: uuid()
+      .notNull()
+      .references(() => childProfiles.id, { onDelete: "cascade" }),
+    tokenHash: text().notNull().unique(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index().on(table.profileId)],
 );
 
 export const quizStatus = pgEnum("quiz_status", QUIZ_STATUSES);
@@ -201,6 +216,7 @@ export const appSettings = pgTable(
 export type AccountRow = typeof accounts.$inferSelect;
 export type ChildProfileRow = typeof childProfiles.$inferSelect;
 export type QuizRow = typeof quizzes.$inferSelect;
+export type ChildDeviceRow = typeof childDevices.$inferSelect;
 
 export type AiCallRow = typeof aiCalls.$inferSelect;
 export type NewAiCall = typeof aiCalls.$inferInsert;

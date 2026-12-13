@@ -67,6 +67,7 @@ async function signedIn(identity: DevIdentity, withAi = true) {
     verifyToken: createTokenVerifier(createLocalJWKSet(issuer.jwks()), auth),
     devIssuer: issuer,
     authConfig: { mode: "development" },
+    deviceLinkSecret: "test-device-link-secret-0123456789abcdef",
     logLevel: "silent",
     ai: withAi ? { provider, maxOutputTokens: 16000 } : null,
   });

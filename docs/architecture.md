@@ -52,6 +52,8 @@ The database is in a private network next to the API and is not reachable from t
 - **Deleting an account** removes the Supabase user and all of the account's Quizzie data (profiles, quizzes, attempts, answers, files) in one step run by the API.
 - Supabase stores the parent's email and password; Quizzie never handles passwords. Child profiles are Quizzie data only, so Supabase holds no information about children.
 - The app owner's role is a flag on the app owner's account, checked by the API.
+- **Children don't use Supabase.** A child's device signs in from the child's setup link, which the API signs with `DEVICE_LINK_SECRET`. The device then gets its own code, which the API checks against a scrambled copy in `child_devices` ([Children's devices](data-and-accounts.md#childrens-devices)).
+- **`DEVICE_LINK_SECRET`** must be set in production: a random value of at least 32 characters, never committed. Changing it stops every child's setup link working (devices already set up stay signed in). Development and tests use a fixed value when it isn't set.
 - All quiz data goes through the Quizzie API; the browser talks to Supabase only to sign in, so the server stays in control of what reaches the browser ([Answer key stays on the server](app-contract.md#answer-key-stays-on-the-server)).
 - **Parents sign in with email and password in v1**, with email confirmation and password reset. Google or an emailed sign-in link can be added later without changing the API.
 - **Supabase sends the confirmation and reset emails.** Its built-in email service sends only a few messages an hour, and only to the project's team members, so before launch the project must send through Quizzie's own email service (for example Amazon SES, set up as custom SMTP in Supabase).

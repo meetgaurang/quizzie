@@ -20,6 +20,7 @@ const configSchema = z
     OPENROUTER_API_KEY: optional(z.string().min(1)),
     OPENROUTER_BASE_URL: z.url().default("https://openrouter.ai/api/v1"),
     OPENROUTER_DATA_COLLECTION: z.enum(["allow", "deny"]).default("deny"),
+    DEVICE_LINK_SECRET: optional(z.string().min(32)),
   })
   .refine((config) => !(config.APP_ENV === "production" && config.AUTH_MODE === "development"), {
     message: "AUTH_MODE must not be development when APP_ENV is production",
@@ -29,12 +30,18 @@ const configSchema = z
     message: "SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are needed when AUTH_MODE is supabase",
     path: ["AUTH_MODE"],
   })
+  .refine((config) => config.APP_ENV !== "production" || config.DEVICE_LINK_SECRET, {
+    message: "DEVICE_LINK_SECRET is needed when APP_ENV is production",
+    path: ["DEVICE_LINK_SECRET"],
+  })
   .refine((config) => config.AI_PROVIDER !== "openrouter" || config.OPENROUTER_API_KEY, {
     message: "OPENROUTER_API_KEY is needed when AI_PROVIDER is openrouter",
     path: ["AI_PROVIDER"],
   });
 
 export const TOKEN_AUDIENCE = "authenticated";
+
+const DEVELOPMENT_DEVICE_LINK_SECRET = "quizzie-development-device-link-secret";
 
 export type AuthSettings =
   | { mode: "development"; issuer: string; audience: string }
@@ -61,6 +68,7 @@ export type Config = {
   databaseUrl: string;
   auth: AuthSettings;
   ai: AiSettings | null;
+  deviceLinkSecret: string;
 };
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
@@ -75,6 +83,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     databaseUrl: config.DATABASE_URL,
     auth: authSettings(config),
     ai: aiSettings(config),
+    deviceLinkSecret: config.DEVICE_LINK_SECRET ?? DEVELOPMENT_DEVICE_LINK_SECRET,
   };
 }
 

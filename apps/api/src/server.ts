@@ -33,6 +33,7 @@ const app = buildApp({
   verifyToken: createTokenVerifier(keySet, config.auth),
   devIssuer,
   authConfig,
+  deviceLinkSecret: config.deviceLinkSecret,
   logLevel: config.logLevel,
   ai: config.ai ? { provider: createAiProvider(config.ai), maxOutputTokens: config.ai.maxOutputTokens } : null,
 });

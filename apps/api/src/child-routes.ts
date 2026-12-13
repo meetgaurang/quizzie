@@ -1,0 +1,123 @@
+import {
+  childDevicesResponseSchema,
+  childHomeSchema,
+  deviceLinkCheckSchema,
+  deviceLinkInputSchema,
+  deviceLinkSchema,
+  deviceSignInSchema,
+} from "@quizzie/contract";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { z } from "zod";
+import {
+  deviceLink,
+  findDeviceChild,
+  findLinkChild,
+  findOwnProfile,
+  forgetDevice,
+  listChildQuizzes,
+  listDevices,
+  resetDeviceLink,
+  setUpDevice,
+  signOutDevice,
+} from "./child-devices.ts";
+import type { ChildProfileRow } from "./db/schema.ts";
+import type { RouteHelpers } from "./quiz-routes.ts";
+
+const profileParamsSchema = z.object({ profileId: z.uuid() });
+const deviceParamsSchema = z.object({ profileId: z.uuid(), deviceId: z.uuid() });
+
+const PROFILE_NOT_FOUND = { error: "not_found", message: "No child profile with that id in this account" };
+const LINK_NOT_USABLE = {
+  error: "link_not_usable",
+  message: "This link doesn't work any more. Ask your parent for the new one.",
+};
+
+function deviceToken(request: FastifyRequest): string | null {
+  const header = request.headers.authorization;
+  if (!header?.startsWith("Bearer ")) return null;
+  const token = header.slice("Bearer ".length).trim();
+  return token === "" ? null : token;
+}
+
+export function registerChildRoutes(
+  app: FastifyInstance,
+  { db, requireAccount, parse }: RouteHelpers,
+  deviceLinkSecret: string,
+) {
+  async function requireOwnProfile(request: FastifyRequest, reply: FastifyReply): Promise<ChildProfileRow | null> {
+    const account = await requireAccount(request, reply);
+    if (!account) return null;
+    const params = profileParamsSchema.safeParse(request.params);
+    const profile = params.success ? await findOwnProfile(db, account.id, params.data.profileId) : null;
+    if (!profile) await reply.code(404).send(PROFILE_NOT_FOUND);
+    return profile;
+  }
+
+  async function requireChild(request: FastifyRequest, reply: FastifyReply): Promise<ChildProfileRow | null> {
+    const token = deviceToken(request);
+    const child = token ? await findDeviceChild(db, token) : null;
+    if (!child) {
+      await reply
+        .code(401)
+        .send({ error: "device_signed_out", message: "This device isn't set up for a child. Ask your parent." });
+    }
+    return child;
+  }
+
+  app.get("/profiles/:profileId/device-link", async (request, reply) => {
+    const profile = await requireOwnProfile(request, reply);
+    if (!profile) return reply;
+    return deviceLinkSchema.parse({ token: deviceLink(deviceLinkSecret, profile) });
+  });
+
+  app.post("/profiles/:profileId/device-link/reset", async (request, reply) => {
+    const profile = await requireOwnProfile(request, reply);
+    if (!profile) return reply;
+    return deviceLinkSchema.parse({ token: deviceLink(deviceLinkSecret, await resetDeviceLink(db, profile.id)) });
+  });
+
+  app.get("/profiles/:profileId/devices", async (request, reply) => {
+    const profile = await requireOwnProfile(request, reply);
+    if (!profile) return reply;
+    return childDevicesResponseSchema.parse({ devices: await listDevices(db, profile.id) });
+  });
+
+  app.delete("/profiles/:profileId/devices/:deviceId", async (request, reply) => {
+    const profile = await requireOwnProfile(request, reply);
+    if (!profile) return reply;
+    const params = deviceParamsSchema.safeParse(request.params);
+    if (!params.success || !(await signOutDevice(db, profile.id, params.data.deviceId))) {
+      return reply.code(404).send({ error: "not_found", message: "No device with that id for this child" });
+    }
+    return childDevicesResponseSchema.parse({ devices: await listDevices(db, profile.id) });
+  });
+
+  app.post("/child/device-link/check", async (request, reply) => {
+    const input = await parse(deviceLinkInputSchema, request.body, reply);
+    if (!input) return reply;
+    const child = await findLinkChild(db, deviceLinkSecret, input.token);
+    if (!child) return reply.code(410).send(LINK_NOT_USABLE);
+    return deviceLinkCheckSchema.parse({ childName: child.name });
+  });
+
+  app.post("/child/devices", async (request, reply) => {
+    const input = await parse(deviceLinkInputSchema, request.body, reply);
+    if (!input) return reply;
+    const child = await findLinkChild(db, deviceLinkSecret, input.token);
+    if (!child) return reply.code(410).send(LINK_NOT_USABLE);
+    const token = await setUpDevice(db, child.id, deviceToken(request));
+    return reply.code(201).send(deviceSignInSchema.parse({ deviceToken: token, childName: child.name }));
+  });
+
+  app.delete("/child/devices/current", async (request, reply) => {
+    const token = deviceToken(request);
+    if (token) await forgetDevice(db, token);
+    return reply.code(204).send();
+  });
+
+  app.get("/child/home", async (request, reply) => {
+    const child = await requireChild(request, reply);
+    if (!child) return reply;
+    return childHomeSchema.parse({ childName: child.name, quizzes: await listChildQuizzes(db, child.id) });
+  });
+}

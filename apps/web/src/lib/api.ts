@@ -7,7 +7,10 @@ import {
   aiModelsResponseSchema,
   answerFreeViewSchema,
   appSettingsResponseSchema,
+  type ChildDevice,
   type ChildProfileInput,
+  childDevicesResponseSchema,
+  deviceLinkSchema,
   type ExtractionJob,
   extractionJobResponseSchema,
   type MeResponse,
@@ -83,6 +86,26 @@ export function updateProfile(profileId: string, profile: ChildProfileInput): Pr
 
 export function removeProfile(profileId: string): Promise<MeResponse> {
   return sendForAccount("DELETE", `/profiles/${encodeURIComponent(profileId)}`);
+}
+
+const profilePath = (profileId: string) => `/profiles/${encodeURIComponent(profileId)}`;
+
+export async function getDeviceLink(profileId: string): Promise<string> {
+  return deviceLinkSchema.parse(await apiFetch(`${profilePath(profileId)}/device-link`)).token;
+}
+
+export async function resetDeviceLink(profileId: string): Promise<string> {
+  const path = `${profilePath(profileId)}/device-link/reset`;
+  return deviceLinkSchema.parse(await apiFetch(path, { method: "POST" })).token;
+}
+
+export async function listDevices(profileId: string): Promise<ChildDevice[]> {
+  return childDevicesResponseSchema.parse(await apiFetch(`${profilePath(profileId)}/devices`)).devices;
+}
+
+export async function signOutDevice(profileId: string, deviceId: string): Promise<ChildDevice[]> {
+  const path = `${profilePath(profileId)}/devices/${encodeURIComponent(deviceId)}`;
+  return childDevicesResponseSchema.parse(await apiFetch(path, { method: "DELETE" })).devices;
 }
 
 async function sendForQuiz(method: string, path: string, body?: unknown): Promise<ParentQuiz> {

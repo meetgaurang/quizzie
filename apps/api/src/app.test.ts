@@ -30,6 +30,7 @@ async function appWith(devIssuer: DevIssuer | null, verifyingIssuer: DevIssuer =
     verifyToken: createTokenVerifier(createLocalJWKSet(verifyingIssuer.jwks()), auth),
     devIssuer,
     authConfig: devIssuer ? { mode: "development" } : supabaseAuthConfig,
+    deviceLinkSecret: "test-device-link-secret-0123456789abcdef",
     logLevel: "silent",
   });
   await app.ready();
@@ -61,6 +62,7 @@ describe("config", () => {
     SUPABASE_URL: "https://abc.supabase.co/",
     SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
   };
+  const linkSecret = { DEVICE_LINK_SECRET: "production-device-link-secret-0123456789" };
 
   it("refuses development sign-in in production", () => {
     expect(() => loadConfig({ ...base, APP_ENV: "production", AUTH_MODE: "development" })).toThrow(/AUTH_MODE/);
@@ -78,8 +80,19 @@ describe("config", () => {
     ).toThrow(/SUPABASE_URL/);
   });
 
+  it("needs a device link secret in production only", () => {
+    expect(() => loadConfig({ ...base, ...supabase, APP_ENV: "production" })).toThrow(/DEVICE_LINK_SECRET/);
+    expect(() => loadConfig({ ...base, ...supabase, APP_ENV: "production", DEVICE_LINK_SECRET: "short" })).toThrow(
+      /DEVICE_LINK_SECRET/,
+    );
+    expect(loadConfig({ ...base, ...supabase, ...linkSecret, APP_ENV: "production" }).deviceLinkSecret).toBe(
+      linkSecret.DEVICE_LINK_SECRET,
+    );
+    expect(loadConfig({ ...base, APP_ENV: "development", AUTH_MODE: "development" }).deviceLinkSecret).not.toBe("");
+  });
+
   it("derives the Supabase issuer and signing keys from the project URL", () => {
-    expect(loadConfig({ ...base, ...supabase, APP_ENV: "production" }).auth).toEqual({
+    expect(loadConfig({ ...base, ...supabase, ...linkSecret, APP_ENV: "production" }).auth).toEqual({
       mode: "supabase",
       issuer: "https://abc.supabase.co/auth/v1",
       audience: "authenticated",

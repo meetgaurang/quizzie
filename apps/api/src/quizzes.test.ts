@@ -31,6 +31,7 @@ async function signedIn(identity: DevIdentity) {
     verifyToken: createTokenVerifier(createLocalJWKSet(issuer.jwks()), auth),
     devIssuer: issuer,
     authConfig: { mode: "development" },
+    deviceLinkSecret: "test-device-link-secret-0123456789abcdef",
     logLevel: "silent",
   });
   await app.ready();
