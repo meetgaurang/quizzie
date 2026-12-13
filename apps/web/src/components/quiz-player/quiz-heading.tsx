@@ -7,9 +7,9 @@ export function QuizHeading({ view }: { view: AnswerFreeView }) {
   if (view.showQuestionPoints) details.push(totalPointsText(view.questions));
   if (view.timeLimit) details.push(durationText(view.timeLimit.minutes));
   return (
-    <div className="flex flex-col gap-1">
-      <h1 className="font-heading text-2xl font-semibold">{view.title}</h1>
-      <p className="text-sm text-muted-foreground">{details.join(" · ")}</p>
+    <div className="flex flex-col gap-2">
+      <h1 className="font-heading text-2xl font-semibold text-balance">{view.title}</h1>
+      <p className="text-muted-foreground">{details.join(" · ")}</p>
     </div>
   );
 }

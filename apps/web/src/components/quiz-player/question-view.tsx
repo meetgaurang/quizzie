@@ -14,13 +14,12 @@ function answerOfType<T extends AnswerType>(answer: DraftAnswer | null, type: T)
 
 type Props = {
   question: ViewQuestion;
-  number: number;
   showPoints: boolean;
   answer: DraftAnswer | null;
   onChange: (answer: DraftAnswer | null) => void;
 };
 
-function AnswerInput({ question, answer, onChange }: Omit<Props, "number" | "showPoints">) {
+function AnswerInput({ question, answer, onChange }: Omit<Props, "showPoints">) {
   switch (question.type) {
     case "single_choice":
       return <SingleChoice question={question} answer={answerOfType(answer, question.type)} onChange={onChange} />;
@@ -43,24 +42,21 @@ function AnswerInput({ question, answer, onChange }: Omit<Props, "number" | "sho
   }
 }
 
-export function QuestionView({ question, number, showPoints, answer, onChange }: Props) {
+export function QuestionView({ question, showPoints, answer, onChange }: Props) {
   const showsPromptInline = question.type === "fill_in_blanks";
   const showsImageInAnswer = question.type === "diagram_labelling";
   return (
-    <article className="rounded-xl border bg-card p-4 shadow-xs sm:p-6">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        Question {number}
-        {showPoints && ` · ${pointsText(question.points)}`}
-      </p>
-      {!showsPromptInline && (
-        <h2 className="mt-2 whitespace-pre-line text-lg font-medium leading-snug">{question.prompt}</h2>
-      )}
-      {question.image && !showsImageInAnswer && (
-        <QuizImageView image={question.image} className="mt-4 w-full max-w-md" />
-      )}
-      <div className="mt-5">
-        <AnswerInput key={question.id} question={question} answer={answer} onChange={onChange} />
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-2">
+        {showPoints && question.points !== null && (
+          <p className="text-sm text-muted-foreground">{pointsText(question.points)}</p>
+        )}
+        {!showsPromptInline && (
+          <h2 className="whitespace-pre-line text-xl font-medium leading-snug">{question.prompt}</h2>
+        )}
       </div>
-    </article>
+      {question.image && !showsImageInAnswer && <QuizImageView image={question.image} className="w-full max-w-md" />}
+      <AnswerInput key={question.id} question={question} answer={answer} onChange={onChange} />
+    </div>
   );
 }

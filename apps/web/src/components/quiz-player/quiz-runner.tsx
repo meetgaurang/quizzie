@@ -1,0 +1,349 @@
+import type { AnswerFreeView, ViewContext, ViewQuestion } from "@quizzie/contract";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  FlagIcon,
+  LayoutGridIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+} from "lucide-react";
+import { type ReactNode, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
+import { isComplete } from "./answer-status";
+import { type DraftAnswer, QuestionView } from "./question-view";
+import { QuizHeading } from "./quiz-heading";
+import { QuizImageView } from "./shared";
+
+type Props = {
+  view: AnswerFreeView;
+  answers: Record<string, DraftAnswer | null>;
+  onAnswerChange: (questionId: string, answer: DraftAnswer | null) => void;
+  finish: ReactNode;
+};
+
+const START = -1;
+
+export function QuizRunner({ view, answers, onAnswerChange, finish }: Props) {
+  const total = view.questions.length;
+  const [step, setStep] = useState(START);
+  const [flagged, setFlagged] = useState<ReadonlySet<string>>(new Set());
+  const [passageHidden, setPassageHidden] = useState(false);
+
+  if (step === START) return <StartScreen view={view} onStart={() => setStep(0)} />;
+
+  const reviewing = step === total;
+  const question = reviewing ? null : view.questions[step];
+  const answered = new Set(view.questions.filter((q) => isComplete(q, answers[q.id] ?? null)).map((q) => q.id));
+  const toggleFlag = (id: string) =>
+    setFlagged((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
+  return (
+    <div className="@container flex min-h-0 flex-1 flex-col">
+      <div className="border-b">
+        <div className="flex items-center gap-3 px-3 py-2 sm:px-4">
+          <QuestionGrid
+            questions={view.questions}
+            current={step}
+            answered={answered}
+            flagged={flagged}
+            onGoTo={setStep}
+          />
+          <p className="flex-1 text-center font-medium" aria-live="polite">
+            {question ? `Question ${step + 1} of ${total}` : "Check your answers"}
+          </p>
+          {question ? (
+            <Button
+              variant="outline"
+              className={cn(
+                "size-11",
+                flagged.has(question.id) &&
+                  "border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-100 hover:text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300",
+              )}
+              aria-pressed={flagged.has(question.id)}
+              aria-label="Flag this question to come back to"
+              onClick={() => toggleFlag(question.id)}
+            >
+              <FlagIcon className={cn(flagged.has(question.id) && "fill-current")} />
+            </Button>
+          ) : (
+            <span className="size-11" />
+          )}
+        </div>
+        <div className="h-1 bg-muted">
+          <div className="h-1 bg-primary transition-[width]" style={{ width: `${((step + 1) / total) * 100}%` }} />
+        </div>
+      </div>
+
+      {question ? (
+        <QuestionStep
+          key={question.id}
+          question={question}
+          context={view.contexts.find((context) => context.id === question.contextId) ?? null}
+          showPoints={view.showQuestionPoints}
+          answer={answers[question.id] ?? null}
+          onChange={(answer) => onAnswerChange(question.id, answer)}
+          passageHidden={passageHidden}
+          onPassageHiddenChange={setPassageHidden}
+        />
+      ) : (
+        <ReviewScreen
+          questions={view.questions}
+          answered={answered}
+          flagged={flagged}
+          onGoTo={setStep}
+          finish={finish}
+        />
+      )}
+
+      <footer className="flex items-center gap-3 border-t bg-background px-3 py-3 sm:px-4">
+        {step > 0 ? (
+          <Button
+            variant="outline"
+            className="h-11 flex-1 text-base @md:w-32 @md:flex-none"
+            onClick={() => setStep(step - 1)}
+          >
+            <ArrowLeftIcon />
+            Back
+          </Button>
+        ) : (
+          <span className="flex-1 @md:w-32 @md:flex-none" />
+        )}
+        <span className="hidden flex-1 @md:block" />
+        {!reviewing && (
+          <Button className="h-11 flex-[2] text-base @md:w-40 @md:flex-none" onClick={() => setStep(step + 1)}>
+            {step === total - 1 ? "Review" : "Next"}
+            <ArrowRightIcon />
+          </Button>
+        )}
+      </footer>
+    </div>
+  );
+}
+
+function StartScreen({ view, onStart }: { view: AnswerFreeView; onStart: () => void }) {
+  return (
+    <div className="flex flex-1 items-center justify-center p-6">
+      <div className="flex max-w-md flex-col items-center gap-8 text-center">
+        <QuizHeading view={view} />
+        <Button className="h-12 w-full max-w-60 text-base" onClick={onStart}>
+          Start
+          <ArrowRightIcon />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+type GridProps = {
+  questions: ViewQuestion[];
+  current: number;
+  answered: ReadonlySet<string>;
+  flagged: ReadonlySet<string>;
+  onGoTo: (step: number) => void;
+};
+
+function QuestionGrid({ questions, current, answered, flagged, onGoTo }: GridProps) {
+  const [open, setOpen] = useState(false);
+  const goTo = (step: number) => {
+    onGoTo(step);
+    setOpen(false);
+  };
+  const left = questions.length - answered.size;
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <Button variant="outline" className="size-11" aria-label="All questions" onClick={() => setOpen(true)}>
+        <LayoutGridIcon />
+      </Button>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>All questions</DialogTitle>
+          <DialogDescription>
+            {answered.size} answered{left > 0 && `, ${left} to go`}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid grid-cols-5 gap-2">
+          {questions.map((question, index) => {
+            const isAnswered = answered.has(question.id);
+            const isFlagged = flagged.has(question.id);
+            const status = [isAnswered ? "answered" : "not answered", isFlagged && "flagged"].filter(Boolean);
+            return (
+              <Button
+                key={question.id}
+                variant={isAnswered ? "default" : "outline"}
+                className={cn(
+                  "relative h-11 text-base",
+                  index === current && "ring-2 ring-primary ring-offset-2 ring-offset-background",
+                )}
+                aria-label={`Question ${index + 1}, ${status.join(", ")}`}
+                aria-current={index === current ? "step" : undefined}
+                onClick={() => goTo(index)}
+              >
+                {index + 1}
+                {isFlagged && <FlagIcon className="absolute top-1 right-1 size-3! fill-amber-500 text-amber-500" />}
+              </Button>
+            );
+          })}
+        </div>
+        <Button variant="outline" className="h-11 text-base" onClick={() => goTo(questions.length)}>
+          Check your answers
+        </Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type StepProps = {
+  question: ViewQuestion;
+  context: ViewContext | null;
+  showPoints: boolean;
+  answer: DraftAnswer | null;
+  onChange: (answer: DraftAnswer | null) => void;
+  passageHidden: boolean;
+  onPassageHiddenChange: (hidden: boolean) => void;
+};
+
+function QuestionStep({
+  question,
+  context,
+  showPoints,
+  answer,
+  onChange,
+  passageHidden,
+  onPassageHiddenChange,
+}: StepProps) {
+  const [pane, setPane] = useState<"question" | "passage">("question");
+  const questionView = <QuestionView question={question} showPoints={showPoints} answer={answer} onChange={onChange} />;
+
+  if (!context) {
+    return (
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6">{questionView}</div>
+      </div>
+    );
+  }
+
+  const passageName = context.text ? "Passage" : "Picture";
+  return (
+    <>
+      <Tabs
+        value={pane}
+        onValueChange={(value) => setPane(value as "question" | "passage")}
+        className="px-3 pt-3 @3xl:hidden"
+      >
+        <TabsList className="w-full group-data-horizontal/tabs:h-11">
+          <TabsTrigger value="passage" className="text-base">
+            {passageName}
+          </TabsTrigger>
+          <TabsTrigger value="question" className="text-base">
+            Question
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <div
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto @3xl:grid @3xl:overflow-hidden",
+          passageHidden ? "@3xl:grid-cols-1" : "@3xl:grid-cols-2",
+        )}
+      >
+        <section
+          aria-label={context.title ?? passageName}
+          className={cn(
+            "flex flex-col gap-3 px-4 py-5 @3xl:overflow-y-auto @3xl:border-r @3xl:bg-muted/40 @3xl:px-6",
+            pane === "question" && "@max-3xl:hidden",
+            passageHidden && "@3xl:hidden",
+          )}
+        >
+          <div className="flex items-start justify-between gap-3">
+            {context.title && <h2 className="text-lg font-semibold">{context.title}</h2>}
+            <Button
+              variant="ghost"
+              className="ml-auto hidden h-9 text-muted-foreground @3xl:inline-flex"
+              onClick={() => onPassageHiddenChange(true)}
+            >
+              <PanelLeftCloseIcon />
+              Hide
+            </Button>
+          </div>
+          {context.text && <p className="whitespace-pre-line text-base leading-relaxed">{context.text}</p>}
+          {context.image && <QuizImageView image={context.image} className="w-full max-w-lg" />}
+        </section>
+        <section
+          className={cn(
+            "flex flex-col gap-4 px-4 py-5 @3xl:overflow-y-auto @3xl:px-6",
+            pane === "passage" && "@max-3xl:hidden",
+          )}
+        >
+          {passageHidden && (
+            <Button
+              variant="outline"
+              className="hidden h-9 self-start @3xl:inline-flex"
+              onClick={() => onPassageHiddenChange(false)}
+            >
+              <PanelLeftOpenIcon />
+              Show the {passageName.toLowerCase()}
+            </Button>
+          )}
+          <div className={cn(passageHidden && "@3xl:mx-auto @3xl:w-full @3xl:max-w-2xl")}>{questionView}</div>
+        </section>
+      </div>
+    </>
+  );
+}
+
+type ReviewProps = {
+  questions: ViewQuestion[];
+  answered: ReadonlySet<string>;
+  flagged: ReadonlySet<string>;
+  onGoTo: (step: number) => void;
+  finish: ReactNode;
+};
+
+function ReviewScreen({ questions, answered, flagged, onGoTo, finish }: ReviewProps) {
+  const numbered = questions.map((question, index) => ({ id: question.id, index }));
+  const notFinished = numbered.filter((q) => !answered.has(q.id));
+  const flaggedOnes = numbered.filter((q) => flagged.has(q.id));
+
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6 sm:px-6">
+        <p className="text-lg">
+          You've answered {answered.size} of {questions.length} questions.
+        </p>
+        {notFinished.length > 0 && <ReviewList title="Not finished" items={notFinished} onGoTo={onGoTo} />}
+        {flaggedOnes.length > 0 && <ReviewList title="Flagged to come back to" items={flaggedOnes} onGoTo={onGoTo} />}
+        {finish}
+      </div>
+    </div>
+  );
+}
+
+function ReviewList({
+  title,
+  items,
+  onGoTo,
+}: {
+  title: string;
+  items: { id: string; index: number }[];
+  onGoTo: (step: number) => void;
+}) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="font-medium">{title}</h2>
+      <div className="flex flex-wrap gap-2">
+        {items.map((item) => (
+          <Button key={item.id} variant="outline" className="h-11 px-4 text-base" onClick={() => onGoTo(item.index)}>
+            Question {item.index + 1}
+          </Button>
+        ))}
+      </div>
+    </section>
+  );
+}
