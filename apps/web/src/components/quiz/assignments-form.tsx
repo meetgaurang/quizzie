@@ -60,9 +60,6 @@ export function AssignmentsForm({ quiz, profiles, onSaved }: Props) {
           </li>
         ))}
       </ul>
-      {quiz.status === "draft" && (
-        <p className="text-xs text-muted-foreground">Children see the quiz once it's published.</p>
-      )}
       <div className="flex items-center gap-3">
         <Button variant="outline" onClick={() => void save()} disabled={!changed || pending}>
           {pending ? "Saving…" : "Save"}

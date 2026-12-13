@@ -194,6 +194,9 @@ export function registerQuizRoutes(app: FastifyInstance, { db, requireAccount, p
     if (!quiz) return reply;
     const input = await parse(quizAssignmentsInputSchema, request.body, reply);
     if (!input) return reply;
+    if (quiz.status !== "published") {
+      return reply.code(409).send({ error: "not_published", message: "Publish the quiz before giving it to children" });
+    }
     if ((await setAssignments(db, quiz, input)) === "unknown_profile") {
       return reply.code(400).send({ error: "unknown_profile", message: "Every child must be in this account" });
     }

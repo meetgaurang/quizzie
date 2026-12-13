@@ -95,10 +95,12 @@ function QuizListPage() {
                               an answer
                             </span>
                           )}
-                          <span className="flex items-center gap-1.5 text-muted-foreground">
-                            <UsersIcon className="size-3.5" />
-                            {children.length > 0 ? `Given to ${children.join(", ")}` : "Not given to anyone yet"}
-                          </span>
+                          {quiz.status === "published" && (
+                            <span className="flex items-center gap-1.5 text-muted-foreground">
+                              <UsersIcon className="size-3.5" />
+                              {children.length > 0 ? `Given to ${children.join(", ")}` : "Not given to anyone yet"}
+                            </span>
+                          )}
                         </span>
                       </span>
                       <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />

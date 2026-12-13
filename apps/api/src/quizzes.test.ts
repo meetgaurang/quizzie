@@ -365,7 +365,7 @@ describe("publishing and giving a quiz to children", () => {
     expect(published).toMatchObject({ status: "published", quizVersion: 1 });
   });
 
-  it("gives a quiz to the account's own children only", async () => {
+  it("gives a published quiz to the account's own children only", async () => {
     const alexApi = await signedIn(alex);
     const samApi = await signedIn(sam);
     const mia = (await alexApi("POST", "/profiles", { name: "Mia", birthYear: 2018 })).json().account.profiles[0];
@@ -373,6 +373,11 @@ describe("publishing and giving a quiz to children", () => {
     const quiz = await importSample(alexApi, "photosynthesis");
     const url = `/quizzes/${quiz.quizId}/assignments`;
 
+    const draft = await alexApi("PUT", url, { profileIds: [mia.profileId] });
+    expect(draft.statusCode).toBe(409);
+    expect(draft.json().error).toBe("not_published");
+
+    await alexApi("POST", `/quizzes/${quiz.quizId}/publish`);
     expect((await alexApi("PUT", url, { profileIds: [ava.profileId] })).json().error).toBe("unknown_profile");
     const given = (await alexApi("PUT", url, { profileIds: [mia.profileId] })).json().quiz;
     expect(given).toMatchObject({ assignedProfileIds: [mia.profileId], quizVersion: 1 });

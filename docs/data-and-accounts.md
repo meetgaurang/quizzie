@@ -87,7 +87,7 @@ A child profile can later be linked to its own login ([Roadmap](roadmap.md)); th
 
 **Giving a quiz to children.** An account quiz has `assignedProfileIds[]`, the children it's given to; it starts empty, including for a copy.
 
-- A child sees only published quizzes given to them.
+- A quiz must be published before it can be given to children, so a child always sees every quiz given to them. On a draft, the quiz's Children tab asks the parent to publish it first, and publishing opens that tab.
 - A child can take a quiz as many times as they like. Each attempt is kept with its own score.
 - Taking a child off a quiz stops new attempts; their earlier attempts and results are kept.
 - Changing who a quiz is given to doesn't change its questions, so it doesn't increment `quizVersion`.

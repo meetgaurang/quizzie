@@ -42,6 +42,39 @@ function TabCount({ count }: { count: number }) {
   );
 }
 
+function PublishFirst({
+  unanswered,
+  publishing,
+  onPublish,
+  onShowQuestions,
+}: {
+  unanswered: number;
+  publishing: boolean;
+  onPublish: () => void;
+  onShowQuestions: () => void;
+}) {
+  return (
+    <div className="flex flex-col items-start gap-3 text-sm">
+      {unanswered > 0 ? (
+        <>
+          <p>
+            {unanswered} {unanswered === 1 ? "question still needs" : "questions still need"} an answer before you can
+            publish.
+          </p>
+          <Button variant="outline" onClick={onShowQuestions}>
+            Set the answers
+          </Button>
+        </>
+      ) : (
+        <Button onClick={onPublish} disabled={publishing}>
+          <SendIcon />
+          {publishing ? "Publishing…" : "Publish"}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 function QuizReviewPage() {
   const quiz = Route.useLoaderData();
   const account = useAccount();
@@ -50,6 +83,7 @@ function QuizReviewPage() {
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<{ message: string; problems: string[] } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [tab, setTab] = useState("questions");
 
   const gaps = numberingGaps(quiz.questions);
   const unanswered = quiz.questions.filter((q) => q.answerBasis === "none").length;
@@ -72,6 +106,7 @@ function QuizReviewPage() {
     try {
       await publishQuiz(quiz.quizId);
       await reload();
+      setTab("children");
     } catch (caught) {
       setPublishError({ message: errorText(caught), problems: caught instanceof ApiError ? caught.problems : [] });
     } finally {
@@ -178,7 +213,7 @@ function QuizReviewPage() {
           </Alert>
         )}
 
-        <Tabs defaultValue="questions" className="gap-4">
+        <Tabs value={tab} onValueChange={(value) => setTab(String(value))} className="gap-4">
           <TabsList className="w-full justify-start overflow-x-auto [scrollbar-width:none] group-data-horizontal/tabs:h-11 sm:w-fit">
             <TabsTrigger value="questions" className="gap-1 px-1 text-base sm:gap-1.5 sm:px-4">
               Questions <TabCount count={quiz.questions.length} />
@@ -227,10 +262,23 @@ function QuizReviewPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg font-semibold">Who gets this quiz</CardTitle>
-                <CardDescription>Choose which of your children get this quiz.</CardDescription>
+                <CardDescription>
+                  {quiz.status === "published"
+                    ? "Choose which of your children get this quiz."
+                    : "Publish this quiz to give it to your children."}
+                </CardDescription>
               </CardHeader>
               <CardContent>
-                <AssignmentsForm quiz={quiz} profiles={account.profiles} onSaved={reload} />
+                {quiz.status === "published" ? (
+                  <AssignmentsForm quiz={quiz} profiles={account.profiles} onSaved={reload} />
+                ) : (
+                  <PublishFirst
+                    unanswered={unanswered}
+                    publishing={publishing}
+                    onPublish={() => void publish()}
+                    onShowQuestions={() => setTab("questions")}
+                  />
+                )}
               </CardContent>
             </Card>
           </TabsContent>
