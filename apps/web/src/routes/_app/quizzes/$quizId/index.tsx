@@ -5,11 +5,11 @@ import { useState } from "react";
 import { AppHeader, CrumbLink, CrumbPage, PageBody, PageTitle } from "@/components/page-header";
 import { AssignmentsForm } from "@/components/quiz/assignments-form";
 import { DeleteQuizDialog } from "@/components/quiz/delete-quiz-dialog";
+import { ContextCard, questionBlocks, usedByText } from "@/components/quiz/question-groups";
 import { QuestionReview } from "@/components/quiz/question-review";
 import { QuizAboutForm, QuizAudienceForm } from "@/components/quiz/quiz-details-form";
 import { QuizSettingsForm } from "@/components/quiz/quiz-settings-form";
 import { QuizStatusBadge } from "@/components/quiz/quiz-status-badge";
-import { ContextPanel } from "@/components/quiz-player/shared";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -192,12 +192,35 @@ function QuizReviewPage() {
           </TabsList>
 
           <TabsContent value="questions" className="flex flex-col gap-4">
-            {quiz.contexts.map((context) => (
-              <ContextPanel key={context.id} context={{ ...context, image: null }} />
-            ))}
-            {quiz.questions.map((question, index) => (
-              <QuestionReview key={question.id} quiz={quiz} question={question} number={index + 1} onSaved={reload} />
-            ))}
+            {questionBlocks(quiz.contexts, quiz.questions).map((block) =>
+              block.kind === "group" ? (
+                <section
+                  key={block.context.id}
+                  aria-label={`${block.context.title ?? "Shared passage"}, ${usedByText(block.usedBy)}`}
+                  className="flex flex-col gap-3 rounded-xl border border-l-4 border-l-muted-foreground/50 bg-muted/20 p-2 sm:gap-4 sm:p-4"
+                >
+                  <ContextCard context={block.context} usedBy={block.usedBy} />
+                  {block.items.map(({ question, number }) => (
+                    <QuestionReview
+                      key={question.id}
+                      quiz={quiz}
+                      question={question}
+                      number={number}
+                      grouped
+                      onSaved={reload}
+                    />
+                  ))}
+                </section>
+              ) : (
+                <QuestionReview
+                  key={block.question.id}
+                  quiz={quiz}
+                  question={block.question}
+                  number={block.number}
+                  onSaved={reload}
+                />
+              ),
+            )}
           </TabsContent>
 
           <TabsContent value="children">

@@ -1,4 +1,4 @@
-import type { ViewChoice, ViewContext, ViewImage } from "@quizzie/contract";
+import type { ViewChoice, ViewImage } from "@quizzie/contract";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -24,19 +24,6 @@ export function ChoiceContent({ choice }: { choice: ViewChoice }) {
 
 export function choiceLabel(choice: ViewChoice): string {
   return choice.text ?? choice.image?.description ?? choice.id;
-}
-
-export function ContextPanel({ context }: { context: ViewContext }) {
-  return (
-    <section
-      className="rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/40"
-      aria-label={context.title ?? "Reading material"}
-    >
-      {context.title && <h2 className="text-sm font-semibold">{context.title}</h2>}
-      {context.text && <p className="mt-2 whitespace-pre-line leading-relaxed">{context.text}</p>}
-      {context.image && <QuizImageView image={context.image} className="mt-3 w-full max-w-lg" />}
-    </section>
-  );
 }
 
 export function Hint({ children }: { children: ReactNode }) {

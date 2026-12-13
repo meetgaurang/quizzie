@@ -10,7 +10,13 @@ import { errorText, saveQuestionPoints } from "@/lib/api";
 import { ANSWER_BASIS_LABELS, pointsText, TYPE_LABELS } from "@/lib/quiz-labels";
 import { AnswerEditor, type EditableQuestion } from "./answer-editor";
 
-type Props = { quiz: ParentQuiz; question: StoredQuestion; number: number; onSaved: () => Promise<void> };
+type Props = {
+  quiz: ParentQuiz;
+  question: StoredQuestion;
+  number: number;
+  grouped?: boolean;
+  onSaved: () => Promise<void>;
+};
 
 function choiceText(choice: { id: string; text: string | null; image: { description: string } | null }) {
   return choice.text ?? choice.image?.description ?? choice.id;
@@ -238,8 +244,8 @@ function PointsEditor({
   );
 }
 
-export function QuestionReview({ quiz, question, number, onSaved }: Props) {
-  const context = quiz.contexts.find((c) => c.id === question.contextId);
+export function QuestionReview({ quiz, question, number, grouped = false, onSaved }: Props) {
+  const context = grouped ? undefined : quiz.contexts.find((c) => c.id === question.contextId);
   const handwritten = question.sourceRefs.some(
     (ref) => quiz.sources.find((source) => source.sourceId === ref.sourceId)?.handwriting !== "none",
   );
@@ -269,7 +275,8 @@ export function QuestionReview({ quiz, question, number, onSaved }: Props) {
       <CardContent className="flex flex-col gap-4 text-sm">
         {context && (
           <p className="text-muted-foreground">
-            Uses {context.title ? <strong>{context.title}</strong> : "the shared passage"} shown above.
+            Uses {context.title ? <strong>{context.title}</strong> : "the shared passage"}, shown with question{" "}
+            {quiz.questions.findIndex((q) => q.contextId === context.id) + 1}.
           </p>
         )}
         <p className="whitespace-pre-line text-base">
