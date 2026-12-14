@@ -1,6 +1,7 @@
 import { type ChildHome, childHomeSchema, deviceLinkCheckSchema, deviceSignInSchema } from "@quizzie/contract";
 import { z } from "zod";
 import { ApiError } from "./api";
+import { detectDeviceName } from "./device-name";
 
 const DEVICE_TOKEN_KEY = "quizzie.childDeviceToken";
 
@@ -53,9 +54,8 @@ export async function checkDeviceLink(token: string): Promise<{ childName: strin
 }
 
 export async function setUpThisDevice(token: string): Promise<void> {
-  const signedIn = deviceSignInSchema.parse(
-    await childFetch("/child/devices", { method: "POST", body: JSON.stringify({ token }) }),
-  );
+  const body = JSON.stringify({ token, deviceName: await detectDeviceName() });
+  const signedIn = deviceSignInSchema.parse(await childFetch("/child/devices", { method: "POST", body }));
   saveDeviceToken(signedIn.deviceToken);
 }
 

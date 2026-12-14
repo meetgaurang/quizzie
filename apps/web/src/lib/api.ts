@@ -103,6 +103,12 @@ export async function listDevices(profileId: string): Promise<ChildDevice[]> {
   return childDevicesResponseSchema.parse(await apiFetch(`${profilePath(profileId)}/devices`)).devices;
 }
 
+export async function renameDevice(profileId: string, deviceId: string, name: string): Promise<ChildDevice[]> {
+  const path = `${profilePath(profileId)}/devices/${encodeURIComponent(deviceId)}`;
+  const init = { method: "PATCH", body: JSON.stringify({ name }) };
+  return childDevicesResponseSchema.parse(await apiFetch(path, init)).devices;
+}
+
 export async function signOutDevice(profileId: string, deviceId: string): Promise<ChildDevice[]> {
   const path = `${profilePath(profileId)}/devices/${encodeURIComponent(deviceId)}`;
   return childDevicesResponseSchema.parse(await apiFetch(path, { method: "DELETE" })).devices;

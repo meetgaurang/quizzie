@@ -15,6 +15,13 @@
       "when": 1797166953430,
       "tag": "0001_child-devices",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797246174766,
+      "tag": "0002_device-names",
+      "breakpoints": true
     }
   ]
 }

@@ -19,7 +19,7 @@ const { db, pool } = createDatabase(databaseUrl);
 const [alex, sam] = DEV_IDENTITIES;
 if (!alex || !sam) throw new Error("Expected test identities");
 
-type Method = "GET" | "POST" | "PUT" | "DELETE";
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 let issuer: DevIssuer;
 let app: FastifyInstance;
@@ -146,6 +146,27 @@ describe("setting up a child's device", () => {
     expect((await call("GET", "/child/home", undefined, asMia)).statusCode).toBe(401);
     expect((await api("GET", `/profiles/${mia}/devices`)).json().devices).toEqual([]);
     expect((await api("GET", `/profiles/${leo}/devices`)).json().devices).toHaveLength(1);
+  });
+
+  it("names a device from what it sends, and lets the parent rename it", async () => {
+    const api = await signedIn(alex);
+    const leo = await addChild(api, "Leo");
+    const token = await deviceLink(api, leo);
+    await call("POST", "/child/devices", { token, deviceName: "  Safari on iPad  " });
+    await call("POST", "/child/devices", { token });
+    const devices = (await api("GET", `/profiles/${leo}/devices`)).json().devices;
+    expect(devices.map((d: { name: string }) => d.name).sort()).toEqual(["Safari on iPad", "Unknown device"]);
+
+    const ipad = devices.find((d: { name: string }) => d.name === "Safari on iPad");
+    const path = `/profiles/${leo}/devices/${ipad.deviceId}`;
+    const renamed = await api("PATCH", path, { name: "Leo's iPad" });
+    expect(renamed.statusCode).toBe(200);
+    expect(renamed.json().devices.map((d: { name: string }) => d.name)).toContain("Leo's iPad");
+    expect((await api("PATCH", path, { name: "   " })).statusCode).toBe(400);
+    expect((await api("PATCH", path, { name: "x".repeat(61) })).statusCode).toBe(400);
+
+    const samApi = await signedIn(sam);
+    expect((await samApi("PATCH", path, { name: "Mine now" })).statusCode).toBe(404);
   });
 
   it("only shows links and devices for the account's own children", async () => {

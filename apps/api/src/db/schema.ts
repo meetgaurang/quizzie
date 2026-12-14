@@ -8,6 +8,7 @@ import {
   type StoredContext,
   type StoredQuestion,
   TIME_LIMITS,
+  UNKNOWN_DEVICE_NAME,
   type UploadedFile,
 } from "@quizzie/contract";
 import { sql } from "drizzle-orm";
@@ -81,6 +82,7 @@ export const childDevices = pgTable(
       .notNull()
       .references(() => childProfiles.id, { onDelete: "cascade" }),
     tokenHash: text().notNull().unique(),
+    name: text().notNull().default(UNKNOWN_DEVICE_NAME),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     lastUsedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

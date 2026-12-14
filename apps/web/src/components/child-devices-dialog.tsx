@@ -1,6 +1,6 @@
-import type { ChildDevice, ChildProfile } from "@quizzie/contract";
+import { type ChildDevice, type ChildProfile, MAX_DEVICE_NAME_LENGTH } from "@quizzie/contract";
 import { CheckIcon, CopyIcon, RotateCcwIcon, Share2Icon } from "lucide-react";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { QrCode } from "@/components/qr-code";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,7 +12,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { errorText, getDeviceLink, listDevices, resetDeviceLink, signOutDevice } from "@/lib/api";
+import { errorText, getDeviceLink, listDevices, renameDevice, resetDeviceLink, signOutDevice } from "@/lib/api";
 
 function dayText(iso: string): string {
   const date = new Date(iso);
@@ -149,20 +149,81 @@ export function ChildDevicesDialog({ profile }: { profile: ChildProfile }) {
           ) : (
             <ul className="flex flex-col divide-y rounded-lg border">
               {devices.map((device) => (
-                <li key={device.deviceId} className="flex items-center gap-3 px-3 py-2">
-                  <span className="flex min-w-0 flex-1 flex-col text-sm">
-                    <span>Set up {dayText(device.createdAt)}</span>
-                    <span className="text-muted-foreground">Last used {dayText(device.lastUsedAt)}</span>
-                  </span>
-                  <Button variant="outline" size="sm" onClick={() => void signOut(device.deviceId)} disabled={pending}>
-                    Sign out
-                  </Button>
-                </li>
+                <DeviceRow
+                  key={device.deviceId}
+                  device={device}
+                  pending={pending}
+                  onRename={(name) =>
+                    run(async () => setDevices(await renameDevice(profile.profileId, device.deviceId, name)))
+                  }
+                  onSignOut={() => void signOut(device.deviceId)}
+                />
               ))}
             </ul>
           )}
         </section>
       </DialogContent>
     </Dialog>
+  );
+}
+
+type DeviceRowProps = {
+  device: ChildDevice;
+  pending: boolean;
+  onRename: (name: string) => Promise<void>;
+  onSignOut: () => void;
+};
+
+function DeviceRow({ device, pending, onRename, onSignOut }: DeviceRowProps) {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    const name = draft?.trim();
+    if (name && name !== device.name) await onRename(name);
+    setDraft(null);
+  }
+
+  if (draft !== null) {
+    return (
+      <li className="px-3 py-2">
+        <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => void save(event)}>
+          <Input
+            className="min-w-40 flex-1"
+            value={draft}
+            maxLength={MAX_DEVICE_NAME_LENGTH}
+            aria-label="Device name"
+            autoFocus
+            onFocus={(event) => event.target.select()}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          <Button type="submit" size="sm" disabled={pending || draft.trim() === ""}>
+            Save
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setDraft(null)}>
+            Cancel
+          </Button>
+        </form>
+      </li>
+    );
+  }
+
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
+      <span className="flex min-w-40 flex-1 flex-col text-sm">
+        <span className="font-medium break-words">{device.name}</span>
+        <span className="text-muted-foreground">
+          Set up {dayText(device.createdAt)} · last used {dayText(device.lastUsedAt)}
+        </span>
+      </span>
+      <span className="flex gap-1">
+        <Button variant="ghost" size="sm" onClick={() => setDraft(device.name)} disabled={pending}>
+          Rename
+        </Button>
+        <Button variant="outline" size="sm" onClick={onSignOut} disabled={pending}>
+          Sign out
+        </Button>
+      </span>
+    </li>
   );
 }

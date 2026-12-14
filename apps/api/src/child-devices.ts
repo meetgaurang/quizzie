@@ -62,11 +62,16 @@ export async function findLinkChild(db: Database, secret: string, token: string)
   return expected.length === given.length && timingSafeEqual(expected, given) ? profile : null;
 }
 
-export async function setUpDevice(db: Database, profileId: string, replacing: string | null): Promise<string> {
+export async function setUpDevice(
+  db: Database,
+  profileId: string,
+  name: string,
+  replacing: string | null,
+): Promise<string> {
   const deviceToken = newToken();
   await db.transaction(async (tx) => {
     if (replacing) await tx.delete(childDevices).where(eq(childDevices.tokenHash, hashToken(replacing)));
-    await tx.insert(childDevices).values({ profileId, tokenHash: hashToken(deviceToken) });
+    await tx.insert(childDevices).values({ profileId, name, tokenHash: hashToken(deviceToken) });
   });
   return deviceToken;
 }
@@ -90,9 +95,19 @@ export async function listDevices(db: Database, profileId: string): Promise<Chil
     .orderBy(desc(childDevices.lastUsedAt));
   return rows.map((row) => ({
     deviceId: row.id,
+    name: row.name,
     createdAt: row.createdAt.toISOString(),
     lastUsedAt: row.lastUsedAt.toISOString(),
   }));
+}
+
+export async function renameDevice(db: Database, profileId: string, deviceId: string, name: string): Promise<boolean> {
+  const renamed = await db
+    .update(childDevices)
+    .set({ name })
+    .where(and(eq(childDevices.id, deviceId), eq(childDevices.profileId, profileId)))
+    .returning({ id: childDevices.id });
+  return renamed.length > 0;
 }
 
 export async function signOutDevice(db: Database, profileId: string, deviceId: string): Promise<boolean> {

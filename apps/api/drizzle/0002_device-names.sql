@@ -1,0 +1,1 @@
+ALTER TABLE "child_devices" ADD COLUMN "name" text DEFAULT 'Unknown device' NOT NULL;

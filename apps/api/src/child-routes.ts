@@ -4,7 +4,10 @@ import {
   deviceLinkCheckSchema,
   deviceLinkInputSchema,
   deviceLinkSchema,
+  deviceRenameSchema,
+  deviceSetupInputSchema,
   deviceSignInSchema,
+  UNKNOWN_DEVICE_NAME,
 } from "@quizzie/contract";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
@@ -16,6 +19,7 @@ import {
   forgetDevice,
   listChildQuizzes,
   listDevices,
+  renameDevice,
   resetDeviceLink,
   setUpDevice,
   signOutDevice,
@@ -27,6 +31,7 @@ const profileParamsSchema = z.object({ profileId: z.uuid() });
 const deviceParamsSchema = z.object({ profileId: z.uuid(), deviceId: z.uuid() });
 
 const PROFILE_NOT_FOUND = { error: "not_found", message: "No child profile with that id in this account" };
+const DEVICE_NOT_FOUND = { error: "not_found", message: "No device with that id for this child" };
 const LINK_NOT_USABLE = {
   error: "link_not_usable",
   message: "This link doesn't work any more. Ask your parent for the new one.",
@@ -82,12 +87,24 @@ export function registerChildRoutes(
     return childDevicesResponseSchema.parse({ devices: await listDevices(db, profile.id) });
   });
 
+  app.patch("/profiles/:profileId/devices/:deviceId", async (request, reply) => {
+    const profile = await requireOwnProfile(request, reply);
+    if (!profile) return reply;
+    const input = await parse(deviceRenameSchema, request.body, reply);
+    if (!input) return reply;
+    const params = deviceParamsSchema.safeParse(request.params);
+    if (!params.success || !(await renameDevice(db, profile.id, params.data.deviceId, input.name))) {
+      return reply.code(404).send(DEVICE_NOT_FOUND);
+    }
+    return childDevicesResponseSchema.parse({ devices: await listDevices(db, profile.id) });
+  });
+
   app.delete("/profiles/:profileId/devices/:deviceId", async (request, reply) => {
     const profile = await requireOwnProfile(request, reply);
     if (!profile) return reply;
     const params = deviceParamsSchema.safeParse(request.params);
     if (!params.success || !(await signOutDevice(db, profile.id, params.data.deviceId))) {
-      return reply.code(404).send({ error: "not_found", message: "No device with that id for this child" });
+      return reply.code(404).send(DEVICE_NOT_FOUND);
     }
     return childDevicesResponseSchema.parse({ devices: await listDevices(db, profile.id) });
   });
@@ -101,11 +118,12 @@ export function registerChildRoutes(
   });
 
   app.post("/child/devices", async (request, reply) => {
-    const input = await parse(deviceLinkInputSchema, request.body, reply);
+    const input = await parse(deviceSetupInputSchema, request.body, reply);
     if (!input) return reply;
     const child = await findLinkChild(db, deviceLinkSecret, input.token);
     if (!child) return reply.code(410).send(LINK_NOT_USABLE);
-    const token = await setUpDevice(db, child.id, deviceToken(request));
+    const name = input.deviceName ?? UNKNOWN_DEVICE_NAME;
+    const token = await setUpDevice(db, child.id, name, deviceToken(request));
     return reply.code(201).send(deviceSignInSchema.parse({ deviceToken: token, childName: child.name }));
   });
 
