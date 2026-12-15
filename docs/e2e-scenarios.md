@@ -1,0 +1,130 @@
+# End-to-end test scenarios
+
+The journeys end-to-end tests should cover once they're written. Each scenario has an id for the test to carry. Every area lists the everyday journeys first, then its corner cases.
+
+A corner case marked **To decide** shows a gap where today's behaviour probably isn't what we want. Its test waits until the behaviour is decided, so it doesn't lock in the gap.
+
+## Setup
+
+Unless a scenario says otherwise:
+
+- A parent is signed in with two children, **Leo** and **Mia**, each with a device set up ([Children's devices](data-and-accounts.md#childrens-devices)).
+- The parent has a quiz imported from the photosynthesis sample in `packages/contract/samples/`. It has an answer for every question, so it can be published.
+- "Leo's device" and "Mia's device" are separate browser contexts, signed in through each child's setup link.
+
+## Quiz edits
+
+**EDIT-1: Fix an answer on a draft, then publish**
+1. On the draft quiz, the parent changes a question's correct answer and saves.
+2. The parent publishes the quiz.
+
+Expect: the new answer shows on the Questions tab, the quiz is marked Published, and no warning was shown, since no child can have started a draft.
+
+**EDIT-2: Edit a published quiz nobody has started**
+1. The quiz is published and given to Leo, who hasn't opened it.
+2. The parent changes the title, the duration and one question's points, saving each.
+
+Expect: no warning on save. The version in the page heading goes up. Leo's To do list shows the new title and duration, and when he starts, the start screen shows the new total points.
+
+**EDIT-3: Edit while a child is taking the quiz, and save anyway**
+1. The quiz is given to Leo and Mia. Leo starts it and answers a question.
+2. The parent opens the quiz. A note says Leo started it and hasn't submitted it yet.
+3. The parent changes a question's points. Saving asks "Save while it's being taken?"; the parent picks **Save anyway**.
+4. Leo carries on and submits.
+5. Mia starts the quiz and submits.
+
+Expect: Leo's quiz still shows the points he started with, and his score is out of the old total. Mia's quiz shows the new points and her score is out of the new total. After Leo submits, the note on the parent's page goes.
+
+**EDIT-4: Edit while a child is taking the quiz, and don't save**
+1. Leo has started the quiz.
+2. The parent changes a question's points and, when asked, picks **Don't save**.
+
+Expect: the points and the version are unchanged. Leo carries on as normal.
+
+**EDIT-5: Edit after a child has submitted**
+1. Leo submits the quiz and sees his score.
+2. The parent changes a question's answer and saves.
+
+Expect: no warning, since nobody is mid-quiz. Leo's Done list still shows the same score.
+
+**EDIT-6: Change quiz settings**
+1. Leo has started the quiz.
+2. On the Details tab, the parent turns off showing question points and saves.
+3. The parent then changes how short answers are marked and saves.
+
+Expect: step 2 saves without asking, and Leo no longer sees points on his questions after reopening the quiz. Step 3 asks first, because it changes how answers are marked.
+
+### Quiz edits: corner cases
+
+| Id | Scenario | Expect |
+|---|---|---|
+| EDIT-C1 | Leo starts; the parent edits twice (version 2 → 3 → 4); Leo submits | Leo stays on version 2 and is marked against it. Only version 2 is kept as a copy, since nobody attempted version 3 |
+| EDIT-C2 | Leo submitted version 2 and Mia is mid-quiz on it; the parent edits; Mia submits | Leo's score is unchanged. Mia finishes and is marked on version 2 |
+| EDIT-C3 | Leo has the start screen open but hasn't tapped Start; the parent edits; Leo taps Start | Leo gets the new version |
+| EDIT-C4 | Leo is mid-quiz on a 15-minute enforced quiz; the parent changes it to 5 minutes | Leo keeps 15 minutes, because his version had 15 |
+| EDIT-C5 | Leo is mid-quiz; the parent re-saves an answer without changing it | The warning still asks. After Save anyway, the version stays the same |
+| EDIT-C6 | Leo's written answer is waiting to be marked; the parent edits the quiz | **To decide.** Today the save goes through and Leo's attempt stays on its own version. [Quizzes](data-and-accounts.md#quizzes) says such edits are blocked, a rule that was never built and may no longer be needed now that attempted versions are kept |
+| EDIT-C7 | The parent deletes a quiz that Leo is taking or has finished | **To decide:** block it, warn that children's results are deleted too, or keep the results. Today the quiz, Leo's attempt and his score are all deleted, and the confirm only says "children won't see it any more" |
+| EDIT-C8 | The parent tries to publish a quiz with an unanswered question (the water cycle sample) | Refused, listing the unanswered questions |
+| EDIT-C9 | The parent's sign-in has expired when they save an edit | "Your sign-in has expired. Sign in again, then try once more." Nothing is saved |
+
+## Giving quizzes to children
+
+**ASSIGN-1: A draft has to be published first**
+1. On a draft quiz, the parent opens the Children tab.
+
+Expect: it asks the parent to publish first and lists no children to tick. Publishing opens the Children tab with Leo and Mia to choose from.
+
+**ASSIGN-2: Give a quiz to one child**
+1. On a published quiz, the parent ticks Leo and saves.
+
+Expect: "Saved." shows and the Children tab count is 1. Leo's To do list shows the quiz with its question count and duration. Mia's list doesn't.
+
+**ASSIGN-3: Give a quiz to both children**
+1. The parent ticks Leo and Mia and saves.
+
+Expect: the quiz is in both children's To do lists, and each can start and submit it on their own device.
+
+**ASSIGN-4: Take a child off before they start**
+1. The quiz is given to Leo and Mia. Neither has opened it.
+2. The parent unticks Mia and saves.
+
+Expect: the quiz leaves Mia's To do list and stays in Leo's.
+
+**ASSIGN-5: A child who is mid-quiz can't be taken off**
+1. The quiz is given to Leo and Mia. Leo starts it.
+2. The parent opens the Children tab.
+
+Expect: Leo's tick box is locked, with "Taking it now. You can take Leo off once it's submitted." Mia can still be unticked and saved.
+
+**ASSIGN-6: The child starts while the parent has the page open**
+1. The quiz is given to Leo. The parent opens the Children tab.
+2. Leo starts the quiz.
+3. The parent unticks Leo and saves.
+
+Expect: the save is refused with "Leo has started this quiz and can't be taken off until it's submitted". Leo's box ticks itself back and locks, and the note that Leo started the quiz appears. Leo can carry on and submit.
+
+**ASSIGN-7: Take a child off after they've submitted**
+1. Leo submits the quiz.
+2. The parent unticks Leo and saves.
+
+Expect: the quiz stays in Leo's Done list with his score, and doesn't come back to his To do list.
+
+**ASSIGN-8: Give a quiz back after it was done**
+1. Leo submitted the quiz and was then taken off it.
+2. The parent ticks Leo again and saves.
+
+Expect: the quiz stays in Leo's Done list with the same score. He can't take it again ([Re-assign](roadmap.md) is for later).
+
+### Giving quizzes to children: corner cases
+
+| Id | Scenario | Expect |
+|---|---|---|
+| ASSIGN-C1 | Mia is taken off and given the quiz back, all before she opens it | It's back in her To do list as a new quiz |
+| ASSIGN-C2 | Mia has the start screen open; the parent takes her off; she taps Start | **To decide** the wording; it should tell her the quiz is no longer on her list. Today she sees "The quiz didn't start. Check you're online, then try again." |
+| ASSIGN-C3 | Leo is mid-quiz; his device is signed out and set up again | Carry on brings back his answers, which are kept on the device |
+| ASSIGN-C4 | Leo starts on one device and opens the quiz on another | Carry on continues the same attempt with blank answers. The time left counts from when he first started |
+| ASSIGN-C5 | Leo is mid-quiz on two different quizzes | His tick box is locked on both |
+| ASSIGN-C6 | The parent opens the Children tab and changes nothing | Save stays greyed out |
+| ASSIGN-C7 | The parent removes Leo's profile while he is mid-quiz or has results | **To decide:** block it, or warn that his results are deleted too. Today his devices, attempts and scores are all deleted, and the confirm only says "Leo's profile will be deleted" |
+| ASSIGN-C8 | The parent takes Leo off at the same moment he taps Start | Leo can still finish and submit. Accepted, since such clashes are rare |

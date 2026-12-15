@@ -341,7 +341,9 @@ describe("taking a quiz", () => {
     await call("POST", `${base}/attempt`, undefined, device);
 
     const parentView = (await api("GET", `/quizzes/${quiz.quizId}`)).json().quiz;
-    expect(parentView.attemptsInProgress).toEqual([{ childName: "Leo", startedAt: expect.any(String) }]);
+    expect(parentView.attemptsInProgress).toEqual([
+      { profileId: leo, childName: "Leo", startedAt: expect.any(String) },
+    ]);
 
     const first = quiz.questions.find((q) => q.type !== "descriptive");
     if (!first) throw new Error("Expected a question with its own points");
@@ -353,6 +355,33 @@ describe("taking a quiz", () => {
     const submitted = (await call("POST", `${base}/attempt/submit`, skipEverything(quiz.questions), device)).json();
     expect(submitted.attempt.maxScore).toBe(quiz.questions.reduce((sum, q) => sum + q.points, 0));
     expect((await api("GET", `/quizzes/${quiz.quizId}`)).json().quiz.attemptsInProgress).toEqual([]);
+  });
+
+  it("won't take a child off a quiz they're taking until they submit it", async () => {
+    const api = await signedIn(alex);
+    const leo = await addChild(api, "Leo");
+    const mia = await addChild(api, "Mia");
+    const device = await setUpDevice(api, leo);
+    const quiz = await giveQuiz(api, leo);
+    await api("PUT", `/quizzes/${quiz.quizId}/assignments`, { profileIds: [leo, mia] });
+    const base = `/child/quizzes/${quiz.quizId}`;
+    await call("POST", `${base}/attempt`, undefined, device);
+    expect((await api("GET", `/quizzes/${quiz.quizId}`)).json().quiz.attemptsInProgress).toEqual([
+      { profileId: leo, childName: "Leo", startedAt: expect.any(String) },
+    ]);
+
+    const refused = await api("PUT", `/quizzes/${quiz.quizId}/assignments`, { profileIds: [mia] });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({
+      error: "child_mid_quiz",
+      message: expect.stringContaining("Leo has started"),
+    });
+    expect((await api("GET", `/quizzes/${quiz.quizId}`)).json().quiz.assignedProfileIds).toContain(leo);
+    expect((await api("PUT", `/quizzes/${quiz.quizId}/assignments`, { profileIds: [leo] })).statusCode).toBe(200);
+
+    await call("POST", `${base}/attempt/submit`, skipEverything(quiz.questions), device);
+    expect((await api("PUT", `/quizzes/${quiz.quizId}/assignments`, { profileIds: [] })).statusCode).toBe(200);
+    expect((await call("GET", base, undefined, device)).json().attempt.status).toBe("submitted");
   });
 
   it("shows started and finished quizzes on the child's home", async () => {

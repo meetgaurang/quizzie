@@ -197,8 +197,16 @@ export function registerQuizRoutes(app: FastifyInstance, { db, requireAccount, p
     if (quiz.status !== "published") {
       return reply.code(409).send({ error: "not_published", message: "Publish the quiz before giving it to children" });
     }
-    if ((await setAssignments(db, quiz, input)) === "unknown_profile") {
+    const saved = await setAssignments(db, quiz, input);
+    if (saved === "unknown_profile") {
       return reply.code(400).send({ error: "unknown_profile", message: "Every child must be in this account" });
+    }
+    if (typeof saved === "object") {
+      const names = saved.midQuiz.join(" and ");
+      return reply.code(409).send({
+        error: "child_mid_quiz",
+        message: `${names} ${saved.midQuiz.length === 1 ? "has" : "have"} started this quiz and can't be taken off until it's submitted`,
+      });
     }
     return quizResponse(quiz.id, quiz.accountId ?? "");
   });

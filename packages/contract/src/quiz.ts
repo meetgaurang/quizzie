@@ -26,6 +26,7 @@ export type TimeLimit = z.infer<typeof timeLimitSchema>;
 export const QUIZ_STATUSES = ["draft", "published"] as const;
 
 export const attemptInProgressNoticeSchema = z.object({
+  profileId: z.uuid(),
   childName: z.string(),
   startedAt: z.iso.datetime({ offset: true }),
 });

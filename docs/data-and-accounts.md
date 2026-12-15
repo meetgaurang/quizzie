@@ -102,7 +102,8 @@ A child takes quizzes on a device the parent sets up for them, such as their own
 
 - A quiz must be published before it can be given to children, so a child always sees every quiz given to them. On a draft, the quiz's Children tab asks the parent to publish it first, and publishing opens that tab.
 - A child takes each quiz once. After submitting, the quiz moves to their **Done** list for good, with its score or "Waiting to be marked". Giving it to the child again later is on the [Roadmap](roadmap.md) (Re-assign).
-- Taking a child off a quiz stops them starting it. A submitted attempt stays in their Done list; taking them off and giving it back doesn't give a new attempt.
+- A child can't be taken off a quiz they've started and not submitted. Their tick box is locked, with "Taking it now", until they submit.
+- Taking a child off removes the quiz from their To do list. A submitted attempt stays in their Done list, and giving the quiz back never gives them a new attempt.
 - Changing who a quiz is given to doesn't change its questions, so it doesn't increment `quizVersion`.
 
 ## Quizzes

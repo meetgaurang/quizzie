@@ -29,6 +29,7 @@ import type { Database } from "./db/client.ts";
 import {
   type AccountRow,
   aiCalls,
+  attempts,
   childProfiles,
   extractionJobs,
   type QuizRow,
@@ -456,8 +457,21 @@ export async function setAssignments(
   db: Database,
   quiz: QuizRow,
   input: QuizAssignmentsInput,
-): Promise<"saved" | "unknown_profile"> {
+): Promise<"saved" | "unknown_profile" | { midQuiz: string[] }> {
   return db.transaction(async (tx) => {
+    await tx.select({ id: quizzes.id }).from(quizzes).where(eq(quizzes.id, quiz.id)).for("update");
+    const midQuiz = await tx
+      .select({ name: childProfiles.name })
+      .from(attempts)
+      .innerJoin(childProfiles, eq(childProfiles.id, attempts.profileId))
+      .where(
+        and(
+          eq(attempts.quizId, quiz.id),
+          eq(attempts.status, "in_progress"),
+          input.profileIds.length > 0 ? notInArray(attempts.profileId, input.profileIds) : undefined,
+        ),
+      );
+    if (midQuiz.length > 0) return { midQuiz: midQuiz.map((row) => row.name) };
     if (input.profileIds.length > 0) {
       const owned = await tx
         .select({ id: childProfiles.id })

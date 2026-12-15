@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { errorText, saveAssignments } from "@/lib/api";
+import { ApiError, errorText, saveAssignments } from "@/lib/api";
 
 type Props = { quiz: ParentQuiz; profiles: ChildProfile[]; onSaved: () => Promise<void> };
 
@@ -11,7 +11,9 @@ export function AssignmentsForm({ quiz, profiles, onSaved }: Props) {
   const [selected, setSelected] = useState<string[]>(quiz.assignedProfileIds);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ kind: "saved" | "error"; text: string } | null>(null);
-  const changed = [...selected].sort().join() !== [...quiz.assignedProfileIds].sort().join();
+  const midQuiz = new Set(quiz.attemptsInProgress.map((notice) => notice.profileId));
+  const chosen = [...new Set([...selected, ...midQuiz])];
+  const changed = [...chosen].sort().join() !== [...quiz.assignedProfileIds].sort().join();
 
   if (profiles.length === 0) {
     return (
@@ -34,10 +36,11 @@ export function AssignmentsForm({ quiz, profiles, onSaved }: Props) {
     setPending(true);
     setMessage(null);
     try {
-      await saveAssignments(quiz.quizId, selected);
+      await saveAssignments(quiz.quizId, chosen);
       await onSaved();
       setMessage({ kind: "saved", text: "Saved." });
     } catch (caught) {
+      if (caught instanceof ApiError && caught.code === "child_mid_quiz") await onSaved();
       setMessage({ kind: "error", text: errorText(caught) });
     } finally {
       setPending(false);
@@ -49,13 +52,22 @@ export function AssignmentsForm({ quiz, profiles, onSaved }: Props) {
       <ul className="flex flex-col gap-3">
         {profiles.map((profile) => (
           <li key={profile.profileId}>
-            <label htmlFor={`assign-${profile.profileId}`} className="flex items-center gap-3 text-sm">
+            <label htmlFor={`assign-${profile.profileId}`} className="flex items-start gap-3 text-sm">
               <Checkbox
                 id={`assign-${profile.profileId}`}
-                checked={selected.includes(profile.profileId)}
+                checked={chosen.includes(profile.profileId)}
+                disabled={midQuiz.has(profile.profileId)}
+                aria-describedby={midQuiz.has(profile.profileId) ? `mid-quiz-${profile.profileId}` : undefined}
                 onCheckedChange={(checked) => toggle(profile.profileId, checked)}
               />
-              {profile.name}
+              <span className="flex flex-col gap-0.5">
+                {profile.name}
+                {midQuiz.has(profile.profileId) && (
+                  <span id={`mid-quiz-${profile.profileId}`} className="text-muted-foreground">
+                    Taking it now. You can take {profile.name} off once it's submitted.
+                  </span>
+                )}
+              </span>
             </label>
           </li>
         ))}

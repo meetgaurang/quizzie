@@ -221,10 +221,10 @@ export async function listChildQuizzes(db: Database, profileId: string): Promise
 
 export async function attemptsInProgress(db: Database, quizId: string): Promise<AttemptInProgressNotice[]> {
   const rows = await db
-    .select({ childName: childProfiles.name, startedAt: attempts.startedAt })
+    .select({ profileId: attempts.profileId, childName: childProfiles.name, startedAt: attempts.startedAt })
     .from(attempts)
     .innerJoin(childProfiles, eq(childProfiles.id, attempts.profileId))
     .where(and(eq(attempts.quizId, quizId), eq(attempts.status, "in_progress")))
     .orderBy(asc(attempts.startedAt));
-  return rows.map((row) => ({ childName: row.childName, startedAt: row.startedAt.toISOString() }));
+  return rows.map((row) => ({ ...row, startedAt: row.startedAt.toISOString() }));
 }
