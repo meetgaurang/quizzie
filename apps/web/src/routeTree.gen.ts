@@ -22,6 +22,7 @@ import { Route as DeviceTokenRouteImport } from './routes/device.$token'
 import { Route as AppQuizzesIndexRouteImport } from './routes/_app/quizzes/index'
 import { Route as AppQuizzesImportRouteImport } from './routes/_app/quizzes/import'
 import { Route as AppQuizzesNewRouteImport } from './routes/_app/quizzes/new'
+import { Route as ChildQuizzesQuizIdRouteImport } from './routes/child/quizzes/$quizId'
 import { Route as AppQuizzesQuizIdIndexRouteImport } from './routes/_app/quizzes/$quizId/index'
 import { Route as AppQuizzesQuizIdPreviewRouteImport } from './routes/_app/quizzes/$quizId/preview'
 
@@ -89,6 +90,11 @@ const AppQuizzesNewRoute = AppQuizzesNewRouteImport.update({
   path: '/quizzes/new',
   getParentRoute: () => AppRoute,
 } as any)
+const ChildQuizzesQuizIdRoute = ChildQuizzesQuizIdRouteImport.update({
+  id: '/child/quizzes/$quizId',
+  path: '/child/quizzes/$quizId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppQuizzesQuizIdIndexRoute = AppQuizzesQuizIdIndexRouteImport.update({
   id: '/quizzes/$quizId/',
   path: '/quizzes/$quizId/',
@@ -112,6 +118,7 @@ export interface FileRoutesByFullPath {
   '/child/': typeof ChildIndexRoute
   '/quizzes/import': typeof AppQuizzesImportRoute
   '/quizzes/new': typeof AppQuizzesNewRoute
+  '/child/quizzes/$quizId': typeof ChildQuizzesQuizIdRoute
   '/quizzes/': typeof AppQuizzesIndexRoute
   '/quizzes/$quizId/preview': typeof AppQuizzesQuizIdPreviewRoute
   '/quizzes/$quizId/': typeof AppQuizzesQuizIdIndexRoute
@@ -128,6 +135,7 @@ export interface FileRoutesByTo {
   '/child': typeof ChildIndexRoute
   '/quizzes/import': typeof AppQuizzesImportRoute
   '/quizzes/new': typeof AppQuizzesNewRoute
+  '/child/quizzes/$quizId': typeof ChildQuizzesQuizIdRoute
   '/quizzes': typeof AppQuizzesIndexRoute
   '/quizzes/$quizId/preview': typeof AppQuizzesQuizIdPreviewRoute
   '/quizzes/$quizId': typeof AppQuizzesQuizIdIndexRoute
@@ -146,6 +154,7 @@ export interface FileRoutesById {
   '/child/': typeof ChildIndexRoute
   '/_app/quizzes/import': typeof AppQuizzesImportRoute
   '/_app/quizzes/new': typeof AppQuizzesNewRoute
+  '/child/quizzes/$quizId': typeof ChildQuizzesQuizIdRoute
   '/_app/quizzes/': typeof AppQuizzesIndexRoute
   '/_app/quizzes/$quizId/preview': typeof AppQuizzesQuizIdPreviewRoute
   '/_app/quizzes/$quizId/': typeof AppQuizzesQuizIdIndexRoute
@@ -164,6 +173,7 @@ export interface FileRouteTypes {
     | '/child/'
     | '/quizzes/import'
     | '/quizzes/new'
+    | '/child/quizzes/$quizId'
     | '/quizzes/'
     | '/quizzes/$quizId/preview'
     | '/quizzes/$quizId/'
@@ -180,6 +190,7 @@ export interface FileRouteTypes {
     | '/child'
     | '/quizzes/import'
     | '/quizzes/new'
+    | '/child/quizzes/$quizId'
     | '/quizzes'
     | '/quizzes/$quizId/preview'
     | '/quizzes/$quizId'
@@ -197,6 +208,7 @@ export interface FileRouteTypes {
     | '/child/'
     | '/_app/quizzes/import'
     | '/_app/quizzes/new'
+    | '/child/quizzes/$quizId'
     | '/_app/quizzes/'
     | '/_app/quizzes/$quizId/preview'
     | '/_app/quizzes/$quizId/'
@@ -209,6 +221,7 @@ export interface RootRouteChildren {
   SignInRoute: typeof SignInRoute
   DeviceTokenRoute: typeof DeviceTokenRoute
   ChildIndexRoute: typeof ChildIndexRoute
+  ChildQuizzesQuizIdRoute: typeof ChildQuizzesQuizIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -304,6 +317,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppQuizzesNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/child/quizzes/$quizId': {
+      id: '/child/quizzes/$quizId'
+      path: '/child/quizzes/$quizId'
+      fullPath: '/child/quizzes/$quizId'
+      preLoaderRoute: typeof ChildQuizzesQuizIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/quizzes/$quizId/': {
       id: '/_app/quizzes/$quizId/'
       path: '/quizzes/$quizId'
@@ -354,6 +374,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRoute,
   DeviceTokenRoute: DeviceTokenRoute,
   ChildIndexRoute: ChildIndexRoute,
+  ChildQuizzesQuizIdRoute: ChildQuizzesQuizIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

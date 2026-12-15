@@ -1,37 +1,53 @@
 import {
   childDevicesResponseSchema,
   childHomeSchema,
+  childQuizSchema,
   deviceLinkCheckSchema,
   deviceLinkInputSchema,
   deviceLinkSchema,
   deviceRenameSchema,
   deviceSetupInputSchema,
   deviceSignInSchema,
+  startedAttemptSchema,
+  submissionSchema,
+  submittedAttemptResponseSchema,
   UNKNOWN_DEVICE_NAME,
 } from "@quizzie/contract";
+import { eq } from "drizzle-orm";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import {
+  attemptState,
+  findAttempt,
+  findGivenQuiz,
+  listChildQuizzes,
+  quizViewFor,
+  startAttempt,
+  submitAttempt,
+} from "./attempts.ts";
 import {
   deviceLink,
   findDeviceChild,
   findLinkChild,
   findOwnProfile,
   forgetDevice,
-  listChildQuizzes,
   listDevices,
   renameDevice,
   resetDeviceLink,
   setUpDevice,
   signOutDevice,
 } from "./child-devices.ts";
-import type { ChildProfileRow } from "./db/schema.ts";
+import { type ChildProfileRow, quizzes } from "./db/schema.ts";
 import type { RouteHelpers } from "./quiz-routes.ts";
 
 const profileParamsSchema = z.object({ profileId: z.uuid() });
+const quizParamsSchema = z.object({ quizId: z.uuid() });
 const deviceParamsSchema = z.object({ profileId: z.uuid(), deviceId: z.uuid() });
 
 const PROFILE_NOT_FOUND = { error: "not_found", message: "No child profile with that id in this account" };
 const DEVICE_NOT_FOUND = { error: "not_found", message: "No device with that id for this child" };
+const QUIZ_NOT_GIVEN = { error: "not_found", message: "This quiz isn't one of yours" };
+const ALREADY_SUBMITTED = { error: "already_submitted", message: "You've already done this quiz" };
 const LINK_NOT_USABLE = {
   error: "link_not_usable",
   message: "This link doesn't work any more. Ask your parent for the new one.",
@@ -137,5 +153,56 @@ export function registerChildRoutes(
     const child = await requireChild(request, reply);
     if (!child) return reply;
     return childHomeSchema.parse({ childName: child.name, quizzes: await listChildQuizzes(db, child.id) });
+  });
+
+  app.get("/child/quizzes/:quizId", async (request, reply) => {
+    const child = await requireChild(request, reply);
+    if (!child) return reply;
+    const params = quizParamsSchema.safeParse(request.params);
+    if (!params.success) return reply.code(404).send(QUIZ_NOT_GIVEN);
+    const attempt = await findAttempt(db, child.id, params.data.quizId);
+    const quiz =
+      (await findGivenQuiz(db, child.id, params.data.quizId)) ??
+      (attempt ? ((await db.select().from(quizzes).where(eq(quizzes.id, attempt.quizId)))[0] ?? null) : null);
+    if (!quiz) return reply.code(404).send(QUIZ_NOT_GIVEN);
+    return childQuizSchema.parse({
+      view: await quizViewFor(db, child, quiz, attempt),
+      attempt: attempt ? attemptState(attempt) : null,
+    });
+  });
+
+  app.post("/child/quizzes/:quizId/attempt", async (request, reply) => {
+    const child = await requireChild(request, reply);
+    if (!child) return reply;
+    const params = quizParamsSchema.safeParse(request.params);
+    const quiz = params.success ? await findGivenQuiz(db, child.id, params.data.quizId) : null;
+    if (!quiz) return reply.code(404).send(QUIZ_NOT_GIVEN);
+    const attempt = await startAttempt(db, child.id, quiz.id);
+    if (attempt.status === "submitted") return reply.code(409).send(ALREADY_SUBMITTED);
+    return startedAttemptSchema.parse({
+      view: await quizViewFor(db, child, quiz, attempt),
+      attempt: attemptState(attempt),
+    });
+  });
+
+  app.post("/child/quizzes/:quizId/attempt/submit", async (request, reply) => {
+    const child = await requireChild(request, reply);
+    if (!child) return reply;
+    const params = quizParamsSchema.safeParse(request.params);
+    const attempt = params.success ? await findAttempt(db, child.id, params.data.quizId) : null;
+    if (!attempt) return reply.code(404).send({ error: "not_started", message: "Start the quiz before submitting it" });
+    const submission = await parse(submissionSchema, request.body, reply);
+    if (!submission) return reply;
+    const [quiz] = await db.select().from(quizzes).where(eq(quizzes.id, attempt.quizId));
+    if (!quiz) return reply.code(404).send(QUIZ_NOT_GIVEN);
+    const outcome = await submitAttempt(db, quiz, attempt, submission);
+    if (!outcome.ok) {
+      return reply.code(400).send({
+        error: "invalid_submission",
+        message: "Some answers don't fit their questions",
+        problems: outcome.problems,
+      });
+    }
+    return submittedAttemptResponseSchema.parse({ attempt: outcome.attempt });
   });
 }

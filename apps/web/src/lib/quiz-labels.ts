@@ -57,3 +57,7 @@ export function timeLimitText(quiz: { durationMinutes: number | null; timeLimit:
   const duration = durationText(quiz.durationMinutes);
   return quiz.timeLimit === "enforced" ? `${duration}, enforced` : duration;
 }
+
+export function scoreText(attempt: { score: number | null; maxScore: number }): string {
+  return attempt.score === null ? "Waiting to be marked" : `${attempt.score} out of ${attempt.maxScore}`;
+}

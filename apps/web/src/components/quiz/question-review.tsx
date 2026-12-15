@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { errorText, saveQuestionPoints } from "@/lib/api";
 import { ANSWER_BASIS_LABELS, pointsText, TYPE_LABELS } from "@/lib/quiz-labels";
 import { AnswerEditor, type EditableQuestion } from "./answer-editor";
+import { useConfirmEdit } from "./started-quiz-edits";
 
 type Props = {
   quiz: ParentQuiz;
@@ -195,10 +196,12 @@ function PointsEditor({
 }) {
   const [points, setPoints] = useState(question.points === null ? "" : String(question.points));
   const [pending, setPending] = useState(false);
+  const confirmEdit = useConfirmEdit();
   const [error, setError] = useState<string | null>(null);
   const value = Number(points);
 
   async function save() {
+    if (!(await confirmEdit())) return;
     setPending(true);
     setError(null);
     try {

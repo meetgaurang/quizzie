@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError, errorText, saveQuestionAnswer } from "@/lib/api";
+import { useConfirmEdit } from "./started-quiz-edits";
 
 export type EditableQuestion = Exclude<StoredQuestion, { type: "diagram_labelling" }>;
 
@@ -390,10 +391,12 @@ export function AnswerEditor({
 }) {
   const [input, setInput] = useState(() => currentAnswer(question));
   const [pending, setPending] = useState(false);
+  const confirmEdit = useConfirmEdit();
   const [failure, setFailure] = useState<{ message: string; problems: string[] } | null>(null);
 
   async function save() {
     if (!input) return;
+    if (!(await confirmEdit())) return;
     setPending(true);
     setFailure(null);
     try {

@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { errorText, saveQuizDetails } from "@/lib/api";
 import { TIME_LIMIT_LABELS } from "@/lib/quiz-labels";
+import { useConfirmEdit } from "./started-quiz-edits";
 
 type Props = { quiz: ParentQuiz; onSaved: () => Promise<void> };
 
@@ -89,6 +90,7 @@ function useDetailsDraft<Draft>(
 ) {
   const [draft, setDraft] = useState<Draft>(() => draftFrom(quiz));
   const [pending, setPending] = useState(false);
+  const confirmEdit = useConfirmEdit();
   const [message, setMessage] = useState<Message | null>(null);
   const changed = JSON.stringify(draft) !== JSON.stringify(draftFrom(quiz));
 
@@ -101,6 +103,7 @@ function useDetailsDraft<Draft>(
     event.preventDefault();
     const input = toInput(draft, quiz);
     if (typeof input === "string") return setMessage({ kind: "error", text: input });
+    if (!(await confirmEdit())) return;
     setPending(true);
     setMessage(null);
     try {

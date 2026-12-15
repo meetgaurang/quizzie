@@ -1,6 +1,11 @@
 import {
+  type Answer,
+  ATTEMPT_STATUSES,
   DESCRIPTIVE_EVALUATIONS,
   EXTRACTION_JOB_STATUSES,
+  GRADED_BY,
+  GRADING_STATUSES,
+  QUESTION_RESULTS,
   QUIZ_STATUSES,
   type QuizLevel,
   RESULT_VISIBILITIES,
@@ -25,6 +30,7 @@ import {
   smallint,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 import { AI_CALL_KINDS, AI_CALL_ORIGINS, AI_CALL_STATUSES } from "../ai/call-record.ts";
@@ -129,6 +135,82 @@ export const quizzes = pgTable(
   ],
 );
 
+export const quizVersions = pgTable(
+  "quiz_versions",
+  {
+    quizId: uuid()
+      .notNull()
+      .references(() => quizzes.id, { onDelete: "cascade" }),
+    quizVersion: integer().notNull(),
+    title: text().notNull(),
+    durationMinutes: integer(),
+    timeLimit: timeLimit().notNull(),
+    shortAnswerEvaluation: shortAnswerEvaluation().notNull(),
+    descriptiveEvaluation: descriptiveEvaluation().notNull(),
+    showQuestionPoints: boolean(),
+    contexts: jsonb().$type<StoredContext[]>().notNull(),
+    questions: jsonb().$type<StoredQuestion[]>().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.quizId, table.quizVersion] })],
+);
+
+export const attemptStatus = pgEnum("attempt_status", ATTEMPT_STATUSES);
+export const gradedBy = pgEnum("graded_by", GRADED_BY);
+export const gradingStatus = pgEnum("grading_status", GRADING_STATUSES);
+export const questionResult = pgEnum("question_result", QUESTION_RESULTS);
+
+export const attempts = pgTable(
+  "attempts",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    quizId: uuid()
+      .notNull()
+      .references(() => quizzes.id, { onDelete: "cascade" }),
+    profileId: uuid()
+      .notNull()
+      .references(() => childProfiles.id, { onDelete: "cascade" }),
+    quizVersion: integer().notNull(),
+    status: attemptStatus().notNull().default("in_progress"),
+    startedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    submittedAt: timestamp({ withTimezone: true }),
+    score: doublePrecision(),
+    maxScore: doublePrecision(),
+    awaitingMarking: boolean().notNull().default(false),
+  },
+  (table) => [
+    unique().on(table.quizId, table.profileId),
+    index().on(table.profileId),
+    check(
+      "attempts_submitted_check",
+      sql`(${table.status} = 'submitted') = (${table.submittedAt} is not null and ${table.maxScore} is not null)`,
+    ),
+  ],
+);
+
+export const attemptAnswers = pgTable(
+  "attempt_answers",
+  {
+    attemptId: uuid()
+      .notNull()
+      .references(() => attempts.id, { onDelete: "cascade" }),
+    questionId: text().notNull(),
+    answer: jsonb().$type<Answer | null>(),
+    gradedBy: gradedBy().notNull(),
+    gradingStatus: gradingStatus().notNull(),
+    result: questionResult(),
+    pointsAwarded: doublePrecision(),
+    maxPoints: doublePrecision().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.attemptId, table.questionId] }),
+    check(
+      "attempt_answers_graded_check",
+      sql`(${table.gradingStatus} = 'graded') = (${table.pointsAwarded} is not null)`,
+    ),
+  ],
+);
+
 export const quizAssignments = pgTable(
   "quiz_assignments",
   {
@@ -219,6 +301,8 @@ export type AccountRow = typeof accounts.$inferSelect;
 export type ChildProfileRow = typeof childProfiles.$inferSelect;
 export type QuizRow = typeof quizzes.$inferSelect;
 export type ChildDeviceRow = typeof childDevices.$inferSelect;
+export type QuizVersionRow = typeof quizVersions.$inferSelect;
+export type AttemptRow = typeof attempts.$inferSelect;
 
 export type AiCallRow = typeof aiCalls.$inferSelect;
 export type NewAiCall = typeof aiCalls.$inferInsert;

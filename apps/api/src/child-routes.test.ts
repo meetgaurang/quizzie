@@ -247,3 +247,134 @@ it("doesn't treat a parent's sign-in as a child's device", async () => {
   const token = (await issuer.issueToken(alex)).accessToken;
   expect((await call("GET", "/child/home", undefined, token)).statusCode).toBe(401);
 });
+
+type QuizQuestion = { id: string; type: string; points: number; correctOptionId?: string };
+
+async function giveQuiz(api: ParentApi, profileId: string, name = "photosynthesis") {
+  const quiz = (await api("POST", "/quizzes/import", sample(name))).json().quiz;
+  const published = await api("POST", `/quizzes/${quiz.quizId}/publish`);
+  expect(published.statusCode, published.body).toBe(200);
+  await api("PUT", `/quizzes/${quiz.quizId}/assignments`, { profileIds: [profileId] });
+  return quiz as { quizId: string; quizVersion: number; questions: QuizQuestion[] };
+}
+
+function skipEverything(questions: { id: string }[]) {
+  return { answers: questions.map((q) => ({ questionId: q.id, answer: null })) };
+}
+
+describe("taking a quiz", () => {
+  it("starts once, carries on the same attempt, and marks it on submit", async () => {
+    const api = await signedIn(alex);
+    const leo = await addChild(api, "Leo");
+    const device = await setUpDevice(api, leo);
+    const quiz = await giveQuiz(api, leo);
+    const base = `/child/quizzes/${quiz.quizId}`;
+
+    const before = (await call("GET", base, undefined, device)).json();
+    expect(before.attempt).toBeNull();
+    expect(before.view.questions).toHaveLength(quiz.questions.length);
+    expect(JSON.stringify(before.view)).not.toContain("correctOptionId");
+
+    const started = (await call("POST", `${base}/attempt`, undefined, device)).json();
+    expect(started.attempt.status).toBe("in_progress");
+    const again = (await call("POST", `${base}/attempt`, undefined, device)).json();
+    expect(again.attempt.attemptId).toBe(started.attempt.attemptId);
+
+    const single = quiz.questions.find((q) => q.type === "single_choice");
+    if (!single?.correctOptionId) throw new Error("Expected a single choice question with an answer");
+    const answers = skipEverything(quiz.questions).answers.map((entry) =>
+      entry.questionId === single.id
+        ? { questionId: single.id, answer: { type: "single_choice", optionId: single.correctOptionId } }
+        : entry,
+    );
+    const submitted = await call("POST", `${base}/attempt/submit`, { answers }, device);
+    expect(submitted.statusCode).toBe(200);
+    const maxScore = quiz.questions.reduce((sum, q) => sum + q.points, 0);
+    expect(submitted.json().attempt).toMatchObject({
+      status: "submitted",
+      score: single.points,
+      maxScore,
+      awaitingMarking: false,
+    });
+
+    const twice = await call("POST", `${base}/attempt/submit`, { answers }, device);
+    expect(twice.json().attempt.attemptId).toBe(started.attempt.attemptId);
+    const restart = await call("POST", `${base}/attempt`, undefined, device);
+    expect(restart.statusCode).toBe(409);
+    expect(restart.json().error).toBe("already_submitted");
+  });
+
+  it("refuses a submission that doesn't fit the quiz", async () => {
+    const api = await signedIn(alex);
+    const leo = await addChild(api, "Leo");
+    const device = await setUpDevice(api, leo);
+    const quiz = await giveQuiz(api, leo);
+    const base = `/child/quizzes/${quiz.quizId}`;
+    expect((await call("POST", `${base}/attempt/submit`, skipEverything(quiz.questions), device)).statusCode).toBe(404);
+
+    await call("POST", `${base}/attempt`, undefined, device);
+    const missing = await call("POST", `${base}/attempt/submit`, { answers: [] }, device);
+    expect(missing.statusCode).toBe(400);
+    expect(missing.json().problems).toHaveLength(quiz.questions.length);
+    expect((await call("GET", base, undefined, device)).json().attempt.status).toBe("in_progress");
+  });
+
+  it("only lets a child start a published quiz given to them", async () => {
+    const api = await signedIn(alex);
+    const leo = await addChild(api, "Leo");
+    const mia = await addChild(api, "Mia");
+    const device = await setUpDevice(api, leo);
+    const forMia = await giveQuiz(api, mia);
+    const draft = (await api("POST", "/quizzes/import", sample("water-cycle"))).json().quiz;
+    for (const quizId of [forMia.quizId, draft.quizId]) {
+      expect((await call("GET", `/child/quizzes/${quizId}`, undefined, device)).statusCode).toBe(404);
+      expect((await call("POST", `/child/quizzes/${quizId}/attempt`, undefined, device)).statusCode).toBe(404);
+    }
+  });
+
+  it("keeps the version a child started when the parent edits mid-attempt", async () => {
+    const api = await signedIn(alex);
+    const leo = await addChild(api, "Leo");
+    const device = await setUpDevice(api, leo);
+    const quiz = await giveQuiz(api, leo);
+    const base = `/child/quizzes/${quiz.quizId}`;
+    await call("POST", `${base}/attempt`, undefined, device);
+
+    const parentView = (await api("GET", `/quizzes/${quiz.quizId}`)).json().quiz;
+    expect(parentView.attemptsInProgress).toEqual([{ childName: "Leo", startedAt: expect.any(String) }]);
+
+    const first = quiz.questions.find((q) => q.type !== "descriptive");
+    if (!first) throw new Error("Expected a question with its own points");
+    const edited = await api("PUT", `/quizzes/${quiz.quizId}/questions/${first.id}/points`, { points: 50 });
+    expect(edited.json().quiz.quizVersion).toBe(quiz.quizVersion + 1);
+
+    const carryOn = (await call("GET", base, undefined, device)).json();
+    expect(carryOn.view.quizVersion).toBe(quiz.quizVersion);
+    const submitted = (await call("POST", `${base}/attempt/submit`, skipEverything(quiz.questions), device)).json();
+    expect(submitted.attempt.maxScore).toBe(quiz.questions.reduce((sum, q) => sum + q.points, 0));
+    expect((await api("GET", `/quizzes/${quiz.quizId}`)).json().quiz.attemptsInProgress).toEqual([]);
+  });
+
+  it("shows started and finished quizzes on the child's home", async () => {
+    const api = await signedIn(alex);
+    const leo = await addChild(api, "Leo");
+    const device = await setUpDevice(api, leo);
+    const done = await giveQuiz(api, leo, "photosynthesis");
+    const started = await giveQuiz(api, leo, "photosynthesis");
+    const untouched = await giveQuiz(api, leo, "shapes-and-fractions");
+    await call("POST", `/child/quizzes/${done.quizId}/attempt`, undefined, device);
+    const typed = done.questions.map((q) => ({
+      questionId: q.id,
+      answer: q.type === "descriptive" ? { type: "descriptive", kind: "text", text: "Plants use sunlight" } : null,
+    }));
+    await call("POST", `/child/quizzes/${done.quizId}/attempt/submit`, { answers: typed }, device);
+    await call("POST", `/child/quizzes/${started.quizId}/attempt`, undefined, device);
+    await api("PUT", `/quizzes/${done.quizId}/assignments`, { profileIds: [] });
+
+    const home = (await call("GET", "/child/home", undefined, device)).json();
+    const state = (quizId: string) => home.quizzes.find((q: { quizId: string }) => q.quizId === quizId)?.attempt;
+    expect(state(untouched.quizId)).toBeNull();
+    expect(state(started.quizId)).toMatchObject({ status: "in_progress" });
+    expect(state(done.quizId)).toMatchObject({ status: "submitted", awaitingMarking: true, score: null });
+  });
+});

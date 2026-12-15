@@ -24,6 +24,7 @@ import { z } from "zod";
 
 export { getMaxQuestionsPerQuiz } from "./app-settings.ts";
 
+import { attemptsInProgress, withVersionKept } from "./attempts.ts";
 import type { Database } from "./db/client.ts";
 import {
   type AccountRow,
@@ -229,9 +230,10 @@ async function extractionDetails(
 }
 
 export async function toParentQuiz(db: Database, quiz: QuizRow): Promise<ParentQuiz> {
-  const [assignments, extraction] = await Promise.all([
+  const [assignments, extraction, inProgress] = await Promise.all([
     assignedProfileIds(db, [quiz.id]),
     extractionDetails(db, quiz.id),
+    attemptsInProgress(db, quiz.id),
   ]);
   return {
     quizId: quiz.id,
@@ -254,6 +256,7 @@ export async function toParentQuiz(db: Database, quiz: QuizRow): Promise<ParentQ
       showQuestionPoints: quiz.showQuestionPoints,
     },
     assignedProfileIds: assignments.get(quiz.id) ?? [],
+    attemptsInProgress: inProgress,
     contexts: quiz.contexts,
     questions: quiz.questions,
     sources: extraction.sources,
@@ -289,26 +292,34 @@ export async function listQuizzes(db: Database, accountId: string): Promise<Quiz
 const nextVersion = sql`${quizzes.quizVersion} + 1`;
 
 export async function updateQuizDetails(db: Database, quiz: QuizRow, details: QuizDetailsInput) {
-  await db
-    .update(quizzes)
-    .set({
-      title: details.title,
-      level: details.level,
-      durationMinutes: details.durationMinutes,
-      timeLimit: details.timeLimit,
-      quizVersion: nextVersion,
-    })
-    .where(eq(quizzes.id, quiz.id));
+  await withVersionKept(db, quiz.id, (tx) =>
+    tx
+      .update(quizzes)
+      .set({
+        title: details.title,
+        level: details.level,
+        durationMinutes: details.durationMinutes,
+        timeLimit: details.timeLimit,
+        quizVersion: nextVersion,
+      })
+      .where(eq(quizzes.id, quiz.id)),
+  );
 }
 
 export async function updateQuizSettings(db: Database, quiz: QuizRow, settings: QuizSettings) {
   const markingChanged =
     settings.shortAnswerEvaluation !== quiz.shortAnswerEvaluation ||
     settings.descriptiveEvaluation !== quiz.descriptiveEvaluation;
-  await db
-    .update(quizzes)
-    .set(markingChanged ? { ...settings, quizVersion: nextVersion } : settings)
-    .where(eq(quizzes.id, quiz.id));
+  if (!markingChanged) {
+    await db.update(quizzes).set(settings).where(eq(quizzes.id, quiz.id));
+    return;
+  }
+  await withVersionKept(db, quiz.id, (tx) =>
+    tx
+      .update(quizzes)
+      .set({ ...settings, quizVersion: nextVersion })
+      .where(eq(quizzes.id, quiz.id)),
+  );
 }
 
 export type PointsChange = { ok: true } | { ok: false; status: 400 | 404; error: string; message: string };
@@ -336,7 +347,9 @@ export async function updateQuestionPoints(
     contexts: quiz.contexts,
     questions: quiz.questions.map((q) => (q.id === questionId ? ({ ...q, points } as StoredQuestion) : q)),
   }).questions;
-  await db.update(quizzes).set({ questions, quizVersion: nextVersion }).where(eq(quizzes.id, quiz.id));
+  await withVersionKept(db, quiz.id, (tx) =>
+    tx.update(quizzes).set({ questions, quizVersion: nextVersion }).where(eq(quizzes.id, quiz.id)),
+  );
   return { ok: true };
 }
 
@@ -426,10 +439,12 @@ export async function updateQuestionAnswer(
       problems: checked.error.issues.map((issue) => issue.message.replace(`Question ${questionId}:`, `${label}:`)),
     };
   }
-  await db
-    .update(quizzes)
-    .set({ questions: checked.data.questions, quizVersion: nextVersion })
-    .where(eq(quizzes.id, quiz.id));
+  await withVersionKept(db, quiz.id, (tx) =>
+    tx
+      .update(quizzes)
+      .set({ questions: checked.data.questions, quizVersion: nextVersion })
+      .where(eq(quizzes.id, quiz.id)),
+  );
   return { ok: true };
 }
 

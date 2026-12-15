@@ -5,11 +5,11 @@ function allFilled(ids: string[], parts: { id: string; text: string }[]): boolea
 }
 
 export function isComplete(question: ViewQuestion, answer: Answer | null): boolean {
+  if (question.type === "ordering") return true;
   if (!answer) return false;
   switch (question.type) {
     case "single_choice":
     case "true_false":
-    case "ordering":
       return answer.type === question.type;
     case "multi_select":
       return answer.type === "multi_select" && answer.optionIds.length > 0;

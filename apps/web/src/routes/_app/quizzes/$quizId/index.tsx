@@ -10,6 +10,8 @@ import { QuestionReview } from "@/components/quiz/question-review";
 import { QuizAboutForm, QuizAudienceForm } from "@/components/quiz/quiz-details-form";
 import { QuizSettingsForm } from "@/components/quiz/quiz-settings-form";
 import { QuizStatusBadge } from "@/components/quiz/quiz-status-badge";
+import { StartedQuizAlert, StartedQuizEdits } from "@/components/quiz/started-quiz-edits";
+import { TabCount } from "@/components/tab-count";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,12 +37,6 @@ export const Route = createFileRoute("/_app/quizzes/$quizId/")({
   },
   component: QuizReviewPage,
 });
-
-function TabCount({ count }: { count: number }) {
-  return (
-    <span className="rounded-full bg-muted px-1 text-sm text-muted-foreground tabular-nums sm:px-1.5">{count}</span>
-  );
-}
 
 function PublishFirst({
   unanswered,
@@ -115,7 +111,7 @@ function QuizReviewPage() {
   }
 
   return (
-    <>
+    <StartedQuizEdits notices={quiz.attemptsInProgress}>
       <AppHeader>
         <CrumbLink render={<Link to="/quizzes" />}>Quizzes</CrumbLink>
         <CrumbPage>{quiz.title}</CrumbPage>
@@ -170,6 +166,7 @@ function QuizReviewPage() {
           </p>
         )}
 
+        <StartedQuizAlert notices={quiz.attemptsInProgress} />
         {publishError && (
           <Alert variant="destructive">
             <CircleAlertIcon />
@@ -214,7 +211,10 @@ function QuizReviewPage() {
         )}
 
         <Tabs value={tab} onValueChange={(value) => setTab(String(value))} className="gap-4">
-          <TabsList className="w-full justify-start overflow-x-auto [scrollbar-width:none] group-data-horizontal/tabs:h-11 sm:w-fit">
+          <TabsList
+            variant="line"
+            className="w-full justify-start overflow-x-auto [scrollbar-width:none] group-data-horizontal/tabs:h-11 sm:w-fit"
+          >
             <TabsTrigger value="questions" className="gap-1 px-1 text-base sm:gap-1.5 sm:px-4">
               Questions <TabCount count={quiz.questions.length} />
             </TabsTrigger>
@@ -318,6 +318,6 @@ function QuizReviewPage() {
       </PageBody>
 
       <DeleteQuizDialog quiz={quiz} open={deleting} onOpenChange={setDeleting} />
-    </>
+    </StartedQuizEdits>
   );
 }

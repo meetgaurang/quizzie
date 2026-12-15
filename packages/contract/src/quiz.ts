@@ -24,6 +24,12 @@ export const timeLimitSchema = z.enum(TIME_LIMITS);
 export type TimeLimit = z.infer<typeof timeLimitSchema>;
 
 export const QUIZ_STATUSES = ["draft", "published"] as const;
+
+export const attemptInProgressNoticeSchema = z.object({
+  childName: z.string(),
+  startedAt: z.iso.datetime({ offset: true }),
+});
+export type AttemptInProgressNotice = z.infer<typeof attemptInProgressNoticeSchema>;
 export type QuizStatus = (typeof QUIZ_STATUSES)[number];
 
 export const pointsSchema = z
@@ -125,6 +131,7 @@ export const parentQuizSchema = z.object({
   copiedFrom: z.object({ quizId: z.uuid(), quizVersion: z.number().int().positive() }).nullable(),
   settings: quizSettingsSchema,
   assignedProfileIds: z.array(z.uuid()),
+  attemptsInProgress: z.array(attemptInProgressNoticeSchema),
   contexts: z.array(storedContextSchema),
   questions: z.array(storedQuestionSchema),
   sources: z.array(sourceAssessmentSchema),

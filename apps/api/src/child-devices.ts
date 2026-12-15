@@ -1,8 +1,8 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import type { ChildDevice, ChildQuizSummary } from "@quizzie/contract";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import type { ChildDevice } from "@quizzie/contract";
+import { and, desc, eq, sql } from "drizzle-orm";
 import type { Database } from "./db/client.ts";
-import { type ChildProfileRow, childDevices, childProfiles, quizAssignments, quizzes } from "./db/schema.ts";
+import { type ChildProfileRow, childDevices, childProfiles } from "./db/schema.ts";
 
 const LINK_PATTERN = /^([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
 
@@ -120,24 +120,4 @@ export async function signOutDevice(db: Database, profileId: string, deviceId: s
 
 export async function forgetDevice(db: Database, deviceToken: string): Promise<void> {
   await db.delete(childDevices).where(eq(childDevices.tokenHash, hashToken(deviceToken)));
-}
-
-export async function listChildQuizzes(db: Database, profileId: string): Promise<ChildQuizSummary[]> {
-  const rows = await db
-    .select({
-      quizId: quizzes.id,
-      title: quizzes.title,
-      questions: quizzes.questions,
-      durationMinutes: quizzes.durationMinutes,
-    })
-    .from(quizAssignments)
-    .innerJoin(quizzes, eq(quizzes.id, quizAssignments.quizId))
-    .where(and(eq(quizAssignments.profileId, profileId), eq(quizzes.status, "published")))
-    .orderBy(asc(quizAssignments.createdAt));
-  return rows.map((row) => ({
-    quizId: row.quizId,
-    title: row.title,
-    questionCount: row.questions.length,
-    durationMinutes: row.durationMinutes,
-  }));
 }

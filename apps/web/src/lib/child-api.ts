@@ -1,4 +1,16 @@
-import { type ChildHome, childHomeSchema, deviceLinkCheckSchema, deviceSignInSchema } from "@quizzie/contract";
+import {
+  type ChildHome,
+  type ChildQuiz,
+  childHomeSchema,
+  childQuizSchema,
+  deviceLinkCheckSchema,
+  deviceSignInSchema,
+  type StartedAttempt,
+  type Submission,
+  type SubmittedAttempt,
+  startedAttemptSchema,
+  submittedAttemptResponseSchema,
+} from "@quizzie/contract";
 import { z } from "zod";
 import { ApiError } from "./api";
 import { detectDeviceName } from "./device-name";
@@ -66,6 +78,20 @@ export async function signOutThisDevice(): Promise<void> {
 
 export async function getChildHome(): Promise<ChildHome> {
   return childHomeSchema.parse(await childFetch("/child/home"));
+}
+
+export async function getChildQuiz(quizId: string): Promise<ChildQuiz> {
+  return childQuizSchema.parse(await childFetch(`/child/quizzes/${quizId}`));
+}
+
+export async function startQuiz(quizId: string): Promise<StartedAttempt> {
+  return startedAttemptSchema.parse(await childFetch(`/child/quizzes/${quizId}/attempt`, { method: "POST" }));
+}
+
+export async function submitQuiz(quizId: string, submission: Submission): Promise<SubmittedAttempt> {
+  const body = JSON.stringify(submission);
+  const response = await childFetch(`/child/quizzes/${quizId}/attempt/submit`, { method: "POST", body });
+  return submittedAttemptResponseSchema.parse(response).attempt;
 }
 
 export async function currentDeviceChild(): Promise<string | null> {

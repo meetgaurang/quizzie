@@ -22,17 +22,30 @@ type Props = {
   answers: Record<string, DraftAnswer | null>;
   onAnswerChange: (questionId: string, answer: DraftAnswer | null) => void;
   finish: ReactNode;
+  start?: { label: string; onStart: () => Promise<boolean>; problem?: ReactNode };
+  status?: ReactNode;
 };
 
 const START = -1;
 
-export function QuizRunner({ view, answers, onAnswerChange, finish }: Props) {
+export function QuizRunner({ view, answers, onAnswerChange, finish, start, status }: Props) {
   const total = view.questions.length;
   const [step, setStep] = useState(START);
   const [flagged, setFlagged] = useState<ReadonlySet<string>>(new Set());
   const [passageHidden, setPassageHidden] = useState(false);
 
-  if (step === START) return <StartScreen view={view} onStart={() => setStep(0)} />;
+  if (step === START) {
+    return (
+      <StartScreen
+        view={view}
+        label={start?.label ?? "Start"}
+        problem={start?.problem}
+        onStart={async () => {
+          if (!start || (await start.onStart())) setStep(0);
+        }}
+      />
+    );
+  }
 
   const reviewing = step === total;
   const question = reviewing ? null : view.questions[step];
@@ -55,9 +68,12 @@ export function QuizRunner({ view, answers, onAnswerChange, finish }: Props) {
             flagged={flagged}
             onGoTo={setStep}
           />
-          <p className="flex-1 text-center font-medium" aria-live="polite">
-            {question ? `Question ${step + 1} of ${total}` : "Check your answers"}
-          </p>
+          <div className="flex flex-1 flex-col items-center @md:flex-row @md:justify-center @md:gap-3">
+            <p className="text-center font-medium" aria-live="polite">
+              {question ? `Question ${step + 1} of ${total}` : "Check your answers"}
+            </p>
+            {status}
+          </div>
           {question ? (
             <Button
               variant="outline"
@@ -127,13 +143,29 @@ export function QuizRunner({ view, answers, onAnswerChange, finish }: Props) {
   );
 }
 
-function StartScreen({ view, onStart }: { view: AnswerFreeView; onStart: () => void }) {
+type StartProps = { view: AnswerFreeView; label: string; problem: ReactNode; onStart: () => Promise<void> };
+
+function StartScreen({ view, label, problem, onStart }: StartProps) {
+  const [starting, setStarting] = useState(false);
+  const begin = async () => {
+    setStarting(true);
+    try {
+      await onStart();
+    } finally {
+      setStarting(false);
+    }
+  };
+
   return (
-    <div className="flex flex-1 items-center justify-center p-6">
+    <div className="flex flex-1 items-center justify-center overflow-y-auto p-6">
       <div className="flex max-w-md flex-col items-center gap-8 text-center">
         <QuizHeading view={view} />
-        <Button className="h-12 w-full max-w-60 text-base" onClick={onStart}>
-          Start
+        {view.timeLimit?.enforced && (
+          <p className="text-muted-foreground">When the time runs out, your answers are sent for you.</p>
+        )}
+        {problem}
+        <Button className="h-12 w-full max-w-60 text-base" disabled={starting} onClick={begin}>
+          {label}
           <ArrowRightIcon />
         </Button>
       </div>

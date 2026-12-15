@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { errorText, saveQuizSettings } from "@/lib/api";
 import { DESCRIPTIVE_EVALUATION_LABELS, RESULT_VISIBILITY_LABELS, SHORT_ANSWER_EVALUATION_LABELS } from "@/lib/labels";
+import { useConfirmEdit } from "./started-quiz-edits";
 
 const ACCOUNT = "account";
 const UPLOAD_LABELS = { true: "Allowed", false: "Not allowed" };
@@ -75,6 +76,7 @@ function SettingsSection({
 export function QuizSettingsForm({ quiz, accountSettings, onSaved }: Props) {
   const [draft, setDraft] = useState<QuizSettings>(quiz.settings);
   const [pending, setPending] = useState(false);
+  const confirmEdit = useConfirmEdit();
   const [message, setMessage] = useState<{ kind: "saved" | "error"; text: string } | null>(null);
   const changed = JSON.stringify(draft) !== JSON.stringify(quiz.settings);
   const hasShortAnswers = quiz.questions.some((q) => SHORT_ANSWER_TYPES.includes(q.type));
@@ -86,6 +88,10 @@ export function QuizSettingsForm({ quiz, accountSettings, onSaved }: Props) {
   }
 
   async function save() {
+    const markingChanged =
+      draft.shortAnswerEvaluation !== quiz.settings.shortAnswerEvaluation ||
+      draft.descriptiveEvaluation !== quiz.settings.descriptiveEvaluation;
+    if (markingChanged && !(await confirmEdit())) return;
     setPending(true);
     setMessage(null);
     try {

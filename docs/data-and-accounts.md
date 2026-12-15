@@ -10,12 +10,13 @@ App data: roles, accounts, quizzes and attempts, and the database tables. This i
 | `child_profiles` | One row per child profile, including `deviceLinkVersion`, which **Reset link** increases ([Children's devices](#childrens-devices)) |
 | `quizzes` | One row per quiz. `contexts` and `questions` are `jsonb` columns, checked by the contract's Zod schemas |
 | `quiz_assignments` | Which children each quiz is given to |
+| `quiz_versions` | A copy of a quiz version that children have attempted, kept when the quiz is edited ([Quizzes](#quizzes)) |
 | `child_devices` | One row per device signed in as a child: the child, the device's name, a scrambled copy of its sign-in code, when it was set up and last used |
 | `quiz_uploads` | A record of each uploaded file (the files themselves are temporary, [Uploaded files are temporary](architecture.md#uploaded-files-are-temporary)) |
 | `quiz_images` | One row per image; the image file itself is in S3 |
 | `extraction_jobs` | One row per upload to make a quiz: its files' names, sizes and pages, the model, its progress, and the quiz it made or why it failed ([Making a quiz from files](#making-a-quiz-from-files)) |
 | `ai_calls` | A log of every AI call: who and what it was for, the model and prompt, tokens, cost, time, outcome, and the AI's reply unchanged in a `jsonb` column ([AI calls](#ai-calls)) |
-| `attempts` | One row per attempt |
+| `attempts` | One row per attempt; at most one per child and quiz |
 | `attempt_answers` | One row per question in an attempt, including skipped ones ([Attempts](#attempts)) |
 | `answer_uploads` | One row per file a child uploads for a descriptive answer |
 | `app_settings` | App-wide values set by the app owner: `maxQuestionsPerQuiz` and `extractionModel` |
@@ -100,13 +101,17 @@ A child takes quizzes on a device the parent sets up for them, such as their own
 **Giving a quiz to children.** An account quiz has `assignedProfileIds[]`, the children it's given to; it starts empty, including for a copy.
 
 - A quiz must be published before it can be given to children, so a child always sees every quiz given to them. On a draft, the quiz's Children tab asks the parent to publish it first, and publishing opens that tab.
-- A child can take a quiz as many times as they like. Each attempt is kept with its own score.
-- Taking a child off a quiz stops new attempts; their earlier attempts and results are kept.
+- A child takes each quiz once. After submitting, the quiz moves to their **Done** list for good, with its score or "Waiting to be marked". Giving it to the child again later is on the [Roadmap](roadmap.md) (Re-assign).
+- Taking a child off a quiz stops them starting it. A submitted attempt stays in their Done list; taking them off and giving it back doesn't give a new attempt.
 - Changing who a quiz is given to doesn't change its questions, so it doesn't increment `quizVersion`.
 
 ## Quizzes
 
-There is one copy of each quiz. It carries a `quizVersion` number, and every saved change to the quiz increments it. Earlier versions are not kept.
+There is one live copy of each quiz. It carries a `quizVersion` number, and every saved change to the quiz increments it.
+
+- Before a change that increments `quizVersion` is saved, the server checks for attempts on the current version, in progress or submitted. If there are any, it first keeps a copy of that version in `quiz_versions`. Versions no one attempted are not kept.
+- How many children attempted a version isn't stored; it's counted from `attempts`.
+- When a child has started a quiz and not submitted it, the quiz page says so ("Leo started this quiz 10 minutes ago and hasn't submitted it yet"). The parent can still edit it; saving asks first, and the child finishes the version they started.
 
 Changes to a quiz can't be saved while any of its attempts has a pending grade: an AI grading call still running, an `ai_suggest` grade waiting for the parent, a `manual` descriptive answer not yet graded, or an AI grade with `needsReview`. The editor tells the parent how many grades are pending and links to them.
 
@@ -187,14 +192,16 @@ A per-account activity log, shown to parents, is planned separately ([Roadmap](r
 |---|---|
 | `attemptId`, `quizId` | |
 | `profileId` | The child who made the attempt. Only a child the quiz is given to can start one ([Accounts, profiles and quiz ownership](#accounts-profiles-and-quiz-ownership)) |
-| `quizVersion` | The quiz's version when the attempt started. It must still match at submit (see below) |
+| `quizVersion` | The quiz's version when the attempt started. The child answers and is marked against that version, even if the quiz is edited meanwhile |
 | `startedAt`, `submittedAt` | |
 | `answers[]` | Per question, including skipped ones: `questionId`, the child's `answer` (see [Answer shapes](app-contract.md#answer-shapes)), how it was graded (`automatic`, `accepted_answer`, `ai` or `parent`), `gradingStatus` (`graded` \| `pending`), `result`, `pointsAwarded`, `maxPoints` at the time of grading, and any AI grading response (contract B) |
 | `score`, `maxScore` | Calculated by the server from the answers |
 
 The shape of each answer, the submission format and the text limits are in the app contract ([Answer shapes](app-contract.md#answer-shapes)).
 
-- If the quiz changed while the attempt was in progress (its `quizVersion` no longer matches), the submission is rejected with "Quiz was changed, please start again" and the in-progress attempt is discarded.
-- The mark of every attempt is shown against its `quizVersion`.
+- **Start** tells the server, which creates the attempt with the quiz's current `quizVersion`. Opening a quiz already started carries on the same attempt, with that version.
+- Answers stay on the child's device (browser storage) until **Submit**; they aren't sent as the child goes. Carrying on works on the same device; on another device the questions come back blank. If the device loses them, the child answers again.
+- The time limit runs on the device, from when the child pressed Start. An enforced limit sends the answers when time runs out, including when the child comes back to the quiz late.
+- Submitting sends every answer once and the server marks them. Submitting again returns the same result.
+- An attempt is marked against its own version: the live quiz if it's still current, otherwise the kept copy in `quiz_versions`. Nothing is discarded, and past results keep their full detail.
 - Submitted attempts are **not** re-graded when the quiz changes. Points are stored on the attempt, so its score stays the same whatever happens to the quiz later.
-- An attempt's answers can only be viewed while its `quizVersion` matches the quiz's current `quizVersion`. Otherwise its details are not shown; the UI shows its mark and version with the message "Quiz was changed after this attempt."

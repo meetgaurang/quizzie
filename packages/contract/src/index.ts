@@ -1,5 +1,6 @@
 export * from "./account.ts";
 export * from "./answers.ts";
+export * from "./attempt.ts";
 export * from "./auth.ts";
 export * from "./child.ts";
 export * from "./extraction-jobs.ts";

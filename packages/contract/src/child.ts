@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { attemptStateSchema } from "./attempt.ts";
 
 export const deviceLinkSchema = z.object({ token: z.string().min(1) });
 export type DeviceLink = z.infer<typeof deviceLinkSchema>;
@@ -37,6 +38,7 @@ export const childQuizSummarySchema = z.object({
   title: z.string(),
   questionCount: z.number().int().nonnegative(),
   durationMinutes: z.number().int().positive().nullable(),
+  attempt: attemptStateSchema.nullable(),
 });
 export type ChildQuizSummary = z.infer<typeof childQuizSummarySchema>;
 

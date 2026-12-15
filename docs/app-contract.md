@@ -50,10 +50,10 @@ Each typed answer has a maximum length, so nobody can paste thousands of words i
 
 ## Submission
 
+Sent once, to `POST /child/quizzes/{quizId}/attempt/submit`, after the child's device started the attempt with `POST /child/quizzes/{quizId}/attempt`. The attempt fixes the quiz version, so the submission doesn't repeat it.
+
 ```json
 {
-  "attemptId": "a_81f2",
-  "quizVersion": 3,
   "answers": [
     { "questionId": "q1", "answer": { "type": "single_choice", "optionId": "b" } },
     { "questionId": "q2", "answer": null }
@@ -107,4 +107,4 @@ Rules:
 - The setting is applied when the result is viewed, using the current effective setting. Changing it changes what children see for past attempts too.
 - Changing `resultVisibility` is not a change to the quiz's questions, so it does not increment `quizVersion`.
 - While any grade is pending, `score` is not shown; the view says the result is awaiting grading.
-- If the quiz has changed since the attempt, only `score`, `maxScore` and `quizVersion` are shown, with "Quiz was changed after this attempt." ([Attempts](data-and-accounts.md#attempts)), whatever the setting.
+- Results are shown against the attempt's own version, using the copy kept in `quiz_versions` when the quiz has changed since ([Attempts](data-and-accounts.md#attempts)).
