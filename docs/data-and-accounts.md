@@ -9,14 +9,14 @@ App data: roles, accounts, quizzes and attempts, and the database tables. This i
 | `accounts` | One row per parent account: `authUserId` (the Supabase Auth user id), the parent's details, `isAppOwner`, the account settings |
 | `child_profiles` | One row per child profile, including `deviceLinkVersion`, which **Reset link** increases ([Children's devices](#childrens-devices)) |
 | `quizzes` | One row per quiz. `contexts` and `questions` are `jsonb` columns, checked by the contract's Zod schemas |
-| `quiz_assignments` | Which children each quiz is given to |
+| `quiz_assignments` | Which children each quiz is given to, and `attemptsAllowed`: how many attempts the child may submit (1, plus one for each Reassign) |
 | `quiz_versions` | A copy of a quiz version that children have attempted, kept when the quiz is edited ([Quizzes](#quizzes)) |
 | `child_devices` | One row per device signed in as a child: the child, the device's name, a scrambled copy of its sign-in code, when it was set up and last used |
 | `quiz_uploads` | A record of each uploaded file (the files themselves are temporary, [Uploaded files are temporary](architecture.md#uploaded-files-are-temporary)) |
 | `quiz_images` | One row per image; the image file itself is in S3 |
 | `extraction_jobs` | One row per upload to make a quiz: its files' names, sizes and pages, the model, its progress, and the quiz it made or why it failed ([Making a quiz from files](#making-a-quiz-from-files)) |
 | `ai_calls` | A log of every AI call: who and what it was for, the model and prompt, tokens, cost, time, outcome, and the AI's reply unchanged in a `jsonb` column ([AI calls](#ai-calls)) |
-| `attempts` | One row per attempt; at most one per child and quiz |
+| `attempts` | One row per attempt, numbered per child and quiz by `attemptNumber`; at most one in progress |
 | `attempt_answers` | One row per question in an attempt, including skipped ones ([Attempts](#attempts)) |
 | `answer_uploads` | One row per file a child uploads for a descriptive answer |
 | `app_settings` | App-wide values set by the app owner: `maxQuestionsPerQuiz` and `extractionModel` |
@@ -58,7 +58,7 @@ Quizzie collects only the personal details it uses:
 - `birthYear` must make the child between 1 and 60 years old. The range is deliberately wide, so Quizzie doesn't assume who the learner is.
 - Names can be up to 50 characters and the city up to 100.
 - An account can have up to 10 child profiles (`MAX_CHILD_PROFILES` in the contract), which can be raised later.
-- **Each child has a colour** (`avatarColor`), shown as a round avatar with their initial on the Children page, in "Who gets this quiz" (where the parent taps a child's avatar to choose them) and in the child's own sidebar. It's chosen when the child is added, as the first of the 10 colours (`AVATAR_COLORS` in the contract) that no brother or sister has, so children in a family never share one while there are 10 or fewer. It never changes after that; a removed child's colour is free for the next child added.
+- **Each child has a colour** (`avatarColor`), shown as a round avatar with their initial on the Children page, in "Who gets this quiz" and in the child's own sidebar. It's chosen when the child is added, as the first of the 10 colours (`AVATAR_COLORS` in the contract) that no brother or sister has, so children in a family never share one while there are 10 or fewer. It never changes after that; a removed child's colour is free for the next child added.
 - **Removing a child profile deletes it** and signs out the child's devices. Once attempts exist, it will also delete that child's attempts and results, and the confirmation will say so.
 - Not collected: street address, phone number, and a child's last name, full date of birth, school or photo. If paid plans arrive, the payment provider collects the billing address.
 
@@ -100,12 +100,28 @@ A child takes quizzes on a device the parent sets up for them, such as their own
 - The copy is fully editable, like any account quiz. Editing it never changes the global quiz, and later edits to the global quiz never reach copies. Unpublishing or deleting a global quiz doesn't affect existing copies either.
 - Assigning the same global quiz again makes another, separate copy. The browse page shows when a quiz is already in the account.
 
-**Giving a quiz to children.** An account quiz has `assignedProfileIds[]`, the children it's given to; it starts empty, including for a copy.
+**Assigning a quiz to children.** An account quiz has `assignedProfileIds[]`, the children it's given to; it starts empty, including for a copy.
 
 - A quiz must be published before it can be given to children, so a child always sees every quiz given to them. On a draft, the quiz's Children tab asks the parent to publish it first, and publishing opens that tab.
-- A child takes each quiz once. After submitting, the quiz moves to their **Done** list for good, with its score or "Waiting to be marked". Giving it to the child again later is on the [Roadmap](roadmap.md) (Re-assign).
-- A child can't be taken off a quiz they've started and not submitted. Their avatar in "Who gets this quiz" stays selected and locked, with a note that they're taking it now, until they submit.
-- Taking a child off removes the quiz from their To do list. A submitted attempt stays in their Done list, and giving the quiz back never gives them a new attempt.
+- **"Who gets this quiz"** on the quiz's Children tab lists every child with where they're up to and one button, which acts straight away:
+
+  | The child | Shown as | Button |
+  |---|---|---|
+  | Not assigned | Not assigned | **Assign** |
+  | Assigned, not started | To do | **Unassign** |
+  | Taking it | Taking it now, and when they started | none |
+  | Finished | When they finished, the latest score, and the number of tries if more than one | **Reassign** |
+  | Reassigned, not started | Reassigned, and the last score | **Unassign** |
+
+- A child takes each quiz once. After submitting, the quiz moves to their **Done** list, with its score or "Waiting to be marked", until the parent reassigns it.
+- The Children tab shows how many children the quiz is assigned to out of all of them, such as 2/3.
+- A child can't be unassigned from a quiz they're taking, and a finished child isn't offered Unassign, because the quiz stays in their Done list either way.
+- Unassigning a child removes the quiz from their To do list. Assigning it again before they start is the same quiz, not a new attempt.
+- **Reassign** gives a child a quiz they've finished again, for when an attempt went wrong, such as a flat battery or the wrong child on the tablet.
+  - The quiz goes back to the child's To do list as a fresh start (no answers), on the quiz's current version. It leaves their Done list until they submit again; the child only ever sees their latest attempt.
+  - Earlier attempts are kept.
+  - Until the child starts, **Unassign** puts back the earlier result as it was. Once the child starts, it can't be undone.
+  - A finished child who was unassigned earlier still shows as finished, and Reassign gives them the quiz again.
 - Changing who a quiz is given to doesn't change its questions, so it doesn't increment `quizVersion`.
 
 ## Quizzes
@@ -202,7 +218,7 @@ A per-account activity log, shown to parents, is planned separately ([Roadmap](r
 
 The shape of each answer, the submission format and the text limits are in the app contract ([Answer shapes](app-contract.md#answer-shapes)).
 
-- **Start** tells the server, which creates the attempt with the quiz's current `quizVersion`. Opening a quiz already started carries on the same attempt, with that version.
+- **Start** tells the server, which creates the attempt with the quiz's current `quizVersion`. Opening a quiz already started carries on the same attempt, with that version. After a Reassign, Start creates the next attempt, numbered one higher.
 - Answers stay on the child's device (browser storage) until **Submit**; they aren't sent as the child goes. Carrying on works on the same device; on another device the questions come back blank. If the device loses them, the child answers again.
 - The time limit runs on the device, from when the child pressed Start. An enforced limit sends the answers when time runs out, including when the child comes back to the quiz late.
 - Submitting sends every answer once and the server marks them. Submitting again returns the same result.

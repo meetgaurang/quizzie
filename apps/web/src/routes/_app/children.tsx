@@ -30,7 +30,7 @@ function ChildrenPage() {
       <PageBody>
         <PageTitle
           title="Children"
-          description="Children take the quizzes you give them on their own device. Use Devices to set one up; they don't need a password."
+          description="Children take the quizzes you assign them on their own device. Use Devices to set one up; they don't need a password."
           actions={
             canAdd && (
               <ChildProfileDialog trigger={<Button />} onSaved={reload}>
@@ -47,7 +47,7 @@ function ChildrenPage() {
                 <UsersIcon className="size-6 text-muted-foreground" />
               </span>
               <p className="font-medium">No children yet</p>
-              <p className="max-w-sm text-sm text-muted-foreground">Add a child to start giving them quizzes.</p>
+              <p className="max-w-sm text-sm text-muted-foreground">Add a child to start assigning them quizzes.</p>
             </CardContent>
           </Card>
         ) : (

@@ -4,7 +4,6 @@ import {
   publishProblems,
   questionAnswerInputSchema,
   questionPointsInputSchema,
-  quizAssignmentsInputSchema,
   quizDetailsInputSchema,
   quizListResponseSchema,
   quizSettingsSchema,
@@ -13,6 +12,7 @@ import {
 } from "@quizzie/contract";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { assignChild, cancelReassign, reassign, unassignChild } from "./attempts.ts";
 import type { Database } from "./db/client.ts";
 import type { AccountRow, QuizRow } from "./db/schema.ts";
 import {
@@ -23,7 +23,6 @@ import {
   importProblems,
   listQuizzes,
   publishQuiz,
-  setAssignments,
   toParentQuiz,
   updateQuestionAnswer,
   updateQuestionPoints,
@@ -39,6 +38,7 @@ export type RouteHelpers = {
 
 const quizParamsSchema = z.object({ quizId: z.uuid() });
 const questionParamsSchema = z.object({ quizId: z.uuid(), questionId: z.string().min(1) });
+const profileParamsSchema = z.object({ quizId: z.uuid(), profileId: z.uuid() });
 
 const QUIZ_NOT_FOUND = { error: "not_found", message: "No quiz with that id in this account" };
 
@@ -189,24 +189,67 @@ export function registerQuizRoutes(app: FastifyInstance, { db, requireAccount, p
     return quizResponse(quiz.id, quiz.accountId ?? "");
   });
 
-  app.put("/quizzes/:quizId/assignments", async (request, reply) => {
+  const CHILD_REFUSALS = {
+    unknown_profile: [404, { error: "unknown_profile", message: "That child isn't in this account" }],
+    not_finished: [409, { error: "not_finished", message: "The child hasn't finished this quiz yet" }],
+    taking_it: [409, { error: "taking_it", message: "The child is taking this quiz now" }],
+    not_reassigned: [409, { error: "not_reassigned", message: "This quiz isn't waiting to be taken again" }],
+  } as const;
+
+  app.put("/quizzes/:quizId/children/:profileId", async (request, reply) => {
     const quiz = await requireQuiz(request, reply);
     if (!quiz) return reply;
-    const input = await parse(quizAssignmentsInputSchema, request.body, reply);
-    if (!input) return reply;
+    const params = profileParamsSchema.safeParse(request.params);
+    if (!params.success) return reply.code(404).send(CHILD_REFUSALS.unknown_profile[1]);
     if (quiz.status !== "published") {
-      return reply.code(409).send({ error: "not_published", message: "Publish the quiz before giving it to children" });
+      return reply
+        .code(409)
+        .send({ error: "not_published", message: "Publish the quiz before assigning it to children" });
     }
-    const saved = await setAssignments(db, quiz, input);
-    if (saved === "unknown_profile") {
-      return reply.code(400).send({ error: "unknown_profile", message: "Every child must be in this account" });
+    if ((await assignChild(db, quiz, params.data.profileId)) === "unknown_profile") {
+      return reply.code(404).send(CHILD_REFUSALS.unknown_profile[1]);
     }
-    if (typeof saved === "object") {
-      const names = saved.midQuiz.join(" and ");
+    return quizResponse(quiz.id, quiz.accountId ?? "");
+  });
+
+  app.delete("/quizzes/:quizId/children/:profileId", async (request, reply) => {
+    const quiz = await requireQuiz(request, reply);
+    if (!quiz) return reply;
+    const params = profileParamsSchema.safeParse(request.params);
+    if (!params.success) return reply.code(404).send(CHILD_REFUSALS.unknown_profile[1]);
+    const outcome = await unassignChild(db, quiz, params.data.profileId);
+    if (outcome === "unknown_profile") return reply.code(404).send(CHILD_REFUSALS.unknown_profile[1]);
+    if (typeof outcome === "object") {
       return reply.code(409).send({
         error: "child_mid_quiz",
-        message: `${names} ${saved.midQuiz.length === 1 ? "has" : "have"} started this quiz and can't be taken off until it's submitted`,
+        message: `${outcome.taking} has started this quiz and can't be unassigned until it's submitted`,
       });
+    }
+    return quizResponse(quiz.id, quiz.accountId ?? "");
+  });
+
+  app.post("/quizzes/:quizId/children/:profileId/reassign", async (request, reply) => {
+    const quiz = await requireQuiz(request, reply);
+    if (!quiz) return reply;
+    const params = profileParamsSchema.safeParse(request.params);
+    if (!params.success) return reply.code(404).send(CHILD_REFUSALS.unknown_profile[1]);
+    const outcome = await reassign(db, quiz, params.data.profileId);
+    if (outcome !== "reassigned") {
+      const [status, body] = CHILD_REFUSALS[outcome];
+      return reply.code(status).send(body);
+    }
+    return quizResponse(quiz.id, quiz.accountId ?? "");
+  });
+
+  app.delete("/quizzes/:quizId/children/:profileId/reassign", async (request, reply) => {
+    const quiz = await requireQuiz(request, reply);
+    if (!quiz) return reply;
+    const params = profileParamsSchema.safeParse(request.params);
+    if (!params.success) return reply.code(404).send(CHILD_REFUSALS.unknown_profile[1]);
+    const outcome = await cancelReassign(db, quiz, params.data.profileId);
+    if (outcome !== "cancelled") {
+      const [status, body] = CHILD_REFUSALS[outcome];
+      return reply.code(status).send(body);
     }
     return quizResponse(quiz.id, quiz.accountId ?? "");
   });

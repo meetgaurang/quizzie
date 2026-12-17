@@ -70,67 +70,89 @@ Expect: step 2 saves without asking, and Leo no longer sees points on the questi
 | EDIT-C8 | The parent tries to publish a quiz with an unanswered question (the water cycle sample) | Refused, listing the unanswered questions |
 | EDIT-C9 | The parent's sign-in has expired when they save an edit | "Your sign-in has expired. Sign in again, then try once more." Nothing is saved |
 
-## Giving quizzes to children
+## Assigning quizzes to children
+
+"Who gets this quiz" on the quiz's Children tab lists every child, each with their avatar, where they're up to and one button. Buttons act straight away, and each can be undone from the same row.
 
 **ASSIGN-1: A draft has to be published first**
 1. On a draft quiz, the parent opens the Children tab.
 
-Expect: it asks the parent to publish first and lists no children to choose. Publishing opens the Children tab with Leo and Mia to choose from.
+Expect: it asks the parent to publish first and lists no children. Publishing opens the Children tab, with Leo and Mia both "Not assigned".
 
-**ASSIGN-2: Give a quiz to one child**
-1. On a published quiz, the parent taps Leo's avatar and saves.
+**ASSIGN-2: Assign a quiz to one child**
+1. On a published quiz, the parent taps Assign on Leo's row.
 
-Expect: "Saved." shows and the Children tab count is 1. Leo's To do list shows the quiz with its question count and duration. Mia's list doesn't.
+Expect: Leo's row says "To do" with Unassign, and the Children tab shows 1/2. Leo's To do list shows the quiz with its question count and duration. Mia's list doesn't.
 
-**ASSIGN-3: Give a quiz to both children**
-1. The parent taps Leo's and Mia's avatars and saves.
+**ASSIGN-3: Assign a quiz to both children**
+1. The parent taps Assign on Leo's and Mia's rows.
 
 Expect: the quiz is in both children's To do lists, and each can start and submit it on their own device.
 
-**ASSIGN-4: Take a child off before they start**
+**ASSIGN-4: Unassign a child before they start**
 1. The quiz is given to Leo and Mia. Neither has opened it.
-2. The parent taps Mia's avatar to take Mia off and saves.
+2. The parent taps Unassign on Mia's row.
 
-Expect: the quiz leaves Mia's To do list and stays in Leo's.
+Expect: Mia's row says "Not assigned" with Assign, and the Children tab shows 1/2. The quiz leaves Mia's To do list and stays in Leo's.
 
-**ASSIGN-5: A child who is mid-quiz can't be taken off**
+**ASSIGN-5: A child who is mid-quiz can't be unassigned**
 1. The quiz is given to Leo and Mia. Leo starts it.
 2. The parent opens the Children tab.
 
-Expect: Leo's avatar stays selected with a lock, and the note below says "Leo is taking it now. You can take Leo off once it's submitted." Tapping Leo does nothing. Mia can still be taken off and saved.
+Expect: Leo's row says "Taking it now · started just now" with no button. Mia can still be unassigned.
 
 **ASSIGN-6: The child starts while the parent has the page open**
 1. The quiz is given to Leo. The parent opens the Children tab.
 2. Leo starts the quiz.
-3. The parent taps Leo's avatar to take Leo off and saves.
+3. The parent taps Unassign on Leo's row.
 
-Expect: the save is refused with "Leo has started this quiz and can't be taken off until it's submitted". Leo's avatar is selected again and locks, and the note that Leo started the quiz appears. Leo can carry on and submit.
+Expect: it's refused with "Leo has started this quiz and can't be unassigned until it's submitted", and Leo's row changes to "Taking it now". Leo can carry on and submit.
 
-**ASSIGN-7: Take a child off after they've submitted**
-1. Leo submits the quiz.
-2. The parent taps Leo's avatar to take Leo off and saves.
+**ASSIGN-7: A finished child can't be unassigned**
+1. Leo submits the quiz. The parent opens the Children tab.
 
-Expect: the quiz stays in Leo's Done list with the score, and doesn't come back to Leo's To do list.
+Expect: Leo's row says when Leo finished and the score, with Reassign and no Unassign. The quiz stays in Leo's Done list.
 
-**ASSIGN-8: Give a quiz back after it was done**
-1. Leo submitted the quiz and was then taken off it.
-2. The parent taps Leo's avatar again and saves.
-
-Expect: the quiz stays in Leo's Done list with the same score. Leo can't take it again ([Re-assign](roadmap.md) is for later).
-
-### Giving quizzes to children: corner cases
+### Assigning quizzes to children: corner cases
 
 | Id | Scenario | Expect |
 |---|---|---|
-| ASSIGN-C1 | Mia is taken off and given the quiz back, all before Mia opens it | It's back in Mia's To do list as a new quiz |
-| ASSIGN-C2 | Mia has the start screen open; the parent takes Mia off; Mia taps Start | **To decide** the wording; it should tell Mia the quiz is no longer on Mia's list. Today Mia sees "The quiz didn't start. Check you're online, then try again." |
+| ASSIGN-C1 | Mia is unassigned and assigned again, all before Mia opens it | It's back in Mia's To do list as a new quiz |
+| ASSIGN-C2 | Mia has the start screen open; the parent unassigns Mia; Mia taps Start | **To decide** the wording; it should tell Mia the quiz is no longer on Mia's list. Today Mia sees "The quiz didn't start. Check you're online, then try again." |
 | ASSIGN-C3 | Leo is mid-quiz; Leo's device is signed out and set up again | Carry on brings back Leo's answers, which are kept on the device |
 | ASSIGN-C4 | Leo starts on one device and opens the quiz on another | Carry on continues the same attempt with blank answers. The time left counts from when Leo first started |
-| ASSIGN-C5 | Leo is mid-quiz on two different quizzes | Leo's avatar is locked on both |
-| ASSIGN-C6 | The parent opens the Children tab and changes nothing | Save stays greyed out |
-| ASSIGN-C7 | The parent removes Leo's profile while Leo is mid-quiz or has results | **To decide:** block it, or warn that Leo's results are deleted too. Today Leo's devices, attempts and scores are all deleted, and the confirm only says "Leo's profile will be deleted" |
-| ASSIGN-C8 | The parent takes Leo off at the same moment Leo taps Start | Leo can still finish and submit. Accepted, since such clashes are rare |
-| ASSIGN-C9 | The parent looks at "Who gets this quiz" | Each child is a large round avatar with their initial in their own colour, the same colour as on the Children page and in their own sidebar. A chosen child has a ring and a tick; the others are faded |
+| ASSIGN-C5 | Leo is mid-quiz on two different quizzes | Leo's row says "Taking it now" with no button on both |
+| ASSIGN-C6 | The parent removes Leo's profile while Leo is mid-quiz or has results | **To decide:** block it, or warn that Leo's results are deleted too. Today Leo's devices, attempts and scores are all deleted, and the confirm only says "Leo's profile will be deleted" |
+| ASSIGN-C7 | The parent unassigns Leo at the same moment Leo taps Start | Leo can still finish and submit. Accepted, since such clashes are rare |
+| ASSIGN-C8 | The parent looks at "Who gets this quiz" | Each child's avatar shows their initial in their own colour, the same colour as on the Children page and in their own sidebar |
+
+## Reassigning a quiz
+
+**REASSIGN-1: Assign a finished quiz again**
+1. Leo submits the quiz. The parent opens the Children tab.
+2. Leo's row shows when Leo finished and the score. The parent taps Reassign.
+3. Leo opens To do and starts the quiz.
+
+Expect: after step 2 Leo's row says "Reassigned · last time" and the score, with Unassign, and the quiz has left Leo's Done list for To do. In step 3 the quiz starts with no answers filled in. While Leo is taking it, the row says "Taking it now" with no button.
+
+**REASSIGN-2: The second attempt is on the current version**
+1. Leo submits the quiz, and the parent reassigns it.
+2. The parent changes a question's points, then Leo takes the quiz and submits.
+
+Expect: Leo's second attempt shows the new points and is marked against them. Leo's row shows the new score and "2 tries", with Reassign again.
+
+**REASSIGN-3: Unassign before the child starts**
+1. The parent reassigns the quiz to Leo, then taps Unassign.
+
+Expect: the row goes back to the earlier result with Reassign, and the quiz is back in Leo's Done list with the earlier score.
+
+### Reassigning a quiz: corner cases
+
+| Id | Scenario | Expect |
+|---|---|---|
+| REASSIGN-C1 | The parent reassigns while Leo has the Done result open | Opening the quiz again shows the start screen |
+| REASSIGN-C2 | The parent taps Unassign just as Leo taps Start | If Leo started first, Unassign is refused and the row shows "Taking it now" |
+| REASSIGN-C3 | Leo finished the quiz and was unassigned earlier, through the API | Leo's row shows the result with Reassign, which gives Leo the quiz again |
 
 ## Taking a quiz
 

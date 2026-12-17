@@ -6,7 +6,6 @@ import {
   type ParentQuiz,
   type QuestionAnswerInput,
   type QuestionPointsInput,
-  type QuizAssignmentsInput,
   type QuizContent,
   type QuizDetailsInput,
   type QuizSettings,
@@ -19,23 +18,14 @@ import {
   type StoredQuestionOf,
   sourceAssessmentSchema,
 } from "@quizzie/contract";
-import { and, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
 export { getMaxQuestionsPerQuiz } from "./app-settings.ts";
 
-import { attemptsInProgress, withVersionKept } from "./attempts.ts";
+import { attemptsInProgress, finishedChildren, withVersionKept } from "./attempts.ts";
 import type { Database } from "./db/client.ts";
-import {
-  type AccountRow,
-  aiCalls,
-  attempts,
-  childProfiles,
-  extractionJobs,
-  type QuizRow,
-  quizAssignments,
-  quizzes,
-} from "./db/schema.ts";
+import { type AccountRow, aiCalls, extractionJobs, type QuizRow, quizAssignments, quizzes } from "./db/schema.ts";
 
 export function importProblems(response: ExtractionResponse): string[] {
   const problems: string[] = [];
@@ -231,10 +221,11 @@ async function extractionDetails(
 }
 
 export async function toParentQuiz(db: Database, quiz: QuizRow): Promise<ParentQuiz> {
-  const [assignments, extraction, inProgress] = await Promise.all([
+  const [assignments, extraction, inProgress, finished] = await Promise.all([
     assignedProfileIds(db, [quiz.id]),
     extractionDetails(db, quiz.id),
     attemptsInProgress(db, quiz.id),
+    finishedChildren(db, quiz.id),
   ]);
   return {
     quizId: quiz.id,
@@ -258,6 +249,7 @@ export async function toParentQuiz(db: Database, quiz: QuizRow): Promise<ParentQ
     },
     assignedProfileIds: assignments.get(quiz.id) ?? [],
     attemptsInProgress: inProgress,
+    finished,
     contexts: quiz.contexts,
     questions: quiz.questions,
     sources: extraction.sources,
@@ -451,49 +443,6 @@ export async function updateQuestionAnswer(
 
 export async function publishQuiz(db: Database, quiz: QuizRow) {
   await db.update(quizzes).set({ status: "published" }).where(eq(quizzes.id, quiz.id));
-}
-
-export async function setAssignments(
-  db: Database,
-  quiz: QuizRow,
-  input: QuizAssignmentsInput,
-): Promise<"saved" | "unknown_profile" | { midQuiz: string[] }> {
-  return db.transaction(async (tx) => {
-    await tx.select({ id: quizzes.id }).from(quizzes).where(eq(quizzes.id, quiz.id)).for("update");
-    const midQuiz = await tx
-      .select({ name: childProfiles.name })
-      .from(attempts)
-      .innerJoin(childProfiles, eq(childProfiles.id, attempts.profileId))
-      .where(
-        and(
-          eq(attempts.quizId, quiz.id),
-          eq(attempts.status, "in_progress"),
-          input.profileIds.length > 0 ? notInArray(attempts.profileId, input.profileIds) : undefined,
-        ),
-      );
-    if (midQuiz.length > 0) return { midQuiz: midQuiz.map((row) => row.name) };
-    if (input.profileIds.length > 0) {
-      const owned = await tx
-        .select({ id: childProfiles.id })
-        .from(childProfiles)
-        .where(and(eq(childProfiles.accountId, quiz.accountId ?? ""), inArray(childProfiles.id, input.profileIds)));
-      if (owned.length !== input.profileIds.length) return "unknown_profile";
-    }
-    await tx
-      .delete(quizAssignments)
-      .where(
-        input.profileIds.length > 0
-          ? and(eq(quizAssignments.quizId, quiz.id), notInArray(quizAssignments.profileId, input.profileIds))
-          : eq(quizAssignments.quizId, quiz.id),
-      );
-    if (input.profileIds.length > 0) {
-      await tx
-        .insert(quizAssignments)
-        .values(input.profileIds.map((profileId) => ({ quizId: quiz.id, profileId })))
-        .onConflictDoNothing();
-    }
-    return "saved";
-  });
 }
 
 export async function deleteQuiz(db: Database, quiz: QuizRow) {

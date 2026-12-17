@@ -42,7 +42,7 @@ function QuizListPage() {
       <PageBody>
         <PageTitle
           title="Your quizzes"
-          description={`Hi ${account.firstName}. Check each quiz, publish it, then give it to your children.`}
+          description={`Hi ${account.firstName}. Check each quiz, publish it, then assign it to your children.`}
           actions={quizzes.length > 0 && <QuizButtons canImport={account.isAppOwner} />}
         />
 
@@ -98,7 +98,9 @@ function QuizListPage() {
                           {quiz.status === "published" && (
                             <span className="flex items-center gap-1.5 text-muted-foreground">
                               <UsersIcon className="size-3.5" />
-                              {children.length > 0 ? `Given to ${children.join(", ")}` : "Not given to anyone yet"}
+                              {children.length > 0
+                                ? `Assigned to ${children.join(", ")}`
+                                : "Not assigned to anyone yet"}
                             </span>
                           )}
                         </span>

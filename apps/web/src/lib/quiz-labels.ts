@@ -61,3 +61,13 @@ export function timeLimitText(quiz: { durationMinutes: number | null; timeLimit:
 export function scoreText(attempt: { score: number | null; maxScore: number }): string {
   return attempt.score === null ? "Waiting to be marked" : `${attempt.score} out of ${attempt.maxScore}`;
 }
+
+export function agoText(iso: string, now: number): string {
+  const minutes = Math.max(0, Math.round((now - Date.parse(iso)) / 60_000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+  const days = Math.round(hours / 24);
+  return `${days} ${days === 1 ? "day" : "days"} ago`;
+}

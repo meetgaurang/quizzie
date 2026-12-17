@@ -3,10 +3,10 @@ import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-rout
 import { CircleAlertIcon, EllipsisIcon, EyeIcon, SendIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
 import { AppHeader, CrumbLink, CrumbPage, PageBody, PageTitle } from "@/components/page-header";
-import { AssignmentsForm } from "@/components/quiz/assignments-form";
 import { DeleteQuizDialog } from "@/components/quiz/delete-quiz-dialog";
 import { ContextCard, questionBlocks, usedByText } from "@/components/quiz/question-groups";
 import { QuestionReview } from "@/components/quiz/question-review";
+import { QuizChildren } from "@/components/quiz/quiz-children";
 import { QuizAboutForm, QuizAudienceForm } from "@/components/quiz/quiz-details-form";
 import { QuizSettingsForm } from "@/components/quiz/quiz-settings-form";
 import { QuizStatusBadge } from "@/components/quiz/quiz-status-badge";
@@ -219,7 +219,10 @@ function QuizReviewPage() {
               Questions <TabCount count={quiz.questions.length} />
             </TabsTrigger>
             <TabsTrigger value="children" className="gap-1 px-1 text-base sm:gap-1.5 sm:px-4">
-              Children <TabCount count={quiz.assignedProfileIds.length} />
+              Children
+              {account.profiles.length > 0 && (
+                <TabCount count={quiz.assignedProfileIds.length} of={account.profiles.length} ofLabel="assigned" />
+              )}
             </TabsTrigger>
             <TabsTrigger value="details" className="gap-1 px-1 text-base sm:gap-1.5 sm:px-4">
               Details
@@ -264,13 +267,13 @@ function QuizReviewPage() {
                 <CardTitle className="text-lg font-semibold">Who gets this quiz</CardTitle>
                 <CardDescription>
                   {quiz.status === "published"
-                    ? "Choose which of your children get this quiz."
-                    : "Publish this quiz to give it to your children."}
+                    ? "Assign it to your children, and reassign it once they've finished."
+                    : "Publish this quiz to assign it to your children."}
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 {quiz.status === "published" ? (
-                  <AssignmentsForm quiz={quiz} profiles={account.profiles} onSaved={reload} />
+                  <QuizChildren quiz={quiz} profiles={account.profiles} onChanged={reload} />
                 ) : (
                   <PublishFirst
                     unanswered={unanswered}

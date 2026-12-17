@@ -1,5 +1,4 @@
 import type { AvatarColor } from "@quizzie/contract";
-import type { ReactNode } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
@@ -16,21 +15,14 @@ const COLOR_CLASSES: Record<AvatarColor, string> = {
   fuchsia: "bg-fuchsia-200 text-fuchsia-900 dark:bg-fuchsia-900 dark:text-fuchsia-100",
 };
 
-type Props = {
-  name: string;
-  color: AvatarColor;
-  large?: boolean;
-  className?: string;
-  children?: ReactNode;
-};
+type Props = { name: string; color: AvatarColor };
 
-export function ChildAvatar({ name, color, large = false, className, children }: Props) {
+export function ChildAvatar({ name, color }: Props) {
   return (
-    <Avatar className={cn(large && "size-16", className)} aria-hidden>
-      <AvatarFallback className={cn("font-semibold", large && "text-2xl", COLOR_CLASSES[color])}>
+    <Avatar aria-hidden>
+      <AvatarFallback className={cn("font-semibold", COLOR_CLASSES[color])}>
         {name.trim()[0]?.toUpperCase() ?? "?"}
       </AvatarFallback>
-      {children}
     </Avatar>
   );
 }

@@ -43,6 +43,13 @@
       "when": 1797509150918,
       "tag": "0005_child-avatar-colours",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797509707723,
+      "tag": "0006_reassign",
+      "breakpoints": true
     }
   ]
 }

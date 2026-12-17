@@ -186,8 +186,23 @@ export function publishQuiz(quizId: string): Promise<ParentQuiz> {
   return sendForQuiz("POST", `${quizPath(quizId)}/publish`);
 }
 
-export function saveAssignments(quizId: string, profileIds: string[]): Promise<ParentQuiz> {
-  return sendForQuiz("PUT", `${quizPath(quizId)}/assignments`, { profileIds });
+const childPath = (quizId: string, profileId: string) =>
+  `${quizPath(quizId)}/children/${encodeURIComponent(profileId)}`;
+
+export function assignQuiz(quizId: string, profileId: string): Promise<ParentQuiz> {
+  return sendForQuiz("PUT", childPath(quizId, profileId));
+}
+
+export function unassignQuiz(quizId: string, profileId: string): Promise<ParentQuiz> {
+  return sendForQuiz("DELETE", childPath(quizId, profileId));
+}
+
+export function reassignQuiz(quizId: string, profileId: string): Promise<ParentQuiz> {
+  return sendForQuiz("POST", `${childPath(quizId, profileId)}/reassign`);
+}
+
+export function cancelReassign(quizId: string, profileId: string): Promise<ParentQuiz> {
+  return sendForQuiz("DELETE", `${childPath(quizId, profileId)}/reassign`);
 }
 
 export async function deleteQuiz(quizId: string): Promise<void> {

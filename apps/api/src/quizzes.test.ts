@@ -372,17 +372,20 @@ describe("publishing and giving a quiz to children", () => {
     const mia = (await alexApi("POST", "/profiles", { name: "Mia", birthYear: 2018 })).json().account.profiles[0];
     const ava = (await samApi("POST", "/profiles", { name: "Ava", birthYear: 2016 })).json().account.profiles[0];
     const quiz = await importSample(alexApi, "photosynthesis");
-    const url = `/quizzes/${quiz.quizId}/assignments`;
+    const child = (profileId: string) => `/quizzes/${quiz.quizId}/children/${profileId}`;
 
-    const draft = await alexApi("PUT", url, { profileIds: [mia.profileId] });
+    const draft = await alexApi("PUT", child(mia.profileId));
     expect(draft.statusCode).toBe(409);
     expect(draft.json().error).toBe("not_published");
 
     await alexApi("POST", `/quizzes/${quiz.quizId}/publish`);
-    expect((await alexApi("PUT", url, { profileIds: [ava.profileId] })).json().error).toBe("unknown_profile");
-    const given = (await alexApi("PUT", url, { profileIds: [mia.profileId] })).json().quiz;
+    expect((await alexApi("PUT", child(ava.profileId))).statusCode).toBe(404);
+    expect((await alexApi("PUT", child("not-a-uuid"))).statusCode).toBe(404);
+    const given = (await alexApi("PUT", child(mia.profileId))).json().quiz;
     expect(given).toMatchObject({ assignedProfileIds: [mia.profileId], quizVersion: 1 });
-    expect((await alexApi("PUT", url, { profileIds: [] })).json().quiz.assignedProfileIds).toEqual([]);
+    expect((await alexApi("PUT", child(mia.profileId))).json().quiz.assignedProfileIds).toEqual([mia.profileId]);
+    expect((await alexApi("DELETE", child(mia.profileId))).json().quiz.assignedProfileIds).toEqual([]);
+    expect((await alexApi("DELETE", child(ava.profileId))).statusCode).toBe(404);
   });
 
   it("deletes a quiz", async () => {

@@ -225,10 +225,10 @@ describe("a child's home", () => {
 
     const given = (await api("POST", "/quizzes/import", sample("photosynthesis"))).json().quiz;
     await api("POST", `/quizzes/${given.quizId}/publish`);
-    await api("PUT", `/quizzes/${given.quizId}/assignments`, { profileIds: [leo] });
+    await api("PUT", `/quizzes/${given.quizId}/children/${leo}`);
     const forMia = (await api("POST", "/quizzes/import", sample("shapes-and-fractions"))).json().quiz;
     await api("POST", `/quizzes/${forMia.quizId}/publish`);
-    await api("PUT", `/quizzes/${forMia.quizId}/assignments`, { profileIds: [mia] });
+    await api("PUT", `/quizzes/${forMia.quizId}/children/${mia}`);
     await api("POST", "/quizzes/import", sample("water-cycle"));
 
     const home = (await call("GET", "/child/home", undefined, deviceToken)).json();
@@ -254,7 +254,7 @@ async function giveQuiz(api: ParentApi, profileId: string, name = "photosynthesi
   const quiz = (await api("POST", "/quizzes/import", sample(name))).json().quiz;
   const published = await api("POST", `/quizzes/${quiz.quizId}/publish`);
   expect(published.statusCode, published.body).toBe(200);
-  await api("PUT", `/quizzes/${quiz.quizId}/assignments`, { profileIds: [profileId] });
+  await api("PUT", `/quizzes/${quiz.quizId}/children/${profileId}`);
   return quiz as { quizId: string; quizVersion: number; questions: QuizQuestion[] };
 }
 
@@ -372,24 +372,25 @@ describe("taking a quiz", () => {
     const mia = await addChild(api, "Mia");
     const device = await setUpDevice(api, leo);
     const quiz = await giveQuiz(api, leo);
-    await api("PUT", `/quizzes/${quiz.quizId}/assignments`, { profileIds: [leo, mia] });
+    await api("PUT", `/quizzes/${quiz.quizId}/children/${mia}`);
     const base = `/child/quizzes/${quiz.quizId}`;
     await call("POST", `${base}/attempt`, undefined, device);
     expect((await api("GET", `/quizzes/${quiz.quizId}`)).json().quiz.attemptsInProgress).toEqual([
       { profileId: leo, childName: "Leo", startedAt: expect.any(String) },
     ]);
 
-    const refused = await api("PUT", `/quizzes/${quiz.quizId}/assignments`, { profileIds: [mia] });
+    const refused = await api("DELETE", `/quizzes/${quiz.quizId}/children/${leo}`);
     expect(refused.statusCode).toBe(409);
     expect(refused.json()).toMatchObject({
       error: "child_mid_quiz",
-      message: expect.stringContaining("Leo has started"),
+      message: "Leo has started this quiz and can't be unassigned until it's submitted",
     });
     expect((await api("GET", `/quizzes/${quiz.quizId}`)).json().quiz.assignedProfileIds).toContain(leo);
-    expect((await api("PUT", `/quizzes/${quiz.quizId}/assignments`, { profileIds: [leo] })).statusCode).toBe(200);
+    const miaOff = await api("DELETE", `/quizzes/${quiz.quizId}/children/${mia}`);
+    expect(miaOff.json().quiz.assignedProfileIds).toEqual([leo]);
 
     await call("POST", `${base}/attempt/submit`, skipEverything(quiz.questions), device);
-    expect((await api("PUT", `/quizzes/${quiz.quizId}/assignments`, { profileIds: [] })).statusCode).toBe(200);
+    expect((await api("DELETE", `/quizzes/${quiz.quizId}/children/${leo}`)).statusCode).toBe(200);
     expect((await call("GET", base, undefined, device)).json().attempt.status).toBe("submitted");
   });
 
@@ -407,7 +408,7 @@ describe("taking a quiz", () => {
     }));
     await call("POST", `/child/quizzes/${done.quizId}/attempt/submit`, { answers: typed }, device);
     await call("POST", `/child/quizzes/${started.quizId}/attempt`, undefined, device);
-    await api("PUT", `/quizzes/${done.quizId}/assignments`, { profileIds: [] });
+    await api("DELETE", `/quizzes/${done.quizId}/children/${leo}`);
 
     const home = (await call("GET", "/child/home", undefined, device)).json();
     const state = (quizId: string) => home.quizzes.find((q: { quizId: string }) => q.quizId === quizId)?.attempt;
@@ -456,5 +457,88 @@ describe("taking a quiz", () => {
     const account = (await api("GET", "/me")).json().account.settings;
     await api("PUT", "/me/settings", { ...account, resultVisibility: "nothing" });
     expect((await seen()).marks).toBeNull();
+  });
+});
+
+describe("reassigning a quiz", () => {
+  const finishedQuiz = async () => {
+    const api = await signedIn(alex);
+    const leo = await addChild(api, "Leo");
+    const device = await setUpDevice(api, leo);
+    const quiz = await giveQuiz(api, leo);
+    const base = `/child/quizzes/${quiz.quizId}`;
+    const first = (await call("POST", `${base}/attempt`, undefined, device)).json().attempt;
+    await call("POST", `${base}/attempt/submit`, skipEverything(quiz.questions), device);
+    const reassignUrl = `/quizzes/${quiz.quizId}/children/${leo}/reassign`;
+    const parentQuiz = async () => (await api("GET", `/quizzes/${quiz.quizId}`)).json().quiz;
+    const home = async () =>
+      (await call("GET", "/child/home", undefined, device))
+        .json()
+        .quizzes.find((q: { quizId: string }) => q.quizId === quiz.quizId);
+    return { api, leo, device, quiz, base, first, reassignUrl, parentQuiz, home };
+  };
+
+  it("gives a finished quiz again as a new attempt on the current version, keeping the first", async () => {
+    const { api, leo, device, quiz, base, first, reassignUrl, parentQuiz, home } = await finishedQuiz();
+    expect((await parentQuiz()).finished).toEqual([
+      {
+        profileId: leo,
+        attemptsSubmitted: 1,
+        lastSubmittedAt: expect.any(String),
+        marks: expect.objectContaining({ maxScore: expect.any(Number) }),
+        next: "nothing",
+      },
+    ]);
+
+    const reassigned = await api("POST", reassignUrl);
+    expect(reassigned.statusCode).toBe(200);
+    expect(reassigned.json().quiz.finished[0].next).toBe("reassigned");
+    expect((await home()).attempt).toBeNull();
+    expect((await call("GET", base, undefined, device)).json()).toMatchObject({ attempt: null, result: null });
+
+    const first2 = quiz.questions.find((q) => q.type !== "descriptive");
+    if (!first2) throw new Error("Expected a question with its own points");
+    await api("PUT", `/quizzes/${quiz.quizId}/questions/${first2.id}/points`, { points: 40 });
+
+    const second = (await call("POST", `${base}/attempt`, undefined, device)).json();
+    expect(second.attempt.attemptId).not.toBe(first.attemptId);
+    expect(second.view.quizVersion).toBe(quiz.quizVersion + 1);
+    expect((await parentQuiz()).finished[0].next).toBe("taking_again");
+    expect((await api("POST", reassignUrl)).json().error).toBe("taking_it");
+
+    await call("POST", `${base}/attempt/submit`, skipEverything(quiz.questions), device);
+    const done = (await parentQuiz()).finished[0];
+    expect(done).toMatchObject({ attemptsSubmitted: 2, next: "nothing" });
+    expect(done.marks.maxScore).toBe((await home()).attempt.marks.maxScore);
+    expect((await call("POST", `${base}/attempt`, undefined, device)).statusCode).toBe(409);
+  });
+
+  it("can be cancelled until the child starts again", async () => {
+    const { api, device, base, reassignUrl, parentQuiz, home } = await finishedQuiz();
+    expect((await api("DELETE", reassignUrl)).json().error).toBe("not_reassigned");
+    await api("POST", reassignUrl);
+    const cancelled = await api("DELETE", reassignUrl);
+    expect(cancelled.statusCode).toBe(200);
+    expect((await parentQuiz()).finished[0].next).toBe("nothing");
+    expect((await home()).attempt.status).toBe("submitted");
+
+    await api("POST", reassignUrl);
+    await call("POST", `${base}/attempt`, undefined, device);
+    expect((await api("DELETE", reassignUrl)).json().error).toBe("taking_it");
+  });
+
+  it("gives the quiz back to a child who was taken off, and refuses children who haven't finished", async () => {
+    const { api, leo, quiz, reassignUrl, home } = await finishedQuiz();
+    await api("DELETE", `/quizzes/${quiz.quizId}/children/${leo}`);
+    expect((await home()).attempt.status).toBe("submitted");
+    await api("POST", reassignUrl);
+    expect((await api("GET", `/quizzes/${quiz.quizId}`)).json().quiz.assignedProfileIds).toEqual([leo]);
+    expect((await home()).attempt).toBeNull();
+
+    const mia = await addChild(api, "Mia");
+    expect((await api("POST", `/quizzes/${quiz.quizId}/children/${mia}/reassign`)).json().error).toBe("not_finished");
+    const bob = await signedIn(sam);
+    const other = await addChild(bob, "Bob");
+    expect((await api("POST", `/quizzes/${quiz.quizId}/children/${other}/reassign`)).statusCode).toBe(404);
   });
 });

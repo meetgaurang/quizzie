@@ -32,6 +32,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { AI_CALL_KINDS, AI_CALL_ORIGINS, AI_CALL_STATUSES } from "../ai/call-record.ts";
@@ -174,6 +175,7 @@ export const attempts = pgTable(
       .notNull()
       .references(() => childProfiles.id, { onDelete: "cascade" }),
     quizVersion: integer().notNull(),
+    attemptNumber: integer().notNull().default(1),
     status: attemptStatus().notNull().default("in_progress"),
     startedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     submittedAt: timestamp({ withTimezone: true }),
@@ -182,7 +184,10 @@ export const attempts = pgTable(
     awaitingMarking: boolean().notNull().default(false),
   },
   (table) => [
-    unique().on(table.quizId, table.profileId),
+    unique().on(table.quizId, table.profileId, table.attemptNumber),
+    uniqueIndex("attempts_one_in_progress")
+      .on(table.quizId, table.profileId)
+      .where(sql`${table.status} = 'in_progress'`),
     index().on(table.profileId),
     check(
       "attempts_submitted_check",
@@ -223,6 +228,7 @@ export const quizAssignments = pgTable(
     profileId: uuid()
       .notNull()
       .references(() => childProfiles.id, { onDelete: "cascade" }),
+    attemptsAllowed: integer().notNull().default(1),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [primaryKey({ columns: [table.quizId, table.profileId] }), index().on(table.profileId)],

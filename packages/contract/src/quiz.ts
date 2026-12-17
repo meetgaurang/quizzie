@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { descriptiveEvaluationSchema, resultVisibilitySchema, shortAnswerEvaluationSchema } from "./account.ts";
 import { SHORT_TEXT_LIMIT } from "./answers.ts";
+import { marksSchema } from "./attempt.ts";
 import { madeBySchema } from "./extraction-jobs.ts";
 import { quizLevelSchema } from "./level.ts";
 import { answerBasisProblems, contentProblems } from "./question-rules.ts";
@@ -31,6 +32,17 @@ export const attemptInProgressNoticeSchema = z.object({
   startedAt: z.iso.datetime({ offset: true }),
 });
 export type AttemptInProgressNotice = z.infer<typeof attemptInProgressNoticeSchema>;
+
+export const FINISHED_NEXT = ["nothing", "reassigned", "taking_again"] as const;
+
+export const finishedChildSchema = z.object({
+  profileId: z.uuid(),
+  attemptsSubmitted: z.number().int().positive(),
+  lastSubmittedAt: z.iso.datetime({ offset: true }),
+  marks: marksSchema,
+  next: z.enum(FINISHED_NEXT),
+});
+export type FinishedChild = z.infer<typeof finishedChildSchema>;
 export type QuizStatus = (typeof QUIZ_STATUSES)[number];
 
 export const pointsSchema = z
@@ -133,6 +145,7 @@ export const parentQuizSchema = z.object({
   settings: quizSettingsSchema,
   assignedProfileIds: z.array(z.uuid()),
   attemptsInProgress: z.array(attemptInProgressNoticeSchema),
+  finished: z.array(finishedChildSchema),
   contexts: z.array(storedContextSchema),
   questions: z.array(storedQuestionSchema),
   sources: z.array(sourceAssessmentSchema),
@@ -223,8 +236,3 @@ export const questionAnswerInputSchema = z.discriminatedUnion("type", [
   }),
 ]);
 export type QuestionAnswerInput = z.infer<typeof questionAnswerInputSchema>;
-
-export const quizAssignmentsInputSchema = z.object({
-  profileIds: z.array(z.uuid()).refine((ids) => new Set(ids).size === ids.length, "A child can be listed only once"),
-});
-export type QuizAssignmentsInput = z.infer<typeof quizAssignmentsInputSchema>;

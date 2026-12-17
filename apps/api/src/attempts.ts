@@ -3,6 +3,7 @@ import {
   type AttemptInProgressNotice,
   type AttemptState,
   type ChildQuizSummary,
+  type FinishedChild,
   type ResultView,
   type ResultVisibility,
   type Submission,
@@ -85,12 +86,38 @@ export async function findGivenQuiz(db: Database, profileId: string, quizId: str
   return row?.quiz ?? null;
 }
 
-export async function findAttempt(db: Database, profileId: string, quizId: string): Promise<AttemptRow | null> {
-  const [attempt] = await db
+function latestOf(rows: AttemptRow[]): AttemptRow | null {
+  return rows.reduce<AttemptRow | null>(
+    (latest, row) => (!latest || row.attemptNumber > latest.attemptNumber ? row : latest),
+    null,
+  );
+}
+
+function currentOf(rows: AttemptRow[], attemptsAllowed: number): AttemptRow | null {
+  const latest = latestOf(rows);
+  if (!latest || latest.status === "in_progress") return latest;
+  const submitted = rows.filter((row) => row.status === "submitted").length;
+  return submitted < attemptsAllowed ? null : latest;
+}
+
+async function attemptsAllowed(db: Database | Transaction, profileId: string, quizId: string): Promise<number> {
+  const [assignment] = await db
+    .select({ attemptsAllowed: quizAssignments.attemptsAllowed })
+    .from(quizAssignments)
+    .where(and(eq(quizAssignments.profileId, profileId), eq(quizAssignments.quizId, quizId)));
+  return assignment?.attemptsAllowed ?? 0;
+}
+
+function attemptsOf(db: Database | Transaction, profileId: string, quizId: string) {
+  return db
     .select()
     .from(attempts)
     .where(and(eq(attempts.profileId, profileId), eq(attempts.quizId, quizId)));
-  return attempt ?? null;
+}
+
+export async function findAttempt(db: Database, profileId: string, quizId: string): Promise<AttemptRow | null> {
+  const rows = await attemptsOf(db, profileId, quizId);
+  return currentOf(rows, await attemptsAllowed(db, profileId, quizId));
 }
 
 async function versionContent(db: Database, quiz: QuizRow, version: number): Promise<VersionContent> {
@@ -172,13 +199,20 @@ export async function startAttempt(db: Database, profileId: string, quizId: stri
       .where(eq(quizzes.id, quizId))
       .for("share");
     if (!quiz) throw new Error(`Quiz ${quizId} disappeared while starting an attempt`);
-    await tx.insert(attempts).values({ quizId, profileId, quizVersion: quiz.quizVersion }).onConflictDoNothing();
-    const [attempt] = await tx
+    const rows = await attemptsOf(tx, profileId, quizId);
+    const current = currentOf(rows, await attemptsAllowed(tx, profileId, quizId));
+    if (current) return current;
+    const attemptNumber = (latestOf(rows)?.attemptNumber ?? 0) + 1;
+    await tx
+      .insert(attempts)
+      .values({ quizId, profileId, quizVersion: quiz.quizVersion, attemptNumber })
+      .onConflictDoNothing();
+    const [started] = await tx
       .select()
       .from(attempts)
-      .where(and(eq(attempts.profileId, profileId), eq(attempts.quizId, quizId)));
-    if (!attempt) throw new Error(`Attempt on quiz ${quizId} disappeared`);
-    return attempt;
+      .where(and(eq(attempts.profileId, profileId), eq(attempts.quizId, quizId), eq(attempts.status, "in_progress")));
+    if (!started) throw new Error(`Attempt on quiz ${quizId} disappeared`);
+    return started;
   });
 }
 
@@ -219,30 +253,40 @@ export async function submitAttempt(
 }
 
 export async function listChildQuizzes(db: Database, child: ChildProfileRow): Promise<ChildQuizSummary[]> {
-  const profileId = child.id;
   const accountLevel = (await accountSettings(db, child)).resultVisibility;
   const given = await db
-    .select({ quiz: quizzes, attempt: attempts })
+    .select({ quiz: quizzes, attemptsAllowed: quizAssignments.attemptsAllowed })
     .from(quizAssignments)
     .innerJoin(quizzes, eq(quizzes.id, quizAssignments.quizId))
-    .leftJoin(attempts, and(eq(attempts.quizId, quizzes.id), eq(attempts.profileId, profileId)))
-    .where(and(eq(quizAssignments.profileId, profileId), eq(quizzes.status, "published")))
+    .where(and(eq(quizAssignments.profileId, child.id), eq(quizzes.status, "published")))
     .orderBy(asc(quizAssignments.createdAt));
-  const givenIds = new Set(given.map((row) => row.quiz.id));
-  const earlier = await db
+  const taken = await db
     .select({ quiz: quizzes, attempt: attempts })
     .from(attempts)
     .innerJoin(quizzes, eq(quizzes.id, attempts.quizId))
-    .where(and(eq(attempts.profileId, profileId), eq(attempts.status, "submitted")))
+    .where(eq(attempts.profileId, child.id))
     .orderBy(asc(attempts.submittedAt));
-  const rows = [...given, ...earlier.filter((row) => !givenIds.has(row.quiz.id))];
-  return rows.map(({ quiz, attempt }) => ({
-    quizId: quiz.id,
-    title: quiz.title,
-    questionCount: quiz.questions.length,
-    durationMinutes: quiz.durationMinutes,
-    attempt: attempt ? attemptState(attempt, quiz.resultVisibility ?? accountLevel) : null,
-  }));
+  const attemptsByQuiz = Map.groupBy(
+    taken.map((row) => row.attempt),
+    (attempt) => attempt.quizId,
+  );
+  const givenIds = new Set(given.map((row) => row.quiz.id));
+  const finishedEarlier = new Map(
+    taken
+      .filter((row) => !givenIds.has(row.quiz.id) && row.attempt.status === "submitted")
+      .map((row) => [row.quiz.id, row.quiz]),
+  );
+  const rows = [...given, ...[...finishedEarlier.values()].map((quiz) => ({ quiz, attemptsAllowed: 0 }))];
+  return rows.map(({ quiz, attemptsAllowed: allowed }) => {
+    const attempt = currentOf(attemptsByQuiz.get(quiz.id) ?? [], allowed);
+    return {
+      quizId: quiz.id,
+      title: quiz.title,
+      questionCount: quiz.questions.length,
+      durationMinutes: quiz.durationMinutes,
+      attempt: attempt ? attemptState(attempt, quiz.resultVisibility ?? accountLevel) : null,
+    };
+  });
 }
 
 export async function attemptsInProgress(db: Database, quizId: string): Promise<AttemptInProgressNotice[]> {
@@ -253,4 +297,115 @@ export async function attemptsInProgress(db: Database, quizId: string): Promise<
     .where(and(eq(attempts.quizId, quizId), eq(attempts.status, "in_progress")))
     .orderBy(asc(attempts.startedAt));
   return rows.map((row) => ({ ...row, startedAt: row.startedAt.toISOString() }));
+}
+
+export async function finishedChildren(db: Database, quizId: string): Promise<FinishedChild[]> {
+  const rows = await db
+    .select({ attempt: attempts, attemptsAllowed: quizAssignments.attemptsAllowed })
+    .from(attempts)
+    .leftJoin(
+      quizAssignments,
+      and(eq(quizAssignments.quizId, attempts.quizId), eq(quizAssignments.profileId, attempts.profileId)),
+    )
+    .where(eq(attempts.quizId, quizId))
+    .orderBy(asc(attempts.profileId), asc(attempts.attemptNumber));
+  const byChild = Map.groupBy(rows, (row) => row.attempt.profileId);
+  return [...byChild.entries()].flatMap(([profileId, childRows]) => {
+    const submitted = childRows.map((row) => row.attempt).filter((attempt) => attempt.status === "submitted");
+    const last = submitted.at(-1);
+    if (!last?.submittedAt) return [];
+    const allowed = childRows[0]?.attemptsAllowed ?? 0;
+    const taking = childRows.some((row) => row.attempt.status === "in_progress");
+    return [
+      {
+        profileId,
+        attemptsSubmitted: submitted.length,
+        lastSubmittedAt: last.submittedAt.toISOString(),
+        marks: {
+          score: last.awaitingMarking ? null : last.score,
+          maxScore: last.maxScore ?? 0,
+          awaitingMarking: last.awaitingMarking,
+        },
+        next: taking ? "taking_again" : allowed > submitted.length ? "reassigned" : "nothing",
+      },
+    ];
+  });
+}
+
+async function lockedAttempts(tx: Transaction, quiz: QuizRow, profileId: string) {
+  await tx.select({ id: quizzes.id }).from(quizzes).where(eq(quizzes.id, quiz.id)).for("update");
+  const [owned] = await tx
+    .select({ name: childProfiles.name })
+    .from(childProfiles)
+    .where(and(eq(childProfiles.id, profileId), eq(childProfiles.accountId, quiz.accountId ?? "")));
+  if (!owned) return null;
+  const rows = await attemptsOf(tx, profileId, quiz.id);
+  return {
+    name: owned.name,
+    submitted: rows.filter((row) => row.status === "submitted").length,
+    taking: rows.some((row) => row.status === "in_progress"),
+  };
+}
+
+export async function assignChild(
+  db: Database,
+  quiz: QuizRow,
+  profileId: string,
+): Promise<"assigned" | "unknown_profile"> {
+  return db.transaction(async (tx) => {
+    const found = await lockedAttempts(tx, quiz, profileId);
+    if (!found) return "unknown_profile";
+    await tx.insert(quizAssignments).values({ quizId: quiz.id, profileId }).onConflictDoNothing();
+    return "assigned";
+  });
+}
+
+export async function unassignChild(
+  db: Database,
+  quiz: QuizRow,
+  profileId: string,
+): Promise<"unassigned" | "unknown_profile" | { taking: string }> {
+  return db.transaction(async (tx) => {
+    const found = await lockedAttempts(tx, quiz, profileId);
+    if (!found) return "unknown_profile";
+    if (found.taking) return { taking: found.name };
+    await tx
+      .delete(quizAssignments)
+      .where(and(eq(quizAssignments.quizId, quiz.id), eq(quizAssignments.profileId, profileId)));
+    return "unassigned";
+  });
+}
+
+export type ReassignOutcome = "reassigned" | "unknown_profile" | "not_finished" | "taking_it";
+
+export async function reassign(db: Database, quiz: QuizRow, profileId: string): Promise<ReassignOutcome> {
+  return db.transaction(async (tx) => {
+    const found = await lockedAttempts(tx, quiz, profileId);
+    if (!found) return "unknown_profile";
+    if (found.taking) return "taking_it";
+    if (found.submitted === 0) return "not_finished";
+    const attemptsAllowed = found.submitted + 1;
+    await tx
+      .insert(quizAssignments)
+      .values({ quizId: quiz.id, profileId, attemptsAllowed })
+      .onConflictDoUpdate({ target: [quizAssignments.quizId, quizAssignments.profileId], set: { attemptsAllowed } });
+    return "reassigned";
+  });
+}
+
+export type CancelReassignOutcome = "cancelled" | "unknown_profile" | "not_reassigned" | "taking_it";
+
+export async function cancelReassign(db: Database, quiz: QuizRow, profileId: string): Promise<CancelReassignOutcome> {
+  return db.transaction(async (tx) => {
+    const found = await lockedAttempts(tx, quiz, profileId);
+    if (!found) return "unknown_profile";
+    if (found.taking) return "taking_it";
+    const allowed = await attemptsAllowed(tx, profileId, quiz.id);
+    if (found.submitted === 0 || allowed <= found.submitted) return "not_reassigned";
+    await tx
+      .update(quizAssignments)
+      .set({ attemptsAllowed: found.submitted })
+      .where(and(eq(quizAssignments.quizId, quiz.id), eq(quizAssignments.profileId, profileId)));
+    return "cancelled";
+  });
 }
