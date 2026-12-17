@@ -161,7 +161,7 @@ export function FillInBlanks({ question, answer, onChange }: Props<"fill_in_blan
           ))}
         </ul>
       )}
-      <p className="text-lg leading-[3.25rem]">
+      <div className="text-lg leading-[3.25rem]">
         {promptSegments(question.prompt).map((segment) => {
           if (segment.kind === "text") return <Fragment key={segment.key}>{segment.text}</Fragment>;
           const value = partText(answer?.blanks, segment.id);
@@ -188,7 +188,7 @@ export function FillInBlanks({ question, answer, onChange }: Props<"fill_in_blan
             />
           );
         })}
-      </p>
+      </div>
     </div>
   );
 }
