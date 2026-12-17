@@ -253,7 +253,9 @@ describe("child profiles", () => {
     expect(mia).toMatchObject({ name: "Mia", birthYear: 2018 });
 
     const renamed = await alexApi.send("PUT", `/profiles/${mia.profileId}`, { name: "Mia Rose", birthYear: 2017 });
-    expect(renamed.json().account.profiles).toEqual([{ profileId: mia.profileId, name: "Mia Rose", birthYear: 2017 }]);
+    expect(renamed.json().account.profiles).toEqual([
+      { profileId: mia.profileId, name: "Mia Rose", birthYear: 2017, avatarColor: mia.avatarColor },
+    ]);
 
     const removed = await alexApi.send("DELETE", `/profiles/${mia.profileId}`);
     expect(removed.json().account.profiles).toEqual([]);
@@ -269,6 +271,20 @@ describe("child profiles", () => {
     ).toBe(404);
     expect((await samApi.send("DELETE", `/profiles/${mia.profileId}`)).statusCode).toBe(404);
     expect((await alexApi.send("GET", "/me")).json().account.profiles).toEqual([mia]);
+  });
+
+  it("gives each child a colour their brothers and sisters don't have", async () => {
+    const alexApi = await signedIn(alex);
+    for (const name of ["Mia", "Leo", "Ava"]) await alexApi.send("POST", "/profiles", { name, birthYear: 2016 });
+    const profiles = (await alexApi.send("GET", "/me")).json().account.profiles;
+    const colours = profiles.map((profile: { avatarColor: string }) => profile.avatarColor);
+    expect(new Set(colours).size).toBe(3);
+
+    const leo = profiles.find((profile: { name: string }) => profile.name === "Leo");
+    await alexApi.send("DELETE", `/profiles/${leo.profileId}`);
+    await alexApi.send("POST", "/profiles", { name: "Zoe", birthYear: 2017 });
+    const after = (await alexApi.send("GET", "/me")).json().account.profiles;
+    expect(after.find((profile: { name: string }) => profile.name === "Zoe").avatarColor).toBe(leo.avatarColor);
   });
 
   it("answers 404 for a profile id that isn't a uuid", async () => {

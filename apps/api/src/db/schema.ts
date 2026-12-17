@@ -1,6 +1,7 @@
 import {
   type Answer,
   ATTEMPT_STATUSES,
+  AVATAR_COLORS,
   DESCRIPTIVE_EVALUATIONS,
   EXTRACTION_JOB_STATUSES,
   GRADED_BY,
@@ -36,6 +37,7 @@ import {
 import { AI_CALL_KINDS, AI_CALL_ORIGINS, AI_CALL_STATUSES } from "../ai/call-record.ts";
 
 export const resultVisibility = pgEnum("result_visibility", RESULT_VISIBILITIES);
+export const avatarColor = pgEnum("avatar_color", AVATAR_COLORS);
 export const timeLimit = pgEnum("time_limit", TIME_LIMITS);
 export const shortAnswerEvaluation = pgEnum("short_answer_evaluation", SHORT_ANSWER_EVALUATIONS);
 export const descriptiveEvaluation = pgEnum("descriptive_evaluation", DESCRIPTIVE_EVALUATIONS);
@@ -74,6 +76,7 @@ export const childProfiles = pgTable(
       .references(() => accounts.id, { onDelete: "cascade" }),
     name: text().notNull(),
     birthYear: smallint().notNull(),
+    avatarColor: avatarColor().notNull().default("sky"),
     deviceLinkVersion: integer().notNull().default(1),
     ...timestamps,
   },

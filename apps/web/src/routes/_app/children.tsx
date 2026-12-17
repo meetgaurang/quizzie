@@ -1,11 +1,11 @@
 import { MAX_CHILD_PROFILES } from "@quizzie/contract";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { PlusIcon, UsersIcon } from "lucide-react";
+import { ChildAvatar } from "@/components/child-avatar";
 import { ChildDevicesDialog } from "@/components/child-devices-dialog";
 import { ChildProfileDialog } from "@/components/child-profile-dialog";
 import { AppHeader, CrumbPage, PageBody, PageTitle } from "@/components/page-header";
 import { RemoveChildDialog } from "@/components/remove-child-dialog";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -55,9 +55,7 @@ function ChildrenPage() {
             <ul className="divide-y">
               {account.profiles.map((profile) => (
                 <li key={profile.profileId} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                  <Avatar>
-                    <AvatarFallback>{profile.name.trim()[0]?.toUpperCase() ?? "?"}</AvatarFallback>
-                  </Avatar>
+                  <ChildAvatar name={profile.name} color={profile.avatarColor} />
                   <span className="flex min-w-40 flex-1 items-center gap-2">
                     <span className="truncate font-medium">{profile.name}</span>
                     <Badge variant="secondary">{ageLabel(profile.birthYear)}</Badge>

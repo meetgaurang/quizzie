@@ -26,7 +26,7 @@ Expect: the new answer shows on the Questions tab, the quiz is marked Published,
 1. The quiz is published and given to Leo, who hasn't opened it.
 2. The parent changes the title, the duration and one question's points, saving each.
 
-Expect: no warning on save. The version in the page heading goes up. Leo's To do list shows the new title and duration, and when he starts, the start screen shows the new total points.
+Expect: no warning on save. The version in the page heading goes up. Leo's To do list shows the new title and duration, and when Leo starts, the start screen shows the new total points.
 
 **EDIT-3: Edit while a child is taking the quiz, and save anyway**
 1. The quiz is given to Leo and Mia. Leo starts it and answers a question.
@@ -35,7 +35,7 @@ Expect: no warning on save. The version in the page heading goes up. Leo's To do
 4. Leo carries on and submits.
 5. Mia starts the quiz and submits.
 
-Expect: Leo's quiz still shows the points he started with, and his score is out of the old total. Mia's quiz shows the new points and her score is out of the new total. After Leo submits, the note on the parent's page goes.
+Expect: Leo's quiz still shows the points Leo started with, and Leo's score is out of the old total. Mia's quiz shows the new points and Mia's score is out of the new total. After Leo submits, the note on the parent's page goes.
 
 **EDIT-4: Edit while a child is taking the quiz, and don't save**
 1. Leo has started the quiz.
@@ -44,7 +44,7 @@ Expect: Leo's quiz still shows the points he started with, and his score is out 
 Expect: the points and the version are unchanged. Leo carries on as normal.
 
 **EDIT-5: Edit after a child has submitted**
-1. Leo submits the quiz and sees his score.
+1. Leo submits the quiz and sees the score.
 2. The parent changes a question's answer and saves.
 
 Expect: no warning, since nobody is mid-quiz. Leo's Done list still shows the same score.
@@ -54,7 +54,7 @@ Expect: no warning, since nobody is mid-quiz. Leo's Done list still shows the sa
 2. On the Details tab, the parent turns off showing question points and saves.
 3. The parent then changes how short answers are marked and saves.
 
-Expect: step 2 saves without asking, and Leo no longer sees points on his questions after reopening the quiz. Step 3 asks first, because it changes how answers are marked.
+Expect: step 2 saves without asking, and Leo no longer sees points on the questions after reopening the quiz. Step 3 asks first, because it changes how answers are marked.
 
 ### Quiz edits: corner cases
 
@@ -63,10 +63,10 @@ Expect: step 2 saves without asking, and Leo no longer sees points on his questi
 | EDIT-C1 | Leo starts; the parent edits twice (version 2 → 3 → 4); Leo submits | Leo stays on version 2 and is marked against it. Only version 2 is kept as a copy, since nobody attempted version 3 |
 | EDIT-C2 | Leo submitted version 2 and Mia is mid-quiz on it; the parent edits; Mia submits | Leo's score is unchanged. Mia finishes and is marked on version 2 |
 | EDIT-C3 | Leo has the start screen open but hasn't tapped Start; the parent edits; Leo taps Start | Leo gets the new version |
-| EDIT-C4 | Leo is mid-quiz on a 15-minute enforced quiz; the parent changes it to 5 minutes | Leo keeps 15 minutes, because his version had 15 |
+| EDIT-C4 | Leo is mid-quiz on a 15-minute enforced quiz; the parent changes it to 5 minutes | Leo keeps 15 minutes, because Leo's version had 15 |
 | EDIT-C5 | Leo is mid-quiz; the parent re-saves an answer without changing it | The warning still asks. After Save anyway, the version stays the same |
 | EDIT-C6 | Leo's written answer is waiting to be marked; the parent edits the quiz | **To decide.** Today the save goes through and Leo's attempt stays on its own version. [Quizzes](data-and-accounts.md#quizzes) says such edits are blocked, a rule that was never built and may no longer be needed now that attempted versions are kept |
-| EDIT-C7 | The parent deletes a quiz that Leo is taking or has finished | **To decide:** block it, warn that children's results are deleted too, or keep the results. Today the quiz, Leo's attempt and his score are all deleted, and the confirm only says "children won't see it any more" |
+| EDIT-C7 | The parent deletes a quiz that Leo is taking or has finished | **To decide:** block it, warn that children's results are deleted too, or keep the results. Today the quiz, Leo's attempt and score are all deleted, and the confirm only says "children won't see it any more" |
 | EDIT-C8 | The parent tries to publish a quiz with an unanswered question (the water cycle sample) | Refused, listing the unanswered questions |
 | EDIT-C9 | The parent's sign-in has expired when they save an edit | "Your sign-in has expired. Sign in again, then try once more." Nothing is saved |
 
@@ -75,21 +75,21 @@ Expect: step 2 saves without asking, and Leo no longer sees points on his questi
 **ASSIGN-1: A draft has to be published first**
 1. On a draft quiz, the parent opens the Children tab.
 
-Expect: it asks the parent to publish first and lists no children to tick. Publishing opens the Children tab with Leo and Mia to choose from.
+Expect: it asks the parent to publish first and lists no children to choose. Publishing opens the Children tab with Leo and Mia to choose from.
 
 **ASSIGN-2: Give a quiz to one child**
-1. On a published quiz, the parent ticks Leo and saves.
+1. On a published quiz, the parent taps Leo's avatar and saves.
 
 Expect: "Saved." shows and the Children tab count is 1. Leo's To do list shows the quiz with its question count and duration. Mia's list doesn't.
 
 **ASSIGN-3: Give a quiz to both children**
-1. The parent ticks Leo and Mia and saves.
+1. The parent taps Leo's and Mia's avatars and saves.
 
 Expect: the quiz is in both children's To do lists, and each can start and submit it on their own device.
 
 **ASSIGN-4: Take a child off before they start**
 1. The quiz is given to Leo and Mia. Neither has opened it.
-2. The parent unticks Mia and saves.
+2. The parent taps Mia's avatar to take Mia off and saves.
 
 Expect: the quiz leaves Mia's To do list and stays in Leo's.
 
@@ -97,39 +97,40 @@ Expect: the quiz leaves Mia's To do list and stays in Leo's.
 1. The quiz is given to Leo and Mia. Leo starts it.
 2. The parent opens the Children tab.
 
-Expect: Leo's tick box is locked, with "Taking it now. You can take Leo off once it's submitted." Mia can still be unticked and saved.
+Expect: Leo's avatar stays selected with a lock, and the note below says "Leo is taking it now. You can take Leo off once it's submitted." Tapping Leo does nothing. Mia can still be taken off and saved.
 
 **ASSIGN-6: The child starts while the parent has the page open**
 1. The quiz is given to Leo. The parent opens the Children tab.
 2. Leo starts the quiz.
-3. The parent unticks Leo and saves.
+3. The parent taps Leo's avatar to take Leo off and saves.
 
-Expect: the save is refused with "Leo has started this quiz and can't be taken off until it's submitted". Leo's box ticks itself back and locks, and the note that Leo started the quiz appears. Leo can carry on and submit.
+Expect: the save is refused with "Leo has started this quiz and can't be taken off until it's submitted". Leo's avatar is selected again and locks, and the note that Leo started the quiz appears. Leo can carry on and submit.
 
 **ASSIGN-7: Take a child off after they've submitted**
 1. Leo submits the quiz.
-2. The parent unticks Leo and saves.
+2. The parent taps Leo's avatar to take Leo off and saves.
 
-Expect: the quiz stays in Leo's Done list with his score, and doesn't come back to his To do list.
+Expect: the quiz stays in Leo's Done list with the score, and doesn't come back to Leo's To do list.
 
 **ASSIGN-8: Give a quiz back after it was done**
 1. Leo submitted the quiz and was then taken off it.
-2. The parent ticks Leo again and saves.
+2. The parent taps Leo's avatar again and saves.
 
-Expect: the quiz stays in Leo's Done list with the same score. He can't take it again ([Re-assign](roadmap.md) is for later).
+Expect: the quiz stays in Leo's Done list with the same score. Leo can't take it again ([Re-assign](roadmap.md) is for later).
 
 ### Giving quizzes to children: corner cases
 
 | Id | Scenario | Expect |
 |---|---|---|
-| ASSIGN-C1 | Mia is taken off and given the quiz back, all before she opens it | It's back in her To do list as a new quiz |
-| ASSIGN-C2 | Mia has the start screen open; the parent takes her off; she taps Start | **To decide** the wording; it should tell her the quiz is no longer on her list. Today she sees "The quiz didn't start. Check you're online, then try again." |
-| ASSIGN-C3 | Leo is mid-quiz; his device is signed out and set up again | Carry on brings back his answers, which are kept on the device |
-| ASSIGN-C4 | Leo starts on one device and opens the quiz on another | Carry on continues the same attempt with blank answers. The time left counts from when he first started |
-| ASSIGN-C5 | Leo is mid-quiz on two different quizzes | His tick box is locked on both |
+| ASSIGN-C1 | Mia is taken off and given the quiz back, all before Mia opens it | It's back in Mia's To do list as a new quiz |
+| ASSIGN-C2 | Mia has the start screen open; the parent takes Mia off; Mia taps Start | **To decide** the wording; it should tell Mia the quiz is no longer on Mia's list. Today Mia sees "The quiz didn't start. Check you're online, then try again." |
+| ASSIGN-C3 | Leo is mid-quiz; Leo's device is signed out and set up again | Carry on brings back Leo's answers, which are kept on the device |
+| ASSIGN-C4 | Leo starts on one device and opens the quiz on another | Carry on continues the same attempt with blank answers. The time left counts from when Leo first started |
+| ASSIGN-C5 | Leo is mid-quiz on two different quizzes | Leo's avatar is locked on both |
 | ASSIGN-C6 | The parent opens the Children tab and changes nothing | Save stays greyed out |
-| ASSIGN-C7 | The parent removes Leo's profile while he is mid-quiz or has results | **To decide:** block it, or warn that his results are deleted too. Today his devices, attempts and scores are all deleted, and the confirm only says "Leo's profile will be deleted" |
-| ASSIGN-C8 | The parent takes Leo off at the same moment he taps Start | Leo can still finish and submit. Accepted, since such clashes are rare |
+| ASSIGN-C7 | The parent removes Leo's profile while Leo is mid-quiz or has results | **To decide:** block it, or warn that Leo's results are deleted too. Today Leo's devices, attempts and scores are all deleted, and the confirm only says "Leo's profile will be deleted" |
+| ASSIGN-C8 | The parent takes Leo off at the same moment Leo taps Start | Leo can still finish and submit. Accepted, since such clashes are rare |
+| ASSIGN-C9 | The parent looks at "Who gets this quiz" | Each child is a large round avatar with their initial in their own colour, the same colour as on the Children page and in their own sidebar. A chosen child has a ring and a tick; the others are faded |
 
 ## Taking a quiz
 
@@ -162,25 +163,25 @@ Expect: each Next and Back moves exactly one question. Questions 3 to 5 show the
 These start from Leo having submitted a quiz in which some answers are right, some partly right, some wrong, and a written answer is waiting to be marked.
 
 **RESULT-1: Results and answers by default**
-1. A new parent signs up, adds Leo, gives him a quiz, and Leo submits it.
+1. A new parent signs up, adds Leo, gives Leo a quiz, and Leo submits it.
 
 Expect: straight after Submit, Leo sees "You've done this quiz", that some answers need marking, and every question with Correct, Partly right, Not right or Waiting to be marked. Each question shows its text and Leo's answer, and the correct answer when Leo's isn't fully right. Leo's Done list shows "Waiting to be marked".
 
 **RESULT-2: Score and results**
 1. The parent sets the quiz's results to "Score and results".
-2. Leo opens the quiz from his Done list.
+2. Leo opens the quiz from the Done list.
 
 Expect: the same list of questions with how each went, but no question text, answers or correct answers.
 
 **RESULT-3: Score only**
 1. The parent sets the quiz's results to "Score only".
-2. Leo opens the quiz from his Done list.
+2. Leo opens the quiz from the Done list.
 
 Expect: "You've done this quiz" with the score, or that some answers need marking, and no list of questions.
 
 **RESULT-4: Nothing**
 1. The parent sets the quiz's results to "Nothing, only that it's done".
-2. Leo opens his Done list, then the quiz.
+2. Leo opens the Done list, then the quiz.
 
 Expect: the Done list says "Done" with no score. The quiz says "Your answers are in", with no score and no questions.
 
@@ -194,46 +195,46 @@ Expect: Leo sees the score only. When the parent then sets the quiz to "Score, r
 
 | Id | Scenario | Expect |
 |---|---|---|
-| RESULT-C1 | The parent changes the results setting after Leo has submitted | Leo sees the new level the next time he opens the quiz or his Done list. Past attempts follow the setting as it is now |
-| RESULT-C2 | The parent edits the quiz after Leo submitted it | Leo's results still show the questions and answers of the version he took |
+| RESULT-C1 | The parent changes the results setting after Leo has submitted | Leo sees the new level the next time Leo opens the quiz or the Done list. Past attempts follow the setting as it is now |
+| RESULT-C2 | The parent edits the quiz after Leo submitted it | Leo's results still show the questions and answers of the version Leo took |
 | RESULT-C3 | The quiz runs out of time and is sent for Leo | The result screen says "Time's up! Your answers are in" and shows what the level allows |
-| RESULT-C4 | Leo skipped a question | It shows "Not answered" as his answer, and the correct answer |
-| RESULT-C5 | Leo never moved the items of an ordering question | His answer shows the order he saw them in, which is how it was marked |
+| RESULT-C4 | Leo skipped a question | It shows "Not answered" as Leo's answer, and the correct answer |
+| RESULT-C5 | Leo never moved the items of an ordering question | Leo's answer shows the order Leo saw them in, which is how it was marked |
 | RESULT-C6 | A fill-in-the-blanks question | The blanks are numbered in the question, and the answers list each numbered blank |
-| RESULT-C7 | A written answer with "Score, results and answers" | Leo sees his answer and "Waiting to be marked", or his points once marked. There is no correct answer, and the model answer and rubric are never shown |
+| RESULT-C7 | A written answer with "Score, results and answers" | Leo sees the answer and "Waiting to be marked", or the points once marked. There is no correct answer, and the model answer and rubric are never shown |
 | RESULT-C8 | An existing account from before "Score, results and answers" became the default | It keeps the setting it already had |
 
 ## The child's menu and sidebar
 
 **CHILD-1: Finding quizzes**
-1. Leo has one quiz to do and one done. He opens Quizzie on a wide screen.
+1. Leo has one quiz to do and one done. Leo opens Quizzie on a wide screen.
 
 Expect: the sidebar shows To do with 1 and Done with 1. To do says "Hi Leo!" and lists the quiz to do. Done lists the finished one with its score as the result setting allows.
 
 **CHILD-2: The sidebar gets out of the way during a quiz**
 1. On a wide screen, Leo opens a quiz and taps Start.
-2. He opens the sidebar, answers a question, closes it, then submits.
+2. Leo opens the sidebar, answers a question, closes it, then submits.
 
 Expect: the sidebar is open on the start screen and collapses at Start. Opening it during the quiz works and Next doesn't close it. After Submit, the result screen shows with the sidebar open, To do shows 0 and Done shows 2.
 
 **CHILD-3: Changing text size and appearance**
-1. Leo opens his menu at the bottom of the sidebar, picks Larger text and Dark.
+1. Leo opens the child's menu at the bottom of the sidebar, picks Larger text and Dark.
 
 Expect: the change applies straight away, also during a quiz, and is still there after reloading the page on that device.
 
 **CHILD-4: Phones**
 1. At phone width, Leo taps the menu button and picks Done.
 
-Expect: the sidebar opens as a drawer, closes when he picks Done, and the Done list shows.
+Expect: the sidebar opens as a drawer, closes when Leo picks Done, and the Done list shows.
 
 ### The child's menu and sidebar: corner cases
 
 | Id | Scenario | Expect |
 |---|---|---|
 | CHILD-C1 | Leo has closed the sidebar himself, then starts and submits a quiz | It stays closed after Submit |
-| CHILD-C2 | Leo opens the sidebar mid-quiz and picks To do | He leaves the quiz, and the sidebar goes back to how he usually has it. His answers are kept on the device, and Carry on brings them back |
-| CHILD-C3 | Leo taps Sign out in his menu, then "Stay signed in" | Nothing changes |
-| CHILD-C4 | Leo signs out from his menu | The device shows "This device isn't set up yet", and the parent's Devices list no longer shows it |
-| CHILD-C5 | Leo has nothing given to him yet | To do says quizzes from his parent will show up there, and both counts are 0 |
-| CHILD-C6 | Everything given to Leo is done | To do says "All done. Nice work!" with a button to see what he's done |
+| CHILD-C2 | Leo opens the sidebar mid-quiz and picks To do | Leo leaves the quiz, and the sidebar goes back to how Leo usually has it. Leo's answers are kept on the device, and Carry on brings them back |
+| CHILD-C3 | Leo taps Sign out in the child's menu, then "Stay signed in" | Nothing changes |
+| CHILD-C4 | Leo signs out from the child's menu | The device shows "This device isn't set up yet", and the parent's Devices list no longer shows it |
+| CHILD-C5 | Leo has nothing given yet | To do says quizzes from the parent will show up there, and both counts are 0 |
+| CHILD-C6 | Everything given to Leo is done | To do says "All done. Nice work!" with a button to see what's been done |
 

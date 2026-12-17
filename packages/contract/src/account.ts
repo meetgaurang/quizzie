@@ -55,10 +55,26 @@ export const accountSettingsSchema = z.object({
 });
 export type AccountSettings = z.infer<typeof accountSettingsSchema>;
 
+export const AVATAR_COLORS = [
+  "sky",
+  "violet",
+  "teal",
+  "orange",
+  "pink",
+  "lime",
+  "indigo",
+  "yellow",
+  "cyan",
+  "fuchsia",
+] as const;
+export const avatarColorSchema = z.enum(AVATAR_COLORS);
+export type AvatarColor = z.infer<typeof avatarColorSchema>;
+
 export const childProfileSchema = z.object({
   profileId: z.uuid(),
   name: z.string().min(1),
   birthYear: z.number().int(),
+  avatarColor: avatarColorSchema,
 });
 export type ChildProfile = z.infer<typeof childProfileSchema>;
 

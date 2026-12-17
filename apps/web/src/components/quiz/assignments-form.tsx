@@ -1,9 +1,12 @@
 import type { ChildProfile, ParentQuiz } from "@quizzie/contract";
 import { Link } from "@tanstack/react-router";
+import { CheckIcon, LockIcon } from "lucide-react";
 import { useState } from "react";
+import { ChildAvatar } from "@/components/child-avatar";
+import { AvatarBadge } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { ApiError, errorText, saveAssignments } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 type Props = { quiz: ParentQuiz; profiles: ChildProfile[]; onSaved: () => Promise<void> };
 
@@ -49,29 +52,54 @@ export function AssignmentsForm({ quiz, profiles, onSaved }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <ul className="flex flex-col gap-3">
-        {profiles.map((profile) => (
-          <li key={profile.profileId}>
-            <label htmlFor={`assign-${profile.profileId}`} className="flex items-start gap-3 text-sm">
-              <Checkbox
-                id={`assign-${profile.profileId}`}
-                checked={chosen.includes(profile.profileId)}
-                disabled={midQuiz.has(profile.profileId)}
-                aria-describedby={midQuiz.has(profile.profileId) ? `mid-quiz-${profile.profileId}` : undefined}
-                onCheckedChange={(checked) => toggle(profile.profileId, checked)}
-              />
-              <span className="flex flex-col gap-0.5">
-                {profile.name}
-                {midQuiz.has(profile.profileId) && (
-                  <span id={`mid-quiz-${profile.profileId}`} className="text-muted-foreground">
-                    Taking it now. You can take {profile.name} off once it's submitted.
-                  </span>
+      <ul className="flex flex-wrap gap-x-3 gap-y-4">
+        {profiles.map((profile) => {
+          const locked = midQuiz.has(profile.profileId);
+          const on = chosen.includes(profile.profileId);
+          return (
+            <li key={profile.profileId}>
+              <label
+                className={cn(
+                  "group flex w-20 flex-col items-center gap-2 rounded-xl p-1 text-sm has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+                  locked ? "cursor-not-allowed" : "cursor-pointer",
                 )}
-              </span>
-            </label>
-          </li>
-        ))}
+              >
+                <input
+                  type="checkbox"
+                  className="sr-only"
+                  checked={on}
+                  disabled={locked}
+                  aria-describedby={locked ? "mid-quiz-note" : undefined}
+                  onChange={(event) => toggle(profile.profileId, event.target.checked)}
+                />
+                <ChildAvatar
+                  name={profile.name}
+                  color={profile.avatarColor}
+                  large
+                  className={cn(
+                    "transition-[opacity,box-shadow]",
+                    on ? "ring-3 ring-primary ring-offset-2 ring-offset-card" : "opacity-40 group-hover:opacity-70",
+                  )}
+                >
+                  {on && (
+                    <AvatarBadge className="size-6! bg-primary ring-card [&>svg]:size-3.5!">
+                      {locked ? <LockIcon /> : <CheckIcon />}
+                    </AvatarBadge>
+                  )}
+                </ChildAvatar>
+                <span className={cn("w-full truncate text-center", on ? "font-medium" : "text-muted-foreground")}>
+                  {profile.name}
+                </span>
+              </label>
+            </li>
+          );
+        })}
       </ul>
+      {midQuiz.size > 0 && (
+        <p id="mid-quiz-note" className="text-sm text-muted-foreground">
+          {midQuizNote(profiles.filter((profile) => midQuiz.has(profile.profileId)).map((profile) => profile.name))}
+        </p>
+      )}
       <div className="flex items-center gap-3">
         <Button variant="outline" onClick={() => void save()} disabled={!changed || pending}>
           {pending ? "Saving…" : "Save"}
@@ -87,4 +115,11 @@ export function AssignmentsForm({ quiz, profiles, onSaved }: Props) {
       </div>
     </div>
   );
+}
+
+function midQuizNote(names: string[]): string {
+  const [only] = names;
+  if (names.length === 1 && only) return `${only} is taking it now. You can take ${only} off once it's submitted.`;
+  const who = `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  return `${who} are taking it now. You can take them off once they've submitted it.`;
 }

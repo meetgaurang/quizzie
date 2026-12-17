@@ -58,6 +58,7 @@ Quizzie collects only the personal details it uses:
 - `birthYear` must make the child between 1 and 60 years old. The range is deliberately wide, so Quizzie doesn't assume who the learner is.
 - Names can be up to 50 characters and the city up to 100.
 - An account can have up to 10 child profiles (`MAX_CHILD_PROFILES` in the contract), which can be raised later.
+- **Each child has a colour** (`avatarColor`), shown as a round avatar with their initial on the Children page, in "Who gets this quiz" (where the parent taps a child's avatar to choose them) and in the child's own sidebar. It's chosen when the child is added, as the first of the 10 colours (`AVATAR_COLORS` in the contract) that no brother or sister has, so children in a family never share one while there are 10 or fewer. It never changes after that; a removed child's colour is free for the next child added.
 - **Removing a child profile deletes it** and signs out the child's devices. Once attempts exist, it will also delete that child's attempts and results, and the confirmation will say so.
 - Not collected: street address, phone number, and a child's last name, full date of birth, school or photo. If paid plans arrive, the payment provider collects the billing address.
 
@@ -103,7 +104,7 @@ A child takes quizzes on a device the parent sets up for them, such as their own
 
 - A quiz must be published before it can be given to children, so a child always sees every quiz given to them. On a draft, the quiz's Children tab asks the parent to publish it first, and publishing opens that tab.
 - A child takes each quiz once. After submitting, the quiz moves to their **Done** list for good, with its score or "Waiting to be marked". Giving it to the child again later is on the [Roadmap](roadmap.md) (Re-assign).
-- A child can't be taken off a quiz they've started and not submitted. Their tick box is locked, with "Taking it now", until they submit.
+- A child can't be taken off a quiz they've started and not submitted. Their avatar in "Who gets this quiz" stays selected and locked, with a note that they're taking it now, until they submit.
 - Taking a child off removes the quiz from their To do list. A submitted attempt stays in their Done list, and giving the quiz back never gives them a new attempt.
 - Changing who a quiz is given to doesn't change its questions, so it doesn't increment `quizVersion`.
 

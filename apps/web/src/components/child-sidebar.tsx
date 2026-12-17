@@ -1,10 +1,10 @@
-import type { ChildHome } from "@quizzie/contract";
+import type { AvatarColor, ChildHome } from "@quizzie/contract";
 import { Link, useMatchRoute } from "@tanstack/react-router";
 import { ChevronsUpDownIcon, CircleCheckIcon, ListTodoIcon, LogOutIcon, SparklesIcon } from "lucide-react";
 import { useState } from "react";
+import { ChildAvatar } from "@/components/child-avatar";
 import { DisplayMenuGroups } from "@/components/display-menu";
 import { SignOutDeviceDialog } from "@/components/sign-out-device-dialog";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -82,25 +82,23 @@ export function ChildSidebar({ home }: { home: ChildHome }) {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        <ChildMenu childName={home.childName} />
+        <ChildMenu childName={home.childName} avatarColor={home.avatarColor} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );
 }
 
-function ChildSummary({ childName }: { childName: string }) {
+function ChildSummary({ childName, avatarColor }: { childName: string; avatarColor: AvatarColor }) {
   return (
     <>
-      <Avatar className="rounded-lg">
-        <AvatarFallback className="rounded-lg">{childName.trim()[0]?.toUpperCase() ?? "?"}</AvatarFallback>
-      </Avatar>
+      <ChildAvatar name={childName} color={avatarColor} />
       <span className="truncate text-left text-sm font-medium">{childName}</span>
     </>
   );
 }
 
-function ChildMenu({ childName }: { childName: string }) {
+function ChildMenu({ childName, avatarColor }: { childName: string; avatarColor: AvatarColor }) {
   const { isMobile } = useSidebar();
   const [signingOut, setSigningOut] = useState(false);
   return (
@@ -108,14 +106,14 @@ function ChildMenu({ childName }: { childName: string }) {
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="aria-expanded:bg-muted" />}>
-            <ChildSummary childName={childName} />
+            <ChildSummary childName={childName} avatarColor={avatarColor} />
             <ChevronsUpDownIcon className="ml-auto size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="min-w-56" side={isMobile ? "top" : "right"} align="end" sideOffset={4}>
             <DropdownMenuGroup>
               <DropdownMenuLabel className="p-0 font-normal">
                 <span className="flex items-center gap-2 px-1 py-1.5">
-                  <ChildSummary childName={childName} />
+                  <ChildSummary childName={childName} avatarColor={avatarColor} />
                 </span>
               </DropdownMenuLabel>
             </DropdownMenuGroup>

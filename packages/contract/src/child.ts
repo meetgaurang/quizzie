@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { avatarColorSchema } from "./account.ts";
 import { attemptStateSchema } from "./attempt.ts";
 
 export const deviceLinkSchema = z.object({ token: z.string().min(1) });
@@ -44,6 +45,7 @@ export type ChildQuizSummary = z.infer<typeof childQuizSummarySchema>;
 
 export const childHomeSchema = z.object({
   childName: z.string(),
+  avatarColor: avatarColorSchema,
   quizzes: z.array(childQuizSummarySchema),
 });
 export type ChildHome = z.infer<typeof childHomeSchema>;

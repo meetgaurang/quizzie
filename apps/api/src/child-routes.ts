@@ -154,7 +154,11 @@ export function registerChildRoutes(
   app.get("/child/home", async (request, reply) => {
     const child = await requireChild(request, reply);
     if (!child) return reply;
-    return childHomeSchema.parse({ childName: child.name, quizzes: await listChildQuizzes(db, child) });
+    return childHomeSchema.parse({
+      childName: child.name,
+      avatarColor: child.avatarColor,
+      quizzes: await listChildQuizzes(db, child),
+    });
   });
 
   app.get("/child/quizzes/:quizId", async (request, reply) => {

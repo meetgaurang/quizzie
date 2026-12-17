@@ -1,3 +1,4 @@
+import { AVATAR_COLORS } from "@quizzie/contract";
 import { DEV_IDENTITIES } from "../auth/dev-identities.ts";
 import { loadConfig } from "../config.ts";
 import { createDatabase } from "./client.ts";
@@ -28,7 +29,11 @@ try {
         return;
       }
       if (children.length > 0) {
-        await tx.insert(childProfiles).values(children.map((child) => ({ accountId: account.id, ...child })));
+        await tx
+          .insert(childProfiles)
+          .values(
+            children.map((child, index) => ({ accountId: account.id, ...child, avatarColor: AVATAR_COLORS[index] })),
+          );
       }
       console.log(`Seeded ${identity.displayName} with ${children.length} child profile(s)`);
     });

@@ -2,6 +2,8 @@ import {
   type Account,
   type AccountDetailsInput,
   type AccountSettings,
+  AVATAR_COLORS,
+  type AvatarColor,
   type ChildProfileInput,
   MAX_CHILD_PROFILES,
 } from "@quizzie/contract";
@@ -44,6 +46,12 @@ export async function updateAccountSettings(db: Database, accountId: string, set
   await db.update(accounts).set(settings).where(eq(accounts.id, accountId));
 }
 
+export function nextAvatarColor(used: AvatarColor[]): AvatarColor {
+  return (
+    AVATAR_COLORS.find((color) => !used.includes(color)) ?? AVATAR_COLORS[used.length % AVATAR_COLORS.length] ?? "sky"
+  );
+}
+
 export async function addChildProfile(
   db: Database,
   accountId: string,
@@ -54,7 +62,12 @@ export async function addChildProfile(
     if ((await tx.$count(childProfiles, eq(childProfiles.accountId, accountId))) >= MAX_CHILD_PROFILES) {
       return "limit_reached";
     }
-    await tx.insert(childProfiles).values({ accountId, ...profile });
+    const siblings = await tx
+      .select({ avatarColor: childProfiles.avatarColor })
+      .from(childProfiles)
+      .where(eq(childProfiles.accountId, accountId));
+    const avatarColor = nextAvatarColor(siblings.map((sibling) => sibling.avatarColor));
+    await tx.insert(childProfiles).values({ accountId, ...profile, avatarColor });
     return "added";
   });
 }
@@ -103,6 +116,11 @@ export function toAccountView(account: AccountRow, profiles: ChildProfileRow[], 
       allowAnswerUpload: account.allowAnswerUpload,
       showQuestionPoints: account.showQuestionPoints,
     },
-    profiles: profiles.map((profile) => ({ profileId: profile.id, name: profile.name, birthYear: profile.birthYear })),
+    profiles: profiles.map((profile) => ({
+      profileId: profile.id,
+      name: profile.name,
+      birthYear: profile.birthYear,
+      avatarColor: profile.avatarColor,
+    })),
   };
 }
