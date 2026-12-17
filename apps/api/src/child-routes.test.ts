@@ -248,7 +248,7 @@ it("doesn't treat a parent's sign-in as a child's device", async () => {
   expect((await call("GET", "/child/home", undefined, token)).statusCode).toBe(401);
 });
 
-type QuizQuestion = { id: string; type: string; points: number; correctOptionId?: string };
+type QuizQuestion = { id: string; type: string; prompt: string; points: number; correctOptionId?: string };
 
 async function giveQuiz(api: ParentApi, profileId: string, name = "photosynthesis") {
   const quiz = (await api("POST", "/quizzes/import", sample(name))).json().quiz;
@@ -292,10 +292,18 @@ describe("taking a quiz", () => {
     const maxScore = quiz.questions.reduce((sum, q) => sum + q.points, 0);
     expect(submitted.json().attempt).toMatchObject({
       status: "submitted",
-      score: single.points,
-      maxScore,
-      awaitingMarking: false,
+      marks: { score: single.points, maxScore, awaitingMarking: false },
     });
+    const { result } = submitted.json();
+    expect(result.level).toBe("score_results_and_answers");
+    expect(result.questions).toHaveLength(quiz.questions.length);
+    const singleNumber = quiz.questions.indexOf(single) + 1;
+    expect(result.questions[singleNumber - 1]).toMatchObject({
+      number: singleNumber,
+      outcome: { kind: "result", result: "correct" },
+      prompt: single.prompt,
+    });
+    expect(JSON.stringify(result)).not.toMatch(/explanation|modelAnswer|rubric|acceptedAnswers/);
 
     const twice = await call("POST", `${base}/attempt/submit`, { answers }, device);
     expect(twice.json().attempt.attemptId).toBe(started.attempt.attemptId);
@@ -353,7 +361,8 @@ describe("taking a quiz", () => {
     const carryOn = (await call("GET", base, undefined, device)).json();
     expect(carryOn.view.quizVersion).toBe(quiz.quizVersion);
     const submitted = (await call("POST", `${base}/attempt/submit`, skipEverything(quiz.questions), device)).json();
-    expect(submitted.attempt.maxScore).toBe(quiz.questions.reduce((sum, q) => sum + q.points, 0));
+    expect(submitted.attempt.marks.maxScore).toBe(quiz.questions.reduce((sum, q) => sum + q.points, 0));
+    expect(submitted.result.questions).toHaveLength(quiz.questions.length);
     expect((await api("GET", `/quizzes/${quiz.quizId}`)).json().quiz.attemptsInProgress).toEqual([]);
   });
 
@@ -404,6 +413,48 @@ describe("taking a quiz", () => {
     const state = (quizId: string) => home.quizzes.find((q: { quizId: string }) => q.quizId === quizId)?.attempt;
     expect(state(untouched.quizId)).toBeNull();
     expect(state(started.quizId)).toMatchObject({ status: "in_progress" });
-    expect(state(done.quizId)).toMatchObject({ status: "submitted", awaitingMarking: true, score: null });
+    expect(state(done.quizId)).toMatchObject({
+      status: "submitted",
+      marks: { awaitingMarking: true, score: null },
+    });
+  });
+
+  it("shows a child only what the result setting allows", async () => {
+    const api = await signedIn(alex);
+    const leo = await addChild(api, "Leo");
+    const device = await setUpDevice(api, leo);
+    const quiz = await giveQuiz(api, leo);
+    const base = `/child/quizzes/${quiz.quizId}`;
+    await call("POST", `${base}/attempt`, undefined, device);
+    await call("POST", `${base}/attempt/submit`, skipEverything(quiz.questions), device);
+
+    const seen = async () => {
+      const page = (await call("GET", base, undefined, device)).json();
+      const home = (await call("GET", "/child/home", undefined, device)).json();
+      const listed = home.quizzes.find((q: { quizId: string }) => q.quizId === quiz.quizId).attempt;
+      return { marks: page.attempt.marks, listed: listed.marks, result: page.result };
+    };
+    const settings = (await api("GET", `/quizzes/${quiz.quizId}`)).json().quiz.settings;
+    const setQuizLevel = (resultVisibility: string | null) =>
+      api("PUT", `/quizzes/${quiz.quizId}/settings`, { ...settings, resultVisibility });
+
+    await setQuizLevel("nothing");
+    expect(await seen()).toEqual({ marks: null, listed: null, result: { level: "nothing" } });
+
+    await setQuizLevel("score_only");
+    const scoreOnly = await seen();
+    expect(scoreOnly.result).toEqual({ level: "score_only" });
+    expect(scoreOnly.marks).toMatchObject({ maxScore: expect.any(Number) });
+    expect(scoreOnly.listed).toEqual(scoreOnly.marks);
+
+    await setQuizLevel("score_and_results");
+    const results = (await seen()).result;
+    expect(results.questions[0]).toEqual({ number: 1, outcome: expect.any(Object) });
+
+    await setQuizLevel(null);
+    expect((await seen()).result.level).toBe("score_results_and_answers");
+    const account = (await api("GET", "/me")).json().account.settings;
+    await api("PUT", "/me/settings", { ...account, resultVisibility: "nothing" });
+    expect((await seen()).marks).toBeNull();
   });
 });

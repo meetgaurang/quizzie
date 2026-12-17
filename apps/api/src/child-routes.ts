@@ -22,6 +22,8 @@ import {
   findGivenQuiz,
   listChildQuizzes,
   quizViewFor,
+  resultLevel,
+  resultViewFor,
   startAttempt,
   submitAttempt,
 } from "./attempts.ts";
@@ -152,7 +154,7 @@ export function registerChildRoutes(
   app.get("/child/home", async (request, reply) => {
     const child = await requireChild(request, reply);
     if (!child) return reply;
-    return childHomeSchema.parse({ childName: child.name, quizzes: await listChildQuizzes(db, child.id) });
+    return childHomeSchema.parse({ childName: child.name, quizzes: await listChildQuizzes(db, child) });
   });
 
   app.get("/child/quizzes/:quizId", async (request, reply) => {
@@ -165,9 +167,11 @@ export function registerChildRoutes(
       (await findGivenQuiz(db, child.id, params.data.quizId)) ??
       (attempt ? ((await db.select().from(quizzes).where(eq(quizzes.id, attempt.quizId)))[0] ?? null) : null);
     if (!quiz) return reply.code(404).send(QUIZ_NOT_GIVEN);
+    const level = await resultLevel(db, child, quiz);
     return childQuizSchema.parse({
       view: await quizViewFor(db, child, quiz, attempt),
-      attempt: attempt ? attemptState(attempt) : null,
+      attempt: attempt ? attemptState(attempt, level) : null,
+      result: attempt?.status === "submitted" ? await resultViewFor(db, quiz, attempt, level) : null,
     });
   });
 
@@ -181,7 +185,7 @@ export function registerChildRoutes(
     if (attempt.status === "submitted") return reply.code(409).send(ALREADY_SUBMITTED);
     return startedAttemptSchema.parse({
       view: await quizViewFor(db, child, quiz, attempt),
-      attempt: attemptState(attempt),
+      attempt: attemptState(attempt, await resultLevel(db, child, quiz)),
     });
   });
 
@@ -203,6 +207,10 @@ export function registerChildRoutes(
         problems: outcome.problems,
       });
     }
-    return submittedAttemptResponseSchema.parse({ attempt: outcome.attempt });
+    const level = await resultLevel(db, child, quiz);
+    return submittedAttemptResponseSchema.parse({
+      attempt: attemptState(outcome.attempt, level),
+      result: await resultViewFor(db, quiz, outcome.attempt, level),
+    });
   });
 }

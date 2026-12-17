@@ -3,6 +3,7 @@ import type { Account } from "@quizzie/contract";
 type Settings = Account["settings"];
 
 export const RESULT_VISIBILITY_LABELS: Record<Settings["resultVisibility"], string> = {
+  nothing: "Nothing, only that it's done",
   score_only: "Score only",
   score_and_results: "Score and results",
   score_results_and_answers: "Score, results and answers",

@@ -1,0 +1,2 @@
+ALTER TYPE "public"."result_visibility" ADD VALUE 'nothing' BEFORE 'score_only';--> statement-breakpoint
+ALTER TABLE "accounts" ALTER COLUMN "result_visibility" SET DEFAULT 'score_results_and_answers';

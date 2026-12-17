@@ -118,7 +118,7 @@ The model picks the crop, the server cuts it out once, and the parent can replac
 
 | Setting | Set by | Default | Quiz-level override | Applied |
 |---|---|---|---|---|
-| `resultVisibility` | Each account | `score_and_results` | Yes | Whenever results are viewed |
+| `resultVisibility` | Each account | `score_results_and_answers` | Yes | Whenever results are viewed |
 | `shortAnswerEvaluationDefault` | Each account | `accepted_answers_only` | No: copied into the quiz's own `shortAnswerEvaluation`, which is part of the quiz | When a quiz is created |
 | `descriptiveEvaluationDefault` | Each account | `ai_auto` | No: copied into the quiz's own `descriptiveEvaluation`, which is part of the quiz | When a quiz is created |
 | `allowAnswerUpload` | Each account | `false` | Yes | Fixed for an attempt when it starts |

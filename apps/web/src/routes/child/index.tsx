@@ -1,6 +1,6 @@
 import type { ChildQuizSummary } from "@quizzie/contract";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRightIcon, ClockIcon, HourglassIcon, ListChecksIcon, TrophyIcon } from "lucide-react";
+import { ChevronRightIcon, CircleCheckIcon, ClockIcon, HourglassIcon, ListChecksIcon, TrophyIcon } from "lucide-react";
 import { ChildMessage, ChildShell } from "@/components/child-shell";
 import { SignOutDeviceButton } from "@/components/sign-out-device-button";
 import { TabCount } from "@/components/tab-count";
@@ -105,11 +105,18 @@ function QuizList({ quizzes, empty }: { quizzes: ChildQuizSummary[]; empty: stri
 
 function QuizFacts({ quiz }: { quiz: ChildQuizSummary }) {
   if (quiz.attempt?.status === "submitted") {
-    const marked = quiz.attempt.score !== null;
+    const { marks } = quiz.attempt;
+    const marked = marks?.score != null;
     return (
       <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-        {marked ? <TrophyIcon className="size-4" /> : <HourglassIcon className="size-4" />}
-        {marked ? `Scored ${scoreText(quiz.attempt)}` : scoreText(quiz.attempt)}
+        {!marks ? (
+          <CircleCheckIcon className="size-4" />
+        ) : marked ? (
+          <TrophyIcon className="size-4" />
+        ) : (
+          <HourglassIcon className="size-4" />
+        )}
+        {marks ? (marked ? `Scored ${scoreText(marks)}` : scoreText(marks)) : "Done"}
       </span>
     );
   }

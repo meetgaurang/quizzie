@@ -164,7 +164,7 @@ describe("GET /me", () => {
       isAppOwner: false,
       needsDetails: true,
       settings: {
-        resultVisibility: "score_and_results",
+        resultVisibility: "score_results_and_answers",
         shortAnswerEvaluationDefault: "accepted_answers_only",
         descriptiveEvaluationDefault: "ai_auto",
         allowAnswerUpload: false,

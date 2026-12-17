@@ -11,7 +11,7 @@ In v1 a **parent** makes and manages quizzes, a **child** takes them, and the **
 | [Product rules](product-rules.md) | Evaluation settings and scoring, descriptive answers, images and settings |
 | [Data and accounts](data-and-accounts.md) | Roles, accounts, global quizzes and copies, personal details, database tables, quizzes and attempts |
 | [Architecture](architecture.md) | Tech stack, AWS hosting, sign-in with Supabase Auth, temporary uploads and upload limits |
-| [End-to-end test scenarios](e2e-scenarios.md) | The journeys and corner cases end-to-end tests should cover: quiz edits, giving quizzes to children and taking a quiz so far |
+| [End-to-end test scenarios](e2e-scenarios.md) | The journeys and corner cases end-to-end tests should cover: quiz edits, giving quizzes to children, taking a quiz and results so far |
 | [Roadmap](roadmap.md) | Future enhancements beyond v1 |
 
 ## Still open

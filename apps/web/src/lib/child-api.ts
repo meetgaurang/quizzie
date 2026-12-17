@@ -7,7 +7,7 @@ import {
   deviceSignInSchema,
   type StartedAttempt,
   type Submission,
-  type SubmittedAttempt,
+  type SubmittedAttemptResponse,
   startedAttemptSchema,
   submittedAttemptResponseSchema,
 } from "@quizzie/contract";
@@ -88,10 +88,10 @@ export async function startQuiz(quizId: string): Promise<StartedAttempt> {
   return startedAttemptSchema.parse(await childFetch(`/child/quizzes/${quizId}/attempt`, { method: "POST" }));
 }
 
-export async function submitQuiz(quizId: string, submission: Submission): Promise<SubmittedAttempt> {
+export async function submitQuiz(quizId: string, submission: Submission): Promise<SubmittedAttemptResponse> {
   const body = JSON.stringify(submission);
   const response = await childFetch(`/child/quizzes/${quizId}/attempt/submit`, { method: "POST", body });
-  return submittedAttemptResponseSchema.parse(response).attempt;
+  return submittedAttemptResponseSchema.parse(response);
 }
 
 export async function currentDeviceChild(): Promise<string | null> {

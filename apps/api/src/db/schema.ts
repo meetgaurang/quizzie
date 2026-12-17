@@ -57,7 +57,7 @@ export const accounts = pgTable("accounts", {
   country: text(),
   timeZone: text(),
   isAppOwner: boolean().notNull().default(false),
-  resultVisibility: resultVisibility().notNull().default("score_and_results"),
+  resultVisibility: resultVisibility().notNull().default("score_results_and_answers"),
   shortAnswerEvaluationDefault: shortAnswerEvaluation().notNull().default("accepted_answers_only"),
   descriptiveEvaluationDefault: descriptiveEvaluation().notNull().default("ai_auto"),
   allowAnswerUpload: boolean().notNull().default(false),
@@ -303,6 +303,7 @@ export type QuizRow = typeof quizzes.$inferSelect;
 export type ChildDeviceRow = typeof childDevices.$inferSelect;
 export type QuizVersionRow = typeof quizVersions.$inferSelect;
 export type AttemptRow = typeof attempts.$inferSelect;
+export type AttemptAnswerRow = typeof attemptAnswers.$inferSelect;
 
 export type AiCallRow = typeof aiCalls.$inferSelect;
 export type NewAiCall = typeof aiCalls.$inferInsert;

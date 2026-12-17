@@ -34,7 +34,7 @@ export const birthYearSchema = z
 
 const requiredText = (max: number) => z.string().trim().min(1).max(max);
 
-export const RESULT_VISIBILITIES = ["score_only", "score_and_results", "score_results_and_answers"] as const;
+export const RESULT_VISIBILITIES = ["nothing", "score_only", "score_and_results", "score_results_and_answers"] as const;
 export const resultVisibilitySchema = z.enum(RESULT_VISIBILITIES);
 export type ResultVisibility = z.infer<typeof resultVisibilitySchema>;
 

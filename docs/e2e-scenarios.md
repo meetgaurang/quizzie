@@ -157,3 +157,49 @@ Expect: each Next and Back moves exactly one question. Questions 3 to 5 show the
 | TAKE-C2 | At phone width, on question 3's Passage tab, the parent scrolls to the end of the passage and taps Next | Question 3's Question tab opens at the top, not part way down |
 | TAKE-C3 | At phone width, the parent opens the Passage tab on question 4 by hand, then taps Next twice | The first Next goes back to question 4's Question tab. The second opens question 5 on its Question tab |
 
+## Results
+
+These start from Leo having submitted a quiz in which some answers are right, some partly right, some wrong, and a written answer is waiting to be marked.
+
+**RESULT-1: Results and answers by default**
+1. A new parent signs up, adds Leo, gives him a quiz, and Leo submits it.
+
+Expect: straight after Submit, Leo sees "You've done this quiz", that some answers need marking, and every question with Correct, Partly right, Not right or Waiting to be marked. Each question shows its text and Leo's answer, and the correct answer when Leo's isn't fully right. Leo's Done list shows "Waiting to be marked".
+
+**RESULT-2: Score and results**
+1. The parent sets the quiz's results to "Score and results".
+2. Leo opens the quiz from his Done list.
+
+Expect: the same list of questions with how each went, but no question text, answers or correct answers.
+
+**RESULT-3: Score only**
+1. The parent sets the quiz's results to "Score only".
+2. Leo opens the quiz from his Done list.
+
+Expect: "You've done this quiz" with the score, or that some answers need marking, and no list of questions.
+
+**RESULT-4: Nothing**
+1. The parent sets the quiz's results to "Nothing, only that it's done".
+2. Leo opens his Done list, then the quiz.
+
+Expect: the Done list says "Done" with no score. The quiz says "Your answers are in", with no score and no questions.
+
+**RESULT-5: The account setting applies unless the quiz has its own**
+1. The parent sets the account's results to "Score only" and leaves the quiz on the account setting.
+2. Leo opens the quiz.
+
+Expect: Leo sees the score only. When the parent then sets the quiz to "Score, results and answers", Leo sees the answers again.
+
+### Results: corner cases
+
+| Id | Scenario | Expect |
+|---|---|---|
+| RESULT-C1 | The parent changes the results setting after Leo has submitted | Leo sees the new level the next time he opens the quiz or his Done list. Past attempts follow the setting as it is now |
+| RESULT-C2 | The parent edits the quiz after Leo submitted it | Leo's results still show the questions and answers of the version he took |
+| RESULT-C3 | The quiz runs out of time and is sent for Leo | The result screen says "Time's up! Your answers are in" and shows what the level allows |
+| RESULT-C4 | Leo skipped a question | It shows "Not answered" as his answer, and the correct answer |
+| RESULT-C5 | Leo never moved the items of an ordering question | His answer shows the order he saw them in, which is how it was marked |
+| RESULT-C6 | A fill-in-the-blanks question | The blanks are numbered in the question, and the answers list each numbered blank |
+| RESULT-C7 | A written answer with "Score, results and answers" | Leo sees his answer and "Waiting to be marked", or his points once marked. There is no correct answer, and the model answer and rubric are never shown |
+| RESULT-C8 | An existing account from before "Score, results and answers" became the default | It keeps the setting it already had |
+

@@ -3,8 +3,9 @@ import {
   type AttemptInProgressNotice,
   type AttemptState,
   type ChildQuizSummary,
+  type ResultView,
+  type ResultVisibility,
   type Submission,
-  type SubmittedAttempt,
   toAnswerFreeView,
 } from "@quizzie/contract";
 import { and, asc, eq } from "drizzle-orm";
@@ -22,6 +23,7 @@ import {
   quizzes,
 } from "./db/schema.ts";
 import { attemptTotals, markQuestion, submissionProblems } from "./marking.ts";
+import { buildResultView } from "./result-view.ts";
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
@@ -101,12 +103,17 @@ async function versionContent(db: Database, quiz: QuizRow, version: number): Pro
   return kept;
 }
 
-async function accountShowsPoints(db: Database, child: ChildProfileRow): Promise<boolean> {
+async function accountSettings(db: Database, child: ChildProfileRow) {
   const [account] = await db
-    .select({ showQuestionPoints: accounts.showQuestionPoints })
+    .select({ showQuestionPoints: accounts.showQuestionPoints, resultVisibility: accounts.resultVisibility })
     .from(accounts)
     .where(eq(accounts.id, child.accountId));
-  return account?.showQuestionPoints ?? true;
+  if (!account) throw new Error(`Child ${child.id} has no account`);
+  return account;
+}
+
+export async function resultLevel(db: Database, child: ChildProfileRow, quiz: QuizRow): Promise<ResultVisibility> {
+  return quiz.resultVisibility ?? (await accountSettings(db, child)).resultVisibility;
 }
 
 export async function quizViewFor(
@@ -120,13 +127,13 @@ export async function quizViewFor(
     {
       ...content,
       quizId: quiz.id,
-      showQuestionPoints: content.showQuestionPoints ?? (await accountShowsPoints(db, child)),
+      showQuestionPoints: content.showQuestionPoints ?? (await accountSettings(db, child)).showQuestionPoints,
     },
     (image) => `/quiz-images/${image.imageId}`,
   );
 }
 
-export function attemptState(attempt: AttemptRow): AttemptState {
+export function attemptState(attempt: AttemptRow, level: ResultVisibility): AttemptState {
   const startedAt = attempt.startedAt.toISOString();
   if (attempt.status === "in_progress") return { status: "in_progress", attemptId: attempt.id, startedAt };
   return {
@@ -134,10 +141,27 @@ export function attemptState(attempt: AttemptRow): AttemptState {
     attemptId: attempt.id,
     startedAt,
     submittedAt: attempt.submittedAt?.toISOString() ?? startedAt,
-    score: attempt.awaitingMarking ? null : attempt.score,
-    maxScore: attempt.maxScore ?? 0,
-    awaitingMarking: attempt.awaitingMarking,
+    marks:
+      level === "nothing"
+        ? null
+        : {
+            score: attempt.awaitingMarking ? null : attempt.score,
+            maxScore: attempt.maxScore ?? 0,
+            awaitingMarking: attempt.awaitingMarking,
+          },
   };
+}
+
+export async function resultViewFor(
+  db: Database,
+  quiz: QuizRow,
+  attempt: AttemptRow,
+  level: ResultVisibility,
+): Promise<ResultView> {
+  if (level === "nothing" || level === "score_only") return { level };
+  const content = await versionContent(db, quiz, attempt.quizVersion);
+  const marked = await db.select().from(attemptAnswers).where(eq(attemptAnswers.attemptId, attempt.id));
+  return buildResultView(level, content.questions, marked);
 }
 
 export async function startAttempt(db: Database, profileId: string, quizId: string): Promise<AttemptRow> {
@@ -158,7 +182,7 @@ export async function startAttempt(db: Database, profileId: string, quizId: stri
   });
 }
 
-export type SubmitOutcome = { ok: true; attempt: SubmittedAttempt } | { ok: false; problems: string[] };
+export type SubmitOutcome = { ok: true; attempt: AttemptRow } | { ok: false; problems: string[] };
 
 export async function submitAttempt(
   db: Database,
@@ -166,7 +190,7 @@ export async function submitAttempt(
   attempt: AttemptRow,
   submission: Submission,
 ): Promise<SubmitOutcome> {
-  if (attempt.status === "submitted") return { ok: true, attempt: attemptState(attempt) as SubmittedAttempt };
+  if (attempt.status === "submitted") return { ok: true, attempt };
   const content = await versionContent(db, quiz, attempt.quizVersion);
   const problems = submissionProblems(content.questions, submission.answers);
   if (problems.length > 0) return { ok: false, problems };
@@ -191,10 +215,12 @@ export async function submitAttempt(
   });
   const final = saved ?? (await findAttempt(db, attempt.profileId, attempt.quizId));
   if (!final) throw new Error(`Attempt ${attempt.id} disappeared while submitting`);
-  return { ok: true, attempt: attemptState(final) as SubmittedAttempt };
+  return { ok: true, attempt: final };
 }
 
-export async function listChildQuizzes(db: Database, profileId: string): Promise<ChildQuizSummary[]> {
+export async function listChildQuizzes(db: Database, child: ChildProfileRow): Promise<ChildQuizSummary[]> {
+  const profileId = child.id;
+  const accountLevel = (await accountSettings(db, child)).resultVisibility;
   const given = await db
     .select({ quiz: quizzes, attempt: attempts })
     .from(quizAssignments)
@@ -215,7 +241,7 @@ export async function listChildQuizzes(db: Database, profileId: string): Promise
     title: quiz.title,
     questionCount: quiz.questions.length,
     durationMinutes: quiz.durationMinutes,
-    attempt: attempt ? attemptState(attempt) : null,
+    attempt: attempt ? attemptState(attempt, quiz.resultVisibility ?? accountLevel) : null,
   }));
 }
 

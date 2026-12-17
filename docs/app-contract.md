@@ -64,20 +64,23 @@ Sent once, to `POST /child/quizzes/{quizId}/attempt/submit`, after the child's d
 - Exactly one entry for every question in the quiz, with `null` for skipped ones, so nothing is silently missing.
 - Every option, item, label, blank and upload id must exist in that question or attempt; otherwise the submission is rejected.
 
+The response carries the attempt, with its `marks` (`score`, `maxScore`, `awaitingMarking`, or `null` when the child sees nothing), and the result view described below. `GET /child/quizzes/{quizId}` returns the same two for a submitted attempt, and the child's home carries each attempt's `marks`.
+
 ## What the child sees after submitting
 
-What a child sees is controlled by a `resultVisibility` setting with three levels:
+What a child sees is controlled by a `resultVisibility` setting with four levels:
 
 | Level | The child sees |
 |---|---|
+| `nothing` | Only that the quiz is done. No score anywhere, including the child's home |
 | `score_only` | `score` and `maxScore` |
 | `score_and_results` | The above, plus per question: `number` (1, 2, 3, …) and `result` |
 | `score_results_and_answers` | The above, plus per question: `prompt` (question text), the child's own answer, and the correct answer |
 
 The setting exists at two levels:
 
-- **Account** — in the account's settings, one value for the family. Default for a new account: `score_and_results`.
-- **Quiz** — `resultVisibility` on the quiz, either one of the three levels or `null` to use the account value. A quiz-level value overrides the account one.
+- **Account** — in the account's settings, one value for the family. Default for a new account: `score_results_and_answers`.
+- **Quiz** — `resultVisibility` on the quiz, either one of the four levels or `null` to use the account value. A quiz-level value overrides the account one.
 
 The parent always sees everything about an attempt; `resultVisibility` only controls what the child sees.
 
@@ -86,7 +89,7 @@ The parent always sees everything about an attempt; `resultVisibility` only cont
 - `correct` \| `incorrect` for single choice, true/false and short answer.
 - `correct` \| `partially_correct` \| `incorrect` for multi-select, matching, ordering, diagram labelling and fill in the blanks.
 - Descriptive answers: points awarded out of the question's points, e.g. `3 / 5`.
-- While a grade is pending: `awaiting_grading`.
+- While a grade is pending: `awaiting_marking`.
 
 "The correct answer" per question type:
 
@@ -104,6 +107,8 @@ The parent always sees everything about an attempt; `resultVisibility` only cont
 Rules:
 
 - The **result view** has its own schema in the contract package, with the fields of each level whitelisted, so nothing outside the chosen level reaches the browser. Explanations and AI feedback (`reasoning`, `overallFeedback`) are never in it; they are for the parent.
+- Answers are sent as lines of text, so the child's device needs no answer key to show them. Blanks are numbered in the question text and in the answers.
+- The child's screen leaves out the correct answer when theirs was fully right.
 - The setting is applied when the result is viewed, using the current effective setting. Changing it changes what children see for past attempts too.
 - Changing `resultVisibility` is not a change to the quiz's questions, so it does not increment `quizVersion`.
 - While any grade is pending, `score` is not shown; the view says the result is awaiting grading.

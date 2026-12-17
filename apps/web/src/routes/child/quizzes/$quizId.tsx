@@ -1,15 +1,15 @@
-import type { AnswerFreeView, ChildQuiz, InProgressAttempt, SubmittedAttempt } from "@quizzie/contract";
+import type { AnswerFreeView, ChildQuiz, InProgressAttempt, SubmittedAttemptResponse } from "@quizzie/contract";
 import { createFileRoute, Link, notFound, redirect, useRouter } from "@tanstack/react-router";
 import { ClockIcon, HouseIcon, SendIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChildMessage, ChildShell } from "@/components/child-shell";
 import type { DraftAnswer } from "@/components/quiz-player/question-view";
 import { QuizRunner } from "@/components/quiz-player/quiz-runner";
+import { QuizResult } from "@/components/quiz-result";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { DeviceSignedOutError, getChildQuiz, startQuiz, submitQuiz } from "@/lib/child-api";
-import { scoreText } from "@/lib/quiz-labels";
 import { forgetSavedAttempt, readSavedAttempt, saveAttempt } from "@/lib/saved-attempt";
 import { cn } from "@/lib/utils";
 
@@ -37,16 +37,18 @@ export const Route = createFileRoute("/child/quizzes/$quizId")({
 function ChildQuizPage() {
   const loaded = Route.useLoaderData();
   const { quizId } = Route.useParams();
-  const [submitted, setSubmitted] = useState<{ attempt: SubmittedAttempt; timedOut: boolean } | null>(null);
+  const [submitted, setSubmitted] = useState<{ response: SubmittedAttemptResponse; timedOut: boolean } | null>(null);
 
-  if (loaded.attempt?.status === "submitted") return <DoneScreen attempt={loaded.attempt} timedOut={false} />;
-  if (submitted) return <DoneScreen {...submitted} />;
+  if (loaded.attempt?.status === "submitted" && loaded.result) {
+    return <ResultScreen response={{ attempt: loaded.attempt, result: loaded.result }} timedOut={false} />;
+  }
+  if (submitted) return <ResultScreen {...submitted} />;
   return (
     <TakeQuiz
       key={loaded.attempt?.attemptId ?? "new"}
       quizId={quizId}
       loaded={loaded}
-      onSubmitted={(attempt, timedOut) => setSubmitted({ attempt, timedOut })}
+      onSubmitted={(response, timedOut) => setSubmitted({ response, timedOut })}
     />
   );
 }
@@ -54,7 +56,7 @@ function ChildQuizPage() {
 type TakeProps = {
   quizId: string;
   loaded: ChildQuiz;
-  onSubmitted: (attempt: SubmittedAttempt, timedOut: boolean) => void;
+  onSubmitted: (response: SubmittedAttemptResponse, timedOut: boolean) => void;
 };
 
 function TakeQuiz({ quizId, loaded, onSubmitted }: TakeProps) {
@@ -199,17 +201,10 @@ function TimeLeft({ msLeft, enforced }: { msLeft: number; enforced: boolean }) {
   );
 }
 
-function DoneScreen({ attempt, timedOut }: { attempt: SubmittedAttempt; timedOut: boolean }) {
+function ResultScreen({ response, timedOut }: { response: SubmittedAttemptResponse; timedOut: boolean }) {
   return (
     <ChildShell>
-      <ChildMessage title={timedOut ? "Time's up! Your answers are in" : "You've done this quiz"}>
-        {attempt.awaitingMarking ? (
-          <p>Some answers need marking. Your score will show here once they're marked.</p>
-        ) : (
-          <p className="font-heading text-3xl font-semibold text-foreground">You scored {scoreText(attempt)}</p>
-        )}
-        <BackHome />
-      </ChildMessage>
+      <QuizResult marks={response.attempt.marks} result={response.result} timedOut={timedOut} footer={<BackHome />} />
     </ChildShell>
   );
 }
