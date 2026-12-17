@@ -1,6 +1,7 @@
 import type { Account } from "@quizzie/contract";
 import { useRouter } from "@tanstack/react-router";
-import { ChevronsUpDownIcon, LogOutIcon, MonitorIcon, MoonIcon, SunIcon, TypeIcon, UserIcon } from "lucide-react";
+import { ChevronsUpDownIcon, LogOutIcon, UserIcon } from "lucide-react";
+import { DisplayMenuGroups } from "@/components/display-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -8,23 +9,11 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { signOut } from "@/lib/auth";
-import { TEXT_SIZE_LABELS, TEXT_SIZES, useTextSize } from "@/lib/text-size";
-import { THEME_PREFERENCES, useThemePreference } from "@/lib/theme";
-
-const THEME_OPTIONS = {
-  light: { label: "Light", icon: SunIcon },
-  dark: { label: "Dark", icon: MoonIcon },
-  system: { label: "Match device", icon: MonitorIcon },
-} as const;
-
-const TEXT_SIZE_ICON_CLASSES = { default: "size-3", large: "size-3.5", larger: "size-4" } as const;
 
 function initials(account: Account): string {
   const letters = [account.firstName, account.lastName].map((part) => part?.trim()[0] ?? "").join("");
@@ -49,8 +38,6 @@ function UserSummary({ account }: { account: Account }) {
 export function NavUser({ account, onNavigate }: { account: Account; onNavigate: () => void }) {
   const { isMobile } = useSidebar();
   const router = useRouter();
-  const [theme, setTheme] = useThemePreference();
-  const [textSize, setTextSize] = useTextSize();
 
   async function handleSignOut() {
     await signOut();
@@ -84,44 +71,7 @@ export function NavUser({ account, onNavigate }: { account: Account; onNavigate:
               Account
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>Appearance</DropdownMenuLabel>
-              <DropdownMenuRadioGroup
-                value={theme}
-                onValueChange={(value) => {
-                  const next = THEME_PREFERENCES.find((option) => option === value);
-                  if (next) setTheme(next);
-                }}
-              >
-                {THEME_PREFERENCES.map((option) => {
-                  const { label, icon: Icon } = THEME_OPTIONS[option];
-                  return (
-                    <DropdownMenuRadioItem key={option} value={option} closeOnClick>
-                      <Icon />
-                      {label}
-                    </DropdownMenuRadioItem>
-                  );
-                })}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>Text size</DropdownMenuLabel>
-              <DropdownMenuRadioGroup
-                value={textSize}
-                onValueChange={(value) => {
-                  const next = TEXT_SIZES.find((option) => option === value);
-                  if (next) setTextSize(next);
-                }}
-              >
-                {TEXT_SIZES.map((option) => (
-                  <DropdownMenuRadioItem key={option} value={option} closeOnClick>
-                    <TypeIcon className={TEXT_SIZE_ICON_CLASSES[option]} />
-                    {TEXT_SIZE_LABELS[option]}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuGroup>
+            <DisplayMenuGroups />
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => void handleSignOut()}>
               <LogOutIcon />

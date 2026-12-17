@@ -1,8 +1,10 @@
 import type { AnswerFreeView, ChildQuiz, InProgressAttempt, SubmittedAttemptResponse } from "@quizzie/contract";
 import { createFileRoute, Link, notFound, redirect, useRouter } from "@tanstack/react-router";
-import { ClockIcon, HouseIcon, SendIcon } from "lucide-react";
+import { ClockIcon, SendIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChildMessage, ChildShell } from "@/components/child-shell";
+import { useQuizFocus } from "@/components/child-layout";
+import { ChildMessage } from "@/components/child-shell";
+import { AppHeader, CrumbLink, CrumbPage } from "@/components/page-header";
 import type { DraftAnswer } from "@/components/quiz-player/question-view";
 import { QuizRunner } from "@/components/quiz-player/quiz-runner";
 import { QuizResult } from "@/components/quiz-result";
@@ -24,31 +26,52 @@ export const Route = createFileRoute("/child/quizzes/$quizId")({
     }
   },
   notFoundComponent: () => (
-    <ChildShell>
+    <>
+      <AppHeader>
+        <CrumbPage>Quiz</CrumbPage>
+      </AppHeader>
       <ChildMessage title="This quiz isn't here">
         <p>It may have been taken off your list.</p>
-        <BackHome />
       </ChildMessage>
-    </ChildShell>
+    </>
   ),
   component: ChildQuizPage,
 });
 
+function QuizHeader({ title, done }: { title: string; done: boolean }) {
+  return (
+    <AppHeader>
+      <CrumbLink render={<Link to={done ? "/child/done" : "/child"} />}>{done ? "Done" : "To do"}</CrumbLink>
+      <CrumbPage>{title}</CrumbPage>
+    </AppHeader>
+  );
+}
+
 function ChildQuizPage() {
   const loaded = Route.useLoaderData();
   const { quizId } = Route.useParams();
+  const router = useRouter();
   const [submitted, setSubmitted] = useState<{ response: SubmittedAttemptResponse; timedOut: boolean } | null>(null);
 
   if (loaded.attempt?.status === "submitted" && loaded.result) {
-    return <ResultScreen response={{ attempt: loaded.attempt, result: loaded.result }} timedOut={false} />;
+    return (
+      <ResultScreen
+        title={loaded.view.title}
+        response={{ attempt: loaded.attempt, result: loaded.result }}
+        timedOut={false}
+      />
+    );
   }
-  if (submitted) return <ResultScreen {...submitted} />;
+  if (submitted) return <ResultScreen title={loaded.view.title} {...submitted} />;
   return (
     <TakeQuiz
       key={loaded.attempt?.attemptId ?? "new"}
       quizId={quizId}
       loaded={loaded}
-      onSubmitted={(response, timedOut) => setSubmitted({ response, timedOut })}
+      onSubmitted={(response, timedOut) => {
+        setSubmitted({ response, timedOut });
+        void router.invalidate({ filter: (match) => match.routeId === "/child" });
+      }}
     />
   );
 }
@@ -61,6 +84,8 @@ type TakeProps = {
 
 function TakeQuiz({ quizId, loaded, onSubmitted }: TakeProps) {
   const router = useRouter();
+  const focusOnQuiz = useQuizFocus();
+  useEffect(() => () => focusOnQuiz(false), [focusOnQuiz]);
   const [view, setView] = useState<AnswerFreeView>(loaded.view);
   const [attempt, setAttempt] = useState<InProgressAttempt | null>(
     loaded.attempt?.status === "in_progress" ? loaded.attempt : null,
@@ -105,6 +130,12 @@ function TakeQuiz({ quizId, loaded, onSubmitted }: TakeProps) {
   }, [timeUp, view.timeLimit, attempt, submit]);
 
   const start = async () => {
+    const started = await startAttempt();
+    if (started) focusOnQuiz(true);
+    return started;
+  };
+
+  const startAttempt = async () => {
     if (attempt) return true;
     setProblem(null);
     try {
@@ -138,7 +169,8 @@ function TakeQuiz({ quizId, loaded, onSubmitted }: TakeProps) {
   );
 
   return (
-    <ChildShell actions={<BackHome compact />}>
+    <>
+      <QuizHeader title={view.title} done={false} />
       <div className="flex h-[calc(100dvh-3.5rem)] flex-col">
         <QuizRunner
           view={view}
@@ -164,7 +196,7 @@ function TakeQuiz({ quizId, loaded, onSubmitted }: TakeProps) {
           }
         />
       </div>
-    </ChildShell>
+    </>
   );
 }
 
@@ -201,24 +233,13 @@ function TimeLeft({ msLeft, enforced }: { msLeft: number; enforced: boolean }) {
   );
 }
 
-function ResultScreen({ response, timedOut }: { response: SubmittedAttemptResponse; timedOut: boolean }) {
-  return (
-    <ChildShell>
-      <QuizResult marks={response.attempt.marks} result={response.result} timedOut={timedOut} footer={<BackHome />} />
-    </ChildShell>
-  );
-}
+type ResultProps = { title: string; response: SubmittedAttemptResponse; timedOut: boolean };
 
-function BackHome({ compact = false }: { compact?: boolean }) {
+function ResultScreen({ title, response, timedOut }: ResultProps) {
   return (
-    <Button
-      variant={compact ? "ghost" : "outline"}
-      nativeButton={false}
-      className={cn(!compact && "h-11 px-4 text-base")}
-      render={<Link to="/child" />}
-    >
-      <HouseIcon />
-      {compact ? "Home" : "Back to your quizzes"}
-    </Button>
+    <>
+      <QuizHeader title={title} done />
+      <QuizResult marks={response.attempt.marks} result={response.result} timedOut={timedOut} />
+    </>
   );
 }

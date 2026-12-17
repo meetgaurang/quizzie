@@ -203,3 +203,37 @@ Expect: Leo sees the score only. When the parent then sets the quiz to "Score, r
 | RESULT-C7 | A written answer with "Score, results and answers" | Leo sees his answer and "Waiting to be marked", or his points once marked. There is no correct answer, and the model answer and rubric are never shown |
 | RESULT-C8 | An existing account from before "Score, results and answers" became the default | It keeps the setting it already had |
 
+## The child's menu and sidebar
+
+**CHILD-1: Finding quizzes**
+1. Leo has one quiz to do and one done. He opens Quizzie on a wide screen.
+
+Expect: the sidebar shows To do with 1 and Done with 1. To do says "Hi Leo!" and lists the quiz to do. Done lists the finished one with its score as the result setting allows.
+
+**CHILD-2: The sidebar gets out of the way during a quiz**
+1. On a wide screen, Leo opens a quiz and taps Start.
+2. He opens the sidebar, answers a question, closes it, then submits.
+
+Expect: the sidebar is open on the start screen and collapses at Start. Opening it during the quiz works and Next doesn't close it. After Submit, the result screen shows with the sidebar open, To do shows 0 and Done shows 2.
+
+**CHILD-3: Changing text size and appearance**
+1. Leo opens his menu at the bottom of the sidebar, picks Larger text and Dark.
+
+Expect: the change applies straight away, also during a quiz, and is still there after reloading the page on that device.
+
+**CHILD-4: Phones**
+1. At phone width, Leo taps the menu button and picks Done.
+
+Expect: the sidebar opens as a drawer, closes when he picks Done, and the Done list shows.
+
+### The child's menu and sidebar: corner cases
+
+| Id | Scenario | Expect |
+|---|---|---|
+| CHILD-C1 | Leo has closed the sidebar himself, then starts and submits a quiz | It stays closed after Submit |
+| CHILD-C2 | Leo opens the sidebar mid-quiz and picks To do | He leaves the quiz, and the sidebar goes back to how he usually has it. His answers are kept on the device, and Carry on brings them back |
+| CHILD-C3 | Leo taps Sign out in his menu, then "Stay signed in" | Nothing changes |
+| CHILD-C4 | Leo signs out from his menu | The device shows "This device isn't set up yet", and the parent's Devices list no longer shows it |
+| CHILD-C5 | Leo has nothing given to him yet | To do says quizzes from his parent will show up there, and both counts are 0 |
+| CHILD-C6 | Everything given to Leo is done | To do says "All done. Nice work!" with a button to see what he's done |
+

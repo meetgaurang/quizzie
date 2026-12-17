@@ -1,8 +1,9 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { AppSidebar } from "@/components/app-sidebar";
-import { SIDEBAR_COOKIE_NAME, SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { loadAccount, requireSignedIn } from "@/lib/account";
+import { sidebarOpenByDefault } from "@/lib/sidebar-state";
 
 export const Route = createFileRoute("/_app")({
   beforeLoad: requireSignedIn,
@@ -13,11 +14,6 @@ export const Route = createFileRoute("/_app")({
   },
   component: AppLayout,
 });
-
-function sidebarOpenByDefault(): boolean {
-  if (typeof document === "undefined") return true;
-  return !document.cookie.split("; ").includes(`${SIDEBAR_COOKIE_NAME}=false`);
-}
 
 function AppLayout() {
   const account = Route.useLoaderData();

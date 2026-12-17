@@ -1,5 +1,4 @@
 import { useNavigate } from "@tanstack/react-router";
-import { LogOutIcon } from "lucide-react";
 import { useState } from "react";
 import {
   AlertDialog,
@@ -10,13 +9,13 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import { errorText } from "@/lib/api";
 import { signOutThisDevice } from "@/lib/child-api";
 
-export function SignOutDeviceButton({ childName }: { childName: string }) {
+type Props = { childName: string; open: boolean; onOpenChange: (open: boolean) => void };
+
+export function SignOutDeviceDialog({ childName, open, onOpenChange }: Props) {
   const navigate = useNavigate();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,19 +25,23 @@ export function SignOutDeviceButton({ childName }: { childName: string }) {
     setError(null);
     try {
       await signOutThisDevice();
+      onOpenChange(false);
       await navigate({ to: "/child", replace: true });
     } catch (caught) {
       setError(errorText(caught));
+    } finally {
       setPending(false);
     }
   }
 
   return (
-    <AlertDialog onOpenChange={() => setError(null)}>
-      <AlertDialogTrigger render={<Button variant="ghost" size="sm" />}>
-        <LogOutIcon />
-        Sign out
-      </AlertDialogTrigger>
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        setError(null);
+        onOpenChange(next);
+      }}
+    >
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Sign {childName} out of this device?</AlertDialogTitle>

@@ -5,15 +5,14 @@ import { ChildMessage } from "@/components/child-shell";
 import { scoreText } from "@/lib/quiz-labels";
 import { cn } from "@/lib/utils";
 
-type Props = { marks: Marks | null; result: ResultView; timedOut: boolean; footer: ReactNode };
+type Props = { marks: Marks | null; result: ResultView; timedOut: boolean };
 
-export function QuizResult({ marks, result, timedOut, footer }: Props) {
+export function QuizResult({ marks, result, timedOut }: Props) {
   const title = timedOut ? "Time's up! Your answers are in" : "You've done this quiz";
   if (!marks || result.level === "nothing") {
     return (
       <ChildMessage title={timedOut ? title : "Your answers are in"}>
         <p>Well done for finishing it.</p>
-        {footer}
       </ChildMessage>
     );
   }
@@ -21,13 +20,12 @@ export function QuizResult({ marks, result, timedOut, footer }: Props) {
     return (
       <ChildMessage title={title}>
         <Score marks={marks} />
-        {footer}
       </ChildMessage>
     );
   }
   const rows: (AnsweredRow | { number: number; outcome: QuestionOutcome })[] = result.questions;
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6">
+    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6">
       <section className="flex flex-col items-center gap-2 rounded-xl border bg-card px-4 py-6 text-center">
         <h1 className="font-heading text-2xl font-semibold text-balance">{title}</h1>
         <Score marks={marks} />
@@ -43,8 +41,7 @@ export function QuizResult({ marks, result, timedOut, footer }: Props) {
           </li>
         ))}
       </ol>
-      <div className="flex justify-center pt-2">{footer}</div>
-    </main>
+    </div>
   );
 }
 

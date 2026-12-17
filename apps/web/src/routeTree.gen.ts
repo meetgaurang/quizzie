@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as ChildRouteRouteImport } from './routes/child/route'
 import { Route as DetailsRouteImport } from './routes/details'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
@@ -18,6 +19,7 @@ import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as AppChildrenRouteImport } from './routes/_app/children'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as ChildIndexRouteImport } from './routes/child/index'
+import { Route as ChildDoneRouteImport } from './routes/child/done'
 import { Route as DeviceTokenRouteImport } from './routes/device.$token'
 import { Route as AppQuizzesIndexRouteImport } from './routes/_app/quizzes/index'
 import { Route as AppQuizzesImportRouteImport } from './routes/_app/quizzes/import'
@@ -28,6 +30,11 @@ import { Route as AppQuizzesQuizIdPreviewRouteImport } from './routes/_app/quizz
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChildRouteRoute = ChildRouteRouteImport.update({
+  id: '/child',
+  path: '/child',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DetailsRoute = DetailsRouteImport.update({
@@ -66,9 +73,14 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   getParentRoute: () => AppRoute,
 } as any)
 const ChildIndexRoute = ChildIndexRouteImport.update({
-  id: '/child/',
-  path: '/child/',
-  getParentRoute: () => rootRouteImport,
+  id: '/',
+  path: '/',
+  getParentRoute: () => ChildRouteRoute,
+} as any)
+const ChildDoneRoute = ChildDoneRouteImport.update({
+  id: '/done',
+  path: '/done',
+  getParentRoute: () => ChildRouteRoute,
 } as any)
 const DeviceTokenRoute = DeviceTokenRouteImport.update({
   id: '/device/$token',
@@ -91,9 +103,9 @@ const AppQuizzesNewRoute = AppQuizzesNewRouteImport.update({
   getParentRoute: () => AppRoute,
 } as any)
 const ChildQuizzesQuizIdRoute = ChildQuizzesQuizIdRouteImport.update({
-  id: '/child/quizzes/$quizId',
-  path: '/child/quizzes/$quizId',
-  getParentRoute: () => rootRouteImport,
+  id: '/quizzes/$quizId',
+  path: '/quizzes/$quizId',
+  getParentRoute: () => ChildRouteRoute,
 } as any)
 const AppQuizzesQuizIdIndexRoute = AppQuizzesQuizIdIndexRouteImport.update({
   id: '/quizzes/$quizId/',
@@ -107,6 +119,7 @@ const AppQuizzesQuizIdPreviewRoute = AppQuizzesQuizIdPreviewRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/child': typeof ChildRouteRouteWithChildren
   '/': typeof AppIndexRoute
   '/details': typeof DetailsRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -114,6 +127,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AppAccountRoute
   '/children': typeof AppChildrenRoute
   '/settings': typeof AppSettingsRoute
+  '/child/done': typeof ChildDoneRoute
   '/device/$token': typeof DeviceTokenRoute
   '/child/': typeof ChildIndexRoute
   '/quizzes/import': typeof AppQuizzesImportRoute
@@ -130,6 +144,7 @@ export interface FileRoutesByTo {
   '/account': typeof AppAccountRoute
   '/children': typeof AppChildrenRoute
   '/settings': typeof AppSettingsRoute
+  '/child/done': typeof ChildDoneRoute
   '/device/$token': typeof DeviceTokenRoute
   '/': typeof AppIndexRoute
   '/child': typeof ChildIndexRoute
@@ -142,6 +157,7 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/child': typeof ChildRouteRouteWithChildren
   '/_app': typeof AppRouteWithChildren
   '/details': typeof DetailsRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -149,6 +165,7 @@ export interface FileRoutesById {
   '/_app/account': typeof AppAccountRoute
   '/_app/children': typeof AppChildrenRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/child/done': typeof ChildDoneRoute
   '/device/$token': typeof DeviceTokenRoute
   '/_app/': typeof AppIndexRoute
   '/child/': typeof ChildIndexRoute
@@ -162,6 +179,7 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/child'
     | '/'
     | '/details'
     | '/reset-password'
@@ -169,6 +187,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/children'
     | '/settings'
+    | '/child/done'
     | '/device/$token'
     | '/child/'
     | '/quizzes/import'
@@ -185,6 +204,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/children'
     | '/settings'
+    | '/child/done'
     | '/device/$token'
     | '/'
     | '/child'
@@ -196,6 +216,7 @@ export interface FileRouteTypes {
     | '/quizzes/$quizId'
   id:
     | '__root__'
+    | '/child'
     | '/_app'
     | '/details'
     | '/reset-password'
@@ -203,6 +224,7 @@ export interface FileRouteTypes {
     | '/_app/account'
     | '/_app/children'
     | '/_app/settings'
+    | '/child/done'
     | '/device/$token'
     | '/_app/'
     | '/child/'
@@ -215,13 +237,12 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  ChildRouteRoute: typeof ChildRouteRouteWithChildren
   AppRoute: typeof AppRouteWithChildren
   DetailsRoute: typeof DetailsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignInRoute: typeof SignInRoute
   DeviceTokenRoute: typeof DeviceTokenRoute
-  ChildIndexRoute: typeof ChildIndexRoute
-  ChildQuizzesQuizIdRoute: typeof ChildQuizzesQuizIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -231,6 +252,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/child': {
+      id: '/child'
+      path: '/child'
+      fullPath: '/child'
+      preLoaderRoute: typeof ChildRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/details': {
@@ -284,10 +312,17 @@ declare module '@tanstack/react-router' {
     }
     '/child/': {
       id: '/child/'
-      path: '/child'
+      path: '/'
       fullPath: '/child/'
       preLoaderRoute: typeof ChildIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof ChildRouteRoute
+    }
+    '/child/done': {
+      id: '/child/done'
+      path: '/done'
+      fullPath: '/child/done'
+      preLoaderRoute: typeof ChildDoneRouteImport
+      parentRoute: typeof ChildRouteRoute
     }
     '/device/$token': {
       id: '/device/$token'
@@ -319,10 +354,10 @@ declare module '@tanstack/react-router' {
     }
     '/child/quizzes/$quizId': {
       id: '/child/quizzes/$quizId'
-      path: '/child/quizzes/$quizId'
+      path: '/quizzes/$quizId'
       fullPath: '/child/quizzes/$quizId'
       preLoaderRoute: typeof ChildQuizzesQuizIdRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof ChildRouteRoute
     }
     '/_app/quizzes/$quizId/': {
       id: '/_app/quizzes/$quizId/'
@@ -340,6 +375,22 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface ChildRouteRouteChildren {
+  ChildDoneRoute: typeof ChildDoneRoute
+  ChildIndexRoute: typeof ChildIndexRoute
+  ChildQuizzesQuizIdRoute: typeof ChildQuizzesQuizIdRoute
+}
+
+const ChildRouteRouteChildren: ChildRouteRouteChildren = {
+  ChildDoneRoute: ChildDoneRoute,
+  ChildIndexRoute: ChildIndexRoute,
+  ChildQuizzesQuizIdRoute: ChildQuizzesQuizIdRoute,
+}
+
+const ChildRouteRouteWithChildren = ChildRouteRoute._addFileChildren(
+  ChildRouteRouteChildren,
+)
 
 interface AppRouteChildren {
   AppAccountRoute: typeof AppAccountRoute
@@ -368,13 +419,12 @@ const AppRouteChildren: AppRouteChildren = {
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
+  ChildRouteRoute: ChildRouteRouteWithChildren,
   AppRoute: AppRouteWithChildren,
   DetailsRoute: DetailsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignInRoute: SignInRoute,
   DeviceTokenRoute: DeviceTokenRoute,
-  ChildIndexRoute: ChildIndexRoute,
-  ChildQuizzesQuizIdRoute: ChildQuizzesQuizIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
