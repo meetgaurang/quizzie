@@ -7,7 +7,7 @@ import {
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -28,11 +28,38 @@ type Props = {
 
 const START = -1;
 
+type Pane = "question" | "passage";
+
+function useSideBySide(): [(node: HTMLElement | null) => void, boolean] {
+  const [probe, setProbe] = useState<HTMLElement | null>(null);
+  const [sideBySide, setSideBySide] = useState(false);
+  useEffect(() => {
+    if (!probe?.parentElement) return;
+    const update = () => setSideBySide(getComputedStyle(probe).display !== "none");
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(probe.parentElement);
+    return () => observer.disconnect();
+  }, [probe]);
+  return [setProbe, sideBySide];
+}
+
 export function QuizRunner({ view, answers, onAnswerChange, finish, start, status }: Props) {
   const total = view.questions.length;
   const [step, setStep] = useState(START);
+  const [pane, setPane] = useState<Pane>("question");
   const [flagged, setFlagged] = useState<ReadonlySet<string>>(new Set());
   const [passageHidden, setPassageHidden] = useState(false);
+  const [probeRef, sideBySide] = useSideBySide();
+
+  const opensOnPassage = (index: number) => {
+    const contextId = view.questions[index]?.contextId;
+    return contextId != null && view.questions[index - 1]?.contextId !== contextId;
+  };
+  const goTo = (index: number) => {
+    setStep(index);
+    setPane(opensOnPassage(index) ? "passage" : "question");
+  };
 
   if (step === START) {
     return (
@@ -41,7 +68,7 @@ export function QuizRunner({ view, answers, onAnswerChange, finish, start, statu
         label={start?.label ?? "Start"}
         problem={start?.problem}
         onStart={async () => {
-          if (!start || (await start.onStart())) setStep(0);
+          if (!start || (await start.onStart())) goTo(0);
         }}
       />
     );
@@ -50,6 +77,14 @@ export function QuizRunner({ view, answers, onAnswerChange, finish, start, statu
   const reviewing = step === total;
   const question = reviewing ? null : view.questions[step];
   const answered = new Set(view.questions.filter((q) => isComplete(q, answers[q.id] ?? null)).map((q) => q.id));
+  const onPassage = !sideBySide && pane === "passage" && question?.contextId != null;
+  const canGoBackToPassage = !sideBySide && pane === "question" && opensOnPassage(step);
+  const next = () => (onPassage ? setPane("question") : goTo(step + 1));
+  const back = () => {
+    if (canGoBackToPassage) return setPane("passage");
+    setStep(step - 1);
+    setPane("question");
+  };
   const toggleFlag = (id: string) =>
     setFlagged((current) => {
       const next = new Set(current);
@@ -59,15 +94,10 @@ export function QuizRunner({ view, answers, onAnswerChange, finish, start, statu
 
   return (
     <div className="@container flex min-h-0 flex-1 flex-col">
+      <span ref={probeRef} aria-hidden className="hidden @3xl:block" />
       <div className="border-b">
         <div className="flex items-center gap-3 px-3 py-2 sm:px-4">
-          <QuestionGrid
-            questions={view.questions}
-            current={step}
-            answered={answered}
-            flagged={flagged}
-            onGoTo={setStep}
-          />
+          <QuestionGrid questions={view.questions} current={step} answered={answered} flagged={flagged} onGoTo={goTo} />
           <div className="flex flex-1 flex-col items-center @md:flex-row @md:justify-center @md:gap-3">
             <p className="text-center font-medium" aria-live="polite">
               {question ? `Question ${step + 1} of ${total}` : "Check your answers"}
@@ -105,26 +135,18 @@ export function QuizRunner({ view, answers, onAnswerChange, finish, start, statu
           showPoints={view.showQuestionPoints}
           answer={answers[question.id] ?? null}
           onChange={(answer) => onAnswerChange(question.id, answer)}
+          pane={pane}
+          onPaneChange={setPane}
           passageHidden={passageHidden}
           onPassageHiddenChange={setPassageHidden}
         />
       ) : (
-        <ReviewScreen
-          questions={view.questions}
-          answered={answered}
-          flagged={flagged}
-          onGoTo={setStep}
-          finish={finish}
-        />
+        <ReviewScreen questions={view.questions} answered={answered} flagged={flagged} onGoTo={goTo} finish={finish} />
       )}
 
       <footer className="flex items-center gap-3 border-t bg-background px-3 py-3 sm:px-4">
-        {step > 0 ? (
-          <Button
-            variant="outline"
-            className="h-11 flex-1 text-base @md:w-32 @md:flex-none"
-            onClick={() => setStep(step - 1)}
-          >
+        {step > 0 || canGoBackToPassage ? (
+          <Button variant="outline" className="h-11 flex-1 text-base @md:w-32 @md:flex-none" onClick={back}>
             <ArrowLeftIcon />
             Back
           </Button>
@@ -133,8 +155,8 @@ export function QuizRunner({ view, answers, onAnswerChange, finish, start, statu
         )}
         <span className="hidden flex-1 @md:block" />
         {!reviewing && (
-          <Button className="h-11 flex-[2] text-base @md:w-40 @md:flex-none" onClick={() => setStep(step + 1)}>
-            {step === total - 1 ? "Review" : "Next"}
+          <Button className="h-11 flex-[2] text-base @md:w-40 @md:flex-none" onClick={next}>
+            {step === total - 1 && !onPassage ? "Review" : "Next"}
             <ArrowRightIcon />
           </Button>
         )}
@@ -238,6 +260,8 @@ type StepProps = {
   showPoints: boolean;
   answer: DraftAnswer | null;
   onChange: (answer: DraftAnswer | null) => void;
+  pane: Pane;
+  onPaneChange: (pane: Pane) => void;
   passageHidden: boolean;
   onPassageHiddenChange: (hidden: boolean) => void;
 };
@@ -248,10 +272,11 @@ function QuestionStep({
   showPoints,
   answer,
   onChange,
+  pane,
+  onPaneChange,
   passageHidden,
   onPassageHiddenChange,
 }: StepProps) {
-  const [pane, setPane] = useState<"question" | "passage">("question");
   const questionView = <QuestionView question={question} showPoints={showPoints} answer={answer} onChange={onChange} />;
 
   if (!context) {
@@ -265,11 +290,7 @@ function QuestionStep({
   const passageName = context.text ? "Passage" : "Picture";
   return (
     <>
-      <Tabs
-        value={pane}
-        onValueChange={(value) => setPane(value as "question" | "passage")}
-        className="px-3 pt-3 @3xl:hidden"
-      >
+      <Tabs value={pane} onValueChange={(value) => onPaneChange(value as Pane)} className="px-3 pt-3 @3xl:hidden">
         <TabsList className="w-full group-data-horizontal/tabs:h-11">
           <TabsTrigger value="passage" className="text-base">
             {passageName}
@@ -280,6 +301,7 @@ function QuestionStep({
         </TabsList>
       </Tabs>
       <div
+        key={pane}
         className={cn(
           "min-h-0 flex-1 overflow-y-auto @3xl:grid @3xl:overflow-hidden",
           passageHidden ? "@3xl:grid-cols-1" : "@3xl:grid-cols-2",

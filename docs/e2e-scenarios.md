@@ -11,6 +11,8 @@ Unless a scenario says otherwise:
 - A parent is signed in with two children, **Leo** and **Mia**, each with a device set up ([Children's devices](data-and-accounts.md#childrens-devices)).
 - The parent has a quiz imported from the photosynthesis sample in `packages/contract/samples/`. It has an answer for every question, so it can be published.
 - "Leo's device" and "Mia's device" are separate browser contexts, signed in through each child's setup link.
+- Scenarios about passages use the water cycle sample, whose questions 3, 4 and 5 share one passage. It can't be published as it is, but the parent's **Preview as a child** works on a draft and uses the same quiz screen as a child's device.
+- "Phone width" is 375 pixels wide; "wide screen" is 1280.
 
 ## Quiz edits
 
@@ -128,3 +130,30 @@ Expect: the quiz stays in Leo's Done list with the same score. He can't take it 
 | ASSIGN-C6 | The parent opens the Children tab and changes nothing | Save stays greyed out |
 | ASSIGN-C7 | The parent removes Leo's profile while he is mid-quiz or has results | **To decide:** block it, or warn that his results are deleted too. Today his devices, attempts and scores are all deleted, and the confirm only says "Leo's profile will be deleted" |
 | ASSIGN-C8 | The parent takes Leo off at the same moment he taps Start | Leo can still finish and submit. Accepted, since such clashes are rare |
+
+## Taking a quiz
+
+**TAKE-1: A passage opens first on a phone**
+1. At phone width, the parent previews the water cycle quiz and taps Start.
+2. The parent taps Next through to the review screen.
+
+Expect: questions 1 and 2 show as normal. Next from question 2 opens question 3 on its **Passage** tab, with the header still saying "Question 3 of 6". The next Next opens question 3's **Question** tab. Questions 4 and 5 open straight on the Question tab, with the Passage tab still there to tap. Question 6 shows as normal, then the review screen.
+
+**TAKE-2: Back goes through the passage too**
+1. At phone width, from the review screen, the parent taps Back to question 1.
+
+Expect: the same screens in reverse: question 6, then 5, 4 and 3 on the Question tab, then question 3's Passage tab, then 2 and 1.
+
+**TAKE-3: Wide screens show the passage beside the question**
+1. On a wide screen, the parent previews the water cycle quiz and taps Next through to question 6, then Back to question 2.
+
+Expect: each Next and Back moves exactly one question. Questions 3 to 5 show the passage beside the question, with no Passage and Question tabs.
+
+### Taking a quiz: corner cases
+
+| Id | Scenario | Expect |
+|---|---|---|
+| TAKE-C1 | At phone width, the parent jumps from the question grid to question 4, then to question 3 | Question 4 opens on the Question tab. Question 3 opens on the Passage tab, because it's the first question of the passage |
+| TAKE-C2 | At phone width, on question 3's Passage tab, the parent scrolls to the end of the passage and taps Next | Question 3's Question tab opens at the top, not part way down |
+| TAKE-C3 | At phone width, the parent opens the Passage tab on question 4 by hand, then taps Next twice | The first Next goes back to question 4's Question tab. The second opens question 5 on its Question tab |
+
