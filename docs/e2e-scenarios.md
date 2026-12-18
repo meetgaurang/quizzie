@@ -111,7 +111,7 @@ Expect: it's refused with "Leo has started this quiz and can't be unassigned unt
 **ASSIGN-7: A finished child can't be unassigned**
 1. Leo submits the quiz. The parent opens the Children tab.
 
-Expect: Leo's row says when Leo finished and the score, with Reassign and no Unassign. The quiz stays in Leo's Done list.
+Expect: Leo's row says when Leo finished and the score, with a View results link and Reassign, and no Unassign. The quiz stays in Leo's Done list.
 
 ### Assigning quizzes to children: corner cases
 
@@ -122,7 +122,7 @@ Expect: Leo's row says when Leo finished and the score, with Reassign and no Una
 | ASSIGN-C3 | Leo is mid-quiz; Leo's device is signed out and set up again | Carry on brings back Leo's answers, which are kept on the device |
 | ASSIGN-C4 | Leo starts on one device and opens the quiz on another | Carry on continues the same attempt with blank answers. The time left counts from when Leo first started |
 | ASSIGN-C5 | Leo is mid-quiz on two different quizzes | Leo's row says "Taking it now" with no button on both |
-| ASSIGN-C6 | The parent removes Leo's profile while Leo is mid-quiz or has results | **To decide:** block it, or warn that Leo's results are deleted too. Today Leo's devices, attempts and scores are all deleted, and the confirm only says "Leo's profile will be deleted" |
+| ASSIGN-C6 | The parent removes Leo's profile while Leo is mid-quiz or has results | Two-step confirmation listing what's deleted, then everything goes; see REMOVE-1 |
 | ASSIGN-C7 | The parent unassigns Leo at the same moment Leo taps Start | Leo can still finish and submit. Accepted, since such clashes are rare |
 | ASSIGN-C8 | The parent looks at "Who gets this quiz" | Each child's avatar shows their initial in their own colour, the same colour as on the Children page and in their own sidebar |
 
@@ -133,7 +133,7 @@ Expect: Leo's row says when Leo finished and the score, with Reassign and no Una
 2. Leo's row shows when Leo finished and the score. The parent taps Reassign.
 3. Leo opens To do and starts the quiz.
 
-Expect: after step 2 Leo's row says "Reassigned · last time" and the score, with Unassign, and the quiz has left Leo's Done list for To do. In step 3 the quiz starts with no answers filled in. While Leo is taking it, the row says "Taking it now" with no button.
+Expect: after step 2 Leo's row says "Reassigned · last time" and the score, with Unassign, and the quiz has left Leo's Done list for To do. In step 3 the quiz starts with no answers filled in. While Leo is taking it, the row says "Taking it now" with no button, and View results still opens Leo's first attempt.
 
 **REASSIGN-2: The second attempt is on the current version**
 1. Leo submits the quiz, and the parent reassigns it.
@@ -244,7 +244,7 @@ Expect: the Quizzes list shows "Leo: 3 answers to mark". On the Children tab, Le
 3. On the blanks question, the first blank shows "Accepted answer". The parent taps Right for "O2" and Save mark.
 4. On the written answer, the parent enters points for each rubric criterion and taps Save mark.
 
-Expect: each question changes to "Marked by you" with Change mark as it's saved, and the count goes down. After step 4 the page shows the score, and Leo's row on the Children tab has View results instead of Mark answers. Leo's Done list shows "Scored" with the score, and Leo's result screen shows the marks, as far as the quiz's result setting allows. "Answers to mark" disappears from the Quizzes list and the Children tab.
+Expect: each question changes to "Marked by you" with Change mark as it's saved, and the count goes down. After step 4 the page shows the score, and Leo's row on the Children tab has View results instead of Mark answers. Leo's Done list shows "Scored" with the score, and Leo's result screen shows the marks, as far as the quiz's result setting allows. "Answers to mark" disappears from the Quizzes list.
 
 **MARK-3: Change a mark**
 1. After MARK-2, the parent taps Change mark on the short answer, then Wrong.
@@ -267,6 +267,10 @@ Expect: both questions say "Waiting for AI marking", with nothing to mark, and n
 | MARK-C4 | The parent edits the quiz after Leo submitted and before marking | Marking uses the questions and rubric of the version Leo took |
 | MARK-C5 | Leo is reassigned the quiz while answers are still waiting | The earlier attempt can still be marked by picking it in the dropdown |
 | MARK-C6 | The parent marks one answer and leaves the rest | Leo still sees "Waiting to be marked"; the marked question shows its result |
+| MARK-C7 | Leo's quiz has nothing for the parent to mark | Leo's row has View results; the page shows the score, no highlighted questions and no Your mark boxes |
+| MARK-C8 | Leo has submitted only once | No Attempt dropdown; the summary says "Finished today at 4:05 pm" |
+| MARK-C9 | Leo's attempts were finished yesterday, earlier this year and last year | The dropdown says "Yesterday, 9:12 am", "Wed 16 Dec, 7:40 pm" and "Tue 16 Dec 2025, 7:40 pm", in the account's time zone |
+| MARK-C10 | At phone width, Leo has two attempts | "Attempt" and the dropdown sit on one line under the title; on a wide screen they're on the right of the title |
 
 ## Removing a child
 
