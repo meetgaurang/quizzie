@@ -1,5 +1,7 @@
 import {
+  childResultsResponseSchema,
   extractionResponseSchema,
+  markInputSchema,
   parentQuizResponseSchema,
   publishProblems,
   questionAnswerInputSchema,
@@ -15,6 +17,7 @@ import { z } from "zod";
 import { assignChild, cancelReassign, reassign, unassignChild } from "./attempts.ts";
 import type { Database } from "./db/client.ts";
 import type { AccountRow, QuizRow } from "./db/schema.ts";
+import { childResults, markAnswer, ownsChild } from "./parent-marking.ts";
 import {
   createQuizFromImport,
   deleteQuiz,
@@ -39,6 +42,7 @@ export type RouteHelpers = {
 const quizParamsSchema = z.object({ quizId: z.uuid() });
 const questionParamsSchema = z.object({ quizId: z.uuid(), questionId: z.string().min(1) });
 const profileParamsSchema = z.object({ quizId: z.uuid(), profileId: z.uuid() });
+const markParamsSchema = z.object({ quizId: z.uuid(), attemptId: z.uuid(), questionId: z.string().min(1) });
 
 const QUIZ_NOT_FOUND = { error: "not_found", message: "No quiz with that id in this account" };
 
@@ -252,6 +256,38 @@ export function registerQuizRoutes(app: FastifyInstance, { db, requireAccount, p
       return reply.code(status).send(body);
     }
     return quizResponse(quiz.id, quiz.accountId ?? "");
+  });
+
+  app.get("/quizzes/:quizId/children/:profileId/attempts", async (request, reply) => {
+    const quiz = await requireQuiz(request, reply);
+    if (!quiz) return reply;
+    const params = profileParamsSchema.safeParse(request.params);
+    if (!params.success || !(await ownsChild(db, quiz, params.data.profileId))) {
+      return reply.code(404).send(CHILD_REFUSALS.unknown_profile[1]);
+    }
+    return childResultsResponseSchema.parse(await childResults(db, quiz, params.data.profileId));
+  });
+
+  const MARK_REFUSALS = {
+    not_found: [404, { error: "not_found", message: "That answer isn't in a submitted attempt on this quiz" }],
+    not_yours: [409, { error: "not_yours", message: "This answer is marked automatically or by the AI" }],
+    wrong_kind: [400, { error: "wrong_kind", message: "That kind of mark doesn't fit this question" }],
+    out_of_range: [400, { error: "out_of_range", message: "Those marks don't fit this question" }],
+  } as const;
+
+  app.put("/quizzes/:quizId/attempts/:attemptId/questions/:questionId/mark", async (request, reply) => {
+    const quiz = await requireQuiz(request, reply);
+    if (!quiz) return reply;
+    const params = markParamsSchema.safeParse(request.params);
+    if (!params.success) return reply.code(404).send(MARK_REFUSALS.not_found[1]);
+    const mark = await parse(markInputSchema, request.body, reply);
+    if (!mark) return reply;
+    const outcome = await markAnswer(db, quiz, params.data.attemptId, params.data.questionId, mark);
+    if (typeof outcome === "string") {
+      const [status, body] = MARK_REFUSALS[outcome];
+      return reply.code(status).send(body);
+    }
+    return childResultsResponseSchema.parse(await childResults(db, quiz, outcome.profileId));
   });
 
   app.delete("/quizzes/:quizId", async (request, reply) => {

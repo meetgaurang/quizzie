@@ -225,6 +225,48 @@ Expect: Leo sees the score only. When the parent then sets the quiz to "Score, r
 | RESULT-C6 | A fill-in-the-blanks question | The blanks are numbered in the question, and the answers list each numbered blank |
 | RESULT-C7 | A written answer with "Score, results and answers" | Leo sees the answer and "Waiting to be marked", or the points once marked. There is no correct answer, and the model answer and rubric are never shown |
 | RESULT-C8 | An existing account from before "Score, results and answers" became the default | It keeps the setting it already had |
+| RESULT-C9 | Leo submits a reassigned quiz a second time | The result screen has an Attempt dropdown with both attempts, latest first and selected, each with when it was finished and its score or "Waiting to be marked". Picking the first shows its own questions and answers |
+| RESULT-C10 | The parent reassigns the quiz again after RESULT-C9 | The quiz leaves Done, so no earlier attempt can be opened until Leo submits again |
+| RESULT-C11 | RESULT-C9 with the results set to "Score only" or "Nothing" | Score only: the dropdown shows each attempt's score. Nothing: no dropdown |
+
+## Marking answers
+
+These start from a quiz whose settings are "Accepted answers, then you" for short answers and "You grade by hand" for written answers. Leo has submitted it with a misspelt short answer ("chlorofyll"), one blank matching an accepted answer and one not ("O2"), and a written answer.
+
+**MARK-1: See what's waiting**
+1. The parent opens Quizzes, then the quiz's Children tab.
+
+Expect: the Quizzes list shows "Leo: 3 answers to mark". On the Children tab, Leo's row shows the result and "3 answers to mark", and Leo's name is a link.
+
+**MARK-2: Mark everything**
+1. The parent taps Leo's name. Leo's results show "Waiting to be marked" and "3 answers to mark", with the three questions highlighted.
+2. The parent taps Right on the short answer.
+3. On the blanks question, the first blank shows "Accepted answer". The parent taps Right for "O2" and Save mark.
+4. On the written answer, the parent enters points for each rubric criterion and taps Save mark.
+
+Expect: each question changes to "Marked by you" with Change mark as it's saved, and the count goes down. After step 4 the page shows the score. Leo's Done list shows "Scored" with the score, and Leo's result screen shows the marks, as far as the quiz's result setting allows. "Answers to mark" disappears from the Quizzes list and the Children tab.
+
+**MARK-3: Change a mark**
+1. After MARK-2, the parent taps Change mark on the short answer, then Wrong.
+
+Expect: the score goes down by the question's points, for the parent and for Leo.
+
+**MARK-4: Answers for the AI aren't the parent's to mark**
+1. The quiz's settings are "Accepted answers, then AI" and "AI grades automatically". Leo submits a misspelt short answer and a written answer.
+2. The parent opens Leo's results.
+
+Expect: both questions say "Waiting for AI marking", with nothing to mark, and no "answers to mark" count shows anywhere.
+
+### Marking answers: corner cases
+
+| Id | Scenario | Expect |
+|---|---|---|
+| MARK-C1 | Leo has two attempts, each with answers to mark | A dropdown lists both, latest first and selected, each with when it was finished and "3 to mark"; the Children tab and Quizzes list show the total |
+| MARK-C2 | Leo leaves the short answer, a blank or the written answer empty | It's marked wrong (0 points) straight away and doesn't wait for the parent |
+| MARK-C3 | The parent enters more points than a rubric criterion is worth | Save mark stays greyed out |
+| MARK-C4 | The parent edits the quiz after Leo submitted and before marking | Marking uses the questions and rubric of the version Leo took |
+| MARK-C5 | Leo is reassigned the quiz while answers are still waiting | The earlier attempt can still be marked by picking it in the dropdown |
+| MARK-C6 | The parent marks one answer and leaves the rest | Leo still sees "Waiting to be marked"; the marked question shows its result |
 
 ## The child's menu and sidebar
 

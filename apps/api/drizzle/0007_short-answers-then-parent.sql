@@ -1,0 +1,1 @@
+ALTER TYPE "public"."short_answer_evaluation" ADD VALUE 'accepted_answers_then_parent';

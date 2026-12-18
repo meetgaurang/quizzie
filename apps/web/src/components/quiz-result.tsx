@@ -82,7 +82,7 @@ function outcomeLook(outcome: QuestionOutcome): { label: string; icon: ReactNode
   return { label: "Not right", icon: <XIcon />, style: OUTCOME_STYLES.incorrect };
 }
 
-function OutcomeBadge({ outcome }: { outcome: QuestionOutcome }) {
+export function OutcomeBadge({ outcome }: { outcome: QuestionOutcome }) {
   const { label, icon, style } = outcomeLook(outcome);
   return (
     <span
@@ -108,7 +108,7 @@ function Answers({ row }: { row: AnsweredRow }) {
   );
 }
 
-function AnswerLines({ title, lines, empty }: { title: string; lines: string[] | null; empty?: string }) {
+export function AnswerLines({ title, lines, empty }: { title: string; lines: string[] | null; empty?: string }) {
   return (
     <div className="flex flex-col gap-1 rounded-lg bg-muted/50 px-3 py-2">
       <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>

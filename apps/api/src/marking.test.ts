@@ -141,6 +141,33 @@ describe("marking", () => {
     expect(markQuestion(short, null, thenAi)).toMatchObject({ gradingStatus: "graded", pointsAwarded: 0 });
   });
 
+  it("leaves unmatched short answers, blanks and labels to the parent when the quiz says so", () => {
+    const thenParent: Marking = {
+      shortAnswerEvaluation: "accepted_answers_then_parent",
+      descriptiveEvaluation: "manual",
+    };
+    expect(markQuestion(short, { type: "short_answer", text: "steam" }, thenParent)).toMatchObject({
+      gradingStatus: "pending",
+      gradedBy: "parent",
+    });
+    expect(markQuestion(short, { type: "short_answer", text: "evaporation" }, thenParent)).toMatchObject({
+      result: "correct",
+      gradedBy: "accepted_answer",
+    });
+    expect(markQuestion(short, null, thenParent)).toMatchObject({ gradingStatus: "graded", pointsAwarded: 0 });
+    const typedWrong = {
+      type: "fill_in_blanks" as const,
+      blanks: [
+        { id: "b1", text: "Sun" },
+        { id: "b2", text: "steam" },
+      ],
+    };
+    expect(markQuestion(blanks, typedWrong, thenParent)).toMatchObject({
+      gradingStatus: "pending",
+      gradedBy: "parent",
+    });
+  });
+
   it("gives a share per correct blank", () => {
     const answer = {
       type: "fill_in_blanks" as const,

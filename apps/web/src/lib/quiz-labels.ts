@@ -71,3 +71,35 @@ export function agoText(iso: string, now: number): string {
   const days = Math.round(hours / 24);
   return `${days} ${days === 1 ? "day" : "days"} ago`;
 }
+
+export function toMarkText(count: number): string {
+  return `${count} ${count === 1 ? "answer" : "answers"} to mark`;
+}
+
+export type WhenText = { day: string; time: string; relative: boolean };
+
+export function whenText(iso: string, timeZone: string | null, now: Date = new Date()): WhenText {
+  const zone = timeZone ?? undefined;
+  const dayKey = (date: Date) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
+      date,
+    );
+  const at = new Date(iso);
+  const time = new Intl.DateTimeFormat("en-AU", { timeZone: zone, hour: "numeric", minute: "2-digit", hour12: true })
+    .format(at)
+    .replace(/\s/g, " ")
+    .toLowerCase();
+  if (dayKey(at) === dayKey(now)) return { day: "Today", time, relative: true };
+  if (dayKey(at) === dayKey(new Date(now.getTime() - 86_400_000))) return { day: "Yesterday", time, relative: true };
+  const sameYear = dayKey(at).slice(0, 4) === dayKey(now).slice(0, 4);
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: zone,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    ...(sameYear ? {} : { year: "numeric" }),
+  })
+    .format(at)
+    .replace(",", "");
+  return { day: parts, time, relative: false };
+}

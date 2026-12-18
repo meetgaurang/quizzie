@@ -118,7 +118,7 @@ A child takes quizzes on a device the parent sets up for them, such as their own
 - A child can't be unassigned from a quiz they're taking, and a finished child isn't offered Unassign, because the quiz stays in their Done list either way.
 - Unassigning a child removes the quiz from their To do list. Assigning it again before they start is the same quiz, not a new attempt.
 - **Reassign** gives a child a quiz they've finished again, for when an attempt went wrong, such as a flat battery or the wrong child on the tablet.
-  - The quiz goes back to the child's To do list as a fresh start (no answers), on the quiz's current version. It leaves their Done list until they submit again; the child only ever sees their latest attempt.
+  - The quiz goes back to the child's To do list as a fresh start (no answers), on the quiz's current version. It leaves their Done list until they submit again, so earlier answers can't be copied. Once they submit, the result screen has an Attempt dropdown for their earlier attempts too ([Seeing earlier attempts](product-rules.md#seeing-earlier-attempts)).
   - Earlier attempts are kept.
   - Until the child starts, **Unassign** puts back the earlier result as it was. Once the child starts, it can't be undone.
   - A finished child who was unassigned earlier still shows as finished, and Reassign gives them the quiz again.
@@ -145,7 +145,7 @@ A quiz (a row in `quizzes`):
 | `assignedProfileIds` | The children the quiz is given to. Account quizzes only |
 | `durationMinutes` | How long the quiz should take, 1–300 minutes, or `null`. Starts from the extraction's `duration` ([Duration and time limit](product-rules.md#duration-and-time-limit)) |
 | `timeLimit` | `none` \| `not_enforced` \| `enforced`. Anything but `none` needs a `durationMinutes` |
-| `shortAnswerEvaluation` | How every short answer, diagram label and blank in the quiz is graded: `accepted_answers_only` \| `accepted_answers_then_ai`. Copied from the account's `shortAnswerEvaluationDefault` when the quiz is created ([Evaluation setting and scoring](product-rules.md#evaluation-setting-and-scoring)) |
+| `shortAnswerEvaluation` | How every short answer, diagram label and blank in the quiz is graded: `accepted_answers_only` \| `accepted_answers_then_ai` \| `accepted_answers_then_parent`. Copied from the account's `shortAnswerEvaluationDefault` when the quiz is created ([Evaluation setting and scoring](product-rules.md#evaluation-setting-and-scoring)) |
 | `descriptiveEvaluation` | How every descriptive answer in the quiz is graded: `ai_auto` \| `ai_suggest` \| `manual`. Copied from the account's `descriptiveEvaluationDefault` when the quiz is created |
 | `quizVersion` | Starts at 1; +1 on every saved change |
 | `status` | `draft` → `published`. Publishing is blocked while any question has `answerBasis: "none"` |
@@ -213,7 +213,7 @@ A per-account activity log, shown to parents, is planned separately ([Roadmap](r
 | `profileId` | The child who made the attempt. Only a child the quiz is given to can start one ([Accounts, profiles and quiz ownership](#accounts-profiles-and-quiz-ownership)) |
 | `quizVersion` | The quiz's version when the attempt started. The child answers and is marked against that version, even if the quiz is edited meanwhile |
 | `startedAt`, `submittedAt` | |
-| `answers[]` | Per question, including skipped ones: `questionId`, the child's `answer` (see [Answer shapes](app-contract.md#answer-shapes)), how it was graded (`automatic`, `accepted_answer`, `ai` or `parent`), `gradingStatus` (`graded` \| `pending`), `result`, `pointsAwarded`, `maxPoints` at the time of grading, and any AI grading response (contract B) |
+| `answers[]` | Per question, including skipped ones: `questionId`, the child's `answer` (see [Answer shapes](app-contract.md#answer-shapes)), how it was graded (`automatic`, `accepted_answer`, `ai` or `parent`), `gradingStatus` (`graded` \| `pending`), `result`, `pointsAwarded`, `maxPoints` at the time of grading, the parent's mark when the parent marked it (`parentMark`: right or wrong, the blanks or labels marked right, or points per rubric criterion; [Marking by the parent](product-rules.md#marking-by-the-parent)), and any AI grading response (contract B) |
 | `score`, `maxScore` | Calculated by the server from the answers |
 
 The shape of each answer, the submission format and the text limits are in the app contract ([Answer shapes](app-contract.md#answer-shapes)).

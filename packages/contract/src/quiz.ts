@@ -40,6 +40,7 @@ export const finishedChildSchema = z.object({
   attemptsSubmitted: z.number().int().positive(),
   lastSubmittedAt: z.iso.datetime({ offset: true }),
   marks: marksSchema,
+  toMark: z.number().int().nonnegative(),
   next: z.enum(FINISHED_NEXT),
 });
 export type FinishedChild = z.infer<typeof finishedChildSchema>;
@@ -166,6 +167,7 @@ export const quizSummarySchema = z.object({
   questionCount: z.number().int().nonnegative(),
   unansweredCount: z.number().int().nonnegative(),
   assignedProfileIds: z.array(z.uuid()),
+  toMark: z.array(z.object({ profileId: z.uuid(), count: z.number().int().positive() })),
   madeBy: madeBySchema.nullable(),
   updatedAt: z.iso.datetime({ offset: true }),
 });

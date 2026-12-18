@@ -26,6 +26,7 @@ export { getMaxQuestionsPerQuiz } from "./app-settings.ts";
 import { attemptsInProgress, finishedChildren, withVersionKept } from "./attempts.ts";
 import type { Database } from "./db/client.ts";
 import { type AccountRow, aiCalls, extractionJobs, type QuizRow, quizAssignments, quizzes } from "./db/schema.ts";
+import { answersToMark } from "./parent-marking.ts";
 
 export function importProblems(response: ExtractionResponse): string[] {
   const problems: string[] = [];
@@ -221,12 +222,13 @@ async function extractionDetails(
 }
 
 export async function toParentQuiz(db: Database, quiz: QuizRow): Promise<ParentQuiz> {
-  const [assignments, extraction, inProgress, finished] = await Promise.all([
+  const [assignments, extraction, inProgress, toMark] = await Promise.all([
     assignedProfileIds(db, [quiz.id]),
     extractionDetails(db, quiz.id),
     attemptsInProgress(db, quiz.id),
-    finishedChildren(db, quiz.id),
+    answersToMark(db, [quiz.id]),
   ]);
+  const finished = await finishedChildren(db, quiz.id, toMark.get(quiz.id) ?? new Map());
   return {
     quizId: quiz.id,
     quizVersion: quiz.quizVersion,
@@ -267,7 +269,11 @@ export async function listQuizzes(db: Database, accountId: string): Promise<Quiz
     .where(and(eq(quizzes.ownerKind, "account"), eq(quizzes.accountId, accountId)))
     .orderBy(desc(quizzes.updatedAt));
   const quizIds = rows.map((row) => row.id);
-  const [assignments, madeBy] = await Promise.all([assignedProfileIds(db, quizIds), madeByQuizzes(db, quizIds)]);
+  const [assignments, madeBy, toMark] = await Promise.all([
+    assignedProfileIds(db, quizIds),
+    madeByQuizzes(db, quizIds),
+    answersToMark(db, quizIds),
+  ]);
   return rows.map((quiz) => ({
     quizId: quiz.id,
     quizVersion: quiz.quizVersion,
@@ -277,6 +283,7 @@ export async function listQuizzes(db: Database, accountId: string): Promise<Quiz
     questionCount: quiz.questions.length,
     unansweredCount: quiz.questions.filter((q) => q.answerBasis === "none").length,
     assignedProfileIds: assignments.get(quiz.id) ?? [],
+    toMark: [...(toMark.get(quiz.id) ?? new Map()).entries()].map(([profileId, count]) => ({ profileId, count })),
     madeBy: madeBy.get(quiz.id) ?? null,
     updatedAt: quiz.updatedAt.toISOString(),
   }));

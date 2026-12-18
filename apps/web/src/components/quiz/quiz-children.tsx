@@ -4,14 +4,14 @@ import { Fragment, useState } from "react";
 import { ChildAvatar } from "@/components/child-avatar";
 import { Button } from "@/components/ui/button";
 import { assignQuiz, cancelReassign, errorText, reassignQuiz, unassignQuiz } from "@/lib/api";
-import { agoText, scoreText } from "@/lib/quiz-labels";
+import { agoText, scoreText, toMarkText } from "@/lib/quiz-labels";
 
 type Props = { quiz: ParentQuiz; profiles: ChildProfile[]; onChanged: () => Promise<void> };
 
 type Status =
   | { kind: "not_assigned" }
   | { kind: "to_do" }
-  | { kind: "taking"; startedAt: string }
+  | { kind: "taking"; startedAt: string; finished: FinishedChild | undefined }
   | { kind: "finished"; finished: FinishedChild }
   | { kind: "reassigned"; finished: FinishedChild };
 
@@ -57,8 +57,8 @@ export function QuizChildren({ quiz, profiles, onChanged }: Props) {
 
 function statusOf(quiz: ParentQuiz, profileId: string): Status {
   const taking = quiz.attemptsInProgress.find((notice) => notice.profileId === profileId);
-  if (taking) return { kind: "taking", startedAt: taking.startedAt };
   const finished = quiz.finished.find((entry) => entry.profileId === profileId);
+  if (taking) return { kind: "taking", startedAt: taking.startedAt, finished };
   if (finished) return { kind: finished.next === "reassigned" ? "reassigned" : "finished", finished };
   return quiz.assignedProfileIds.includes(profileId) ? { kind: "to_do" } : { kind: "not_assigned" };
 }
@@ -96,6 +96,7 @@ function ChildRow({ quizId, profile, status, now, onChanged }: RowProps) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const action = ACTIONS[status.kind];
+  const finished = status.kind === "not_assigned" || status.kind === "to_do" ? undefined : status.finished;
 
   async function act(chosen: Action) {
     setPending(true);
@@ -113,7 +114,17 @@ function ChildRow({ quizId, profile, status, now, onChanged }: RowProps) {
     <li className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
       <ChildAvatar name={profile.name} color={profile.avatarColor} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{profile.name}</p>
+        {finished ? (
+          <Link
+            to="/quizzes/$quizId/children/$profileId"
+            params={{ quizId, profileId: profile.profileId }}
+            className="block truncate text-sm font-medium underline underline-offset-4"
+          >
+            {profile.name}
+          </Link>
+        ) : (
+          <p className="truncate text-sm font-medium">{profile.name}</p>
+        )}
         <p className="text-sm text-muted-foreground">
           {statusParts(status, now).map((part, index) => (
             <Fragment key={part}>
@@ -122,6 +133,9 @@ function ChildRow({ quizId, profile, status, now, onChanged }: RowProps) {
             </Fragment>
           ))}
         </p>
+        {finished && finished.toMark > 0 && (
+          <p className="text-sm font-medium text-primary">{toMarkText(finished.toMark)}</p>
+        )}
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}

@@ -38,7 +38,11 @@ export const RESULT_VISIBILITIES = ["nothing", "score_only", "score_and_results"
 export const resultVisibilitySchema = z.enum(RESULT_VISIBILITIES);
 export type ResultVisibility = z.infer<typeof resultVisibilitySchema>;
 
-export const SHORT_ANSWER_EVALUATIONS = ["accepted_answers_only", "accepted_answers_then_ai"] as const;
+export const SHORT_ANSWER_EVALUATIONS = [
+  "accepted_answers_only",
+  "accepted_answers_then_ai",
+  "accepted_answers_then_parent",
+] as const;
 export const shortAnswerEvaluationSchema = z.enum(SHORT_ANSWER_EVALUATIONS);
 export type ShortAnswerEvaluation = z.infer<typeof shortAnswerEvaluationSchema>;
 

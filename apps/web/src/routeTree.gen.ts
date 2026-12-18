@@ -27,6 +27,7 @@ import { Route as AppQuizzesNewRouteImport } from './routes/_app/quizzes/new'
 import { Route as ChildQuizzesQuizIdRouteImport } from './routes/child/quizzes/$quizId'
 import { Route as AppQuizzesQuizIdIndexRouteImport } from './routes/_app/quizzes/$quizId/index'
 import { Route as AppQuizzesQuizIdPreviewRouteImport } from './routes/_app/quizzes/$quizId/preview'
+import { Route as AppQuizzesQuizIdChildrenProfileIdRouteImport } from './routes/_app/quizzes/$quizId/children/$profileId'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -117,6 +118,12 @@ const AppQuizzesQuizIdPreviewRoute = AppQuizzesQuizIdPreviewRouteImport.update({
   path: '/quizzes/$quizId/preview',
   getParentRoute: () => AppRoute,
 } as any)
+const AppQuizzesQuizIdChildrenProfileIdRoute =
+  AppQuizzesQuizIdChildrenProfileIdRouteImport.update({
+    id: '/quizzes/$quizId/children/$profileId',
+    path: '/quizzes/$quizId/children/$profileId',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/child': typeof ChildRouteRouteWithChildren
@@ -136,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/quizzes/': typeof AppQuizzesIndexRoute
   '/quizzes/$quizId/preview': typeof AppQuizzesQuizIdPreviewRoute
   '/quizzes/$quizId/': typeof AppQuizzesQuizIdIndexRoute
+  '/quizzes/$quizId/children/$profileId': typeof AppQuizzesQuizIdChildrenProfileIdRoute
 }
 export interface FileRoutesByTo {
   '/details': typeof DetailsRoute
@@ -154,6 +162,7 @@ export interface FileRoutesByTo {
   '/quizzes': typeof AppQuizzesIndexRoute
   '/quizzes/$quizId/preview': typeof AppQuizzesQuizIdPreviewRoute
   '/quizzes/$quizId': typeof AppQuizzesQuizIdIndexRoute
+  '/quizzes/$quizId/children/$profileId': typeof AppQuizzesQuizIdChildrenProfileIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -175,6 +184,7 @@ export interface FileRoutesById {
   '/_app/quizzes/': typeof AppQuizzesIndexRoute
   '/_app/quizzes/$quizId/preview': typeof AppQuizzesQuizIdPreviewRoute
   '/_app/quizzes/$quizId/': typeof AppQuizzesQuizIdIndexRoute
+  '/_app/quizzes/$quizId/children/$profileId': typeof AppQuizzesQuizIdChildrenProfileIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -196,6 +206,7 @@ export interface FileRouteTypes {
     | '/quizzes/'
     | '/quizzes/$quizId/preview'
     | '/quizzes/$quizId/'
+    | '/quizzes/$quizId/children/$profileId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/details'
@@ -214,6 +225,7 @@ export interface FileRouteTypes {
     | '/quizzes'
     | '/quizzes/$quizId/preview'
     | '/quizzes/$quizId'
+    | '/quizzes/$quizId/children/$profileId'
   id:
     | '__root__'
     | '/child'
@@ -234,6 +246,7 @@ export interface FileRouteTypes {
     | '/_app/quizzes/'
     | '/_app/quizzes/$quizId/preview'
     | '/_app/quizzes/$quizId/'
+    | '/_app/quizzes/$quizId/children/$profileId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -373,6 +386,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppQuizzesQuizIdPreviewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/quizzes/$quizId/children/$profileId': {
+      id: '/_app/quizzes/$quizId/children/$profileId'
+      path: '/quizzes/$quizId/children/$profileId'
+      fullPath: '/quizzes/$quizId/children/$profileId'
+      preLoaderRoute: typeof AppQuizzesQuizIdChildrenProfileIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -402,6 +422,7 @@ interface AppRouteChildren {
   AppQuizzesIndexRoute: typeof AppQuizzesIndexRoute
   AppQuizzesQuizIdPreviewRoute: typeof AppQuizzesQuizIdPreviewRoute
   AppQuizzesQuizIdIndexRoute: typeof AppQuizzesQuizIdIndexRoute
+  AppQuizzesQuizIdChildrenProfileIdRoute: typeof AppQuizzesQuizIdChildrenProfileIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -414,6 +435,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppQuizzesIndexRoute: AppQuizzesIndexRoute,
   AppQuizzesQuizIdPreviewRoute: AppQuizzesQuizIdPreviewRoute,
   AppQuizzesQuizIdIndexRoute: AppQuizzesQuizIdIndexRoute,
+  AppQuizzesQuizIdChildrenProfileIdRoute:
+    AppQuizzesQuizIdChildrenProfileIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

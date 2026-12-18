@@ -10,11 +10,14 @@ import {
   type ChildDevice,
   type ChildProfileInput,
   childDevicesResponseSchema,
+  childResultsResponseSchema,
   deviceLinkSchema,
   type ExtractionJob,
   extractionJobResponseSchema,
+  type MarkInput,
   type MeResponse,
   meResponseSchema,
+  type ParentAttempt,
   type ParentQuiz,
   parentQuizResponseSchema,
   type QuestionAnswerInput,
@@ -203,6 +206,20 @@ export function reassignQuiz(quizId: string, profileId: string): Promise<ParentQ
 
 export function cancelReassign(quizId: string, profileId: string): Promise<ParentQuiz> {
   return sendForQuiz("DELETE", `${childPath(quizId, profileId)}/reassign`);
+}
+
+export async function getChildResults(quizId: string, profileId: string): Promise<ParentAttempt[]> {
+  return childResultsResponseSchema.parse(await apiFetch(`${childPath(quizId, profileId)}/attempts`)).attempts;
+}
+
+export async function saveMark(
+  quizId: string,
+  attemptId: string,
+  questionId: string,
+  mark: MarkInput,
+): Promise<ParentAttempt[]> {
+  const path = `${quizPath(quizId)}/attempts/${encodeURIComponent(attemptId)}/questions/${encodeURIComponent(questionId)}/mark`;
+  return childResultsResponseSchema.parse(await apiFetch(path, { method: "PUT", body: JSON.stringify(mark) })).attempts;
 }
 
 export async function deleteQuiz(quizId: string): Promise<void> {

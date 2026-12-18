@@ -29,7 +29,7 @@ function filledOrNull(lines: string[]): string[] | null {
   return lines.length > 0 ? lines : null;
 }
 
-function blankOrder(question: Extract<StoredQuestion, { type: "fill_in_blanks" }>): string[] {
+export function blankOrder(question: Extract<StoredQuestion, { type: "fill_in_blanks" }>): string[] {
   const inPrompt = blankIdsInPrompt(question.prompt);
   return inPrompt.length > 0 ? inPrompt : question.blanks.map((blank) => blank.id);
 }

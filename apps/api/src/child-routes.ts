@@ -17,7 +17,9 @@ import { eq } from "drizzle-orm";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
+  accountTimeZone,
   attemptState,
+  earlierResults,
   findAttempt,
   findGivenQuiz,
   listChildQuizzes,
@@ -176,6 +178,8 @@ export function registerChildRoutes(
       view: await quizViewFor(db, child, quiz, attempt),
       attempt: attempt ? attemptState(attempt, level) : null,
       result: attempt?.status === "submitted" ? await resultViewFor(db, quiz, attempt, level) : null,
+      earlier: await earlierResults(db, quiz, attempt, level),
+      timeZone: await accountTimeZone(db, child),
     });
   });
 
@@ -215,6 +219,8 @@ export function registerChildRoutes(
     return submittedAttemptResponseSchema.parse({
       attempt: attemptState(outcome.attempt, level),
       result: await resultViewFor(db, quiz, outcome.attempt, level),
+      earlier: await earlierResults(db, quiz, outcome.attempt, level),
+      timeZone: await accountTimeZone(db, child),
     });
   });
 }

@@ -6,6 +6,7 @@ import {
   EXTRACTION_JOB_STATUSES,
   GRADED_BY,
   GRADING_STATUSES,
+  type MarkInput,
   QUESTION_RESULTS,
   QUIZ_STATUSES,
   type QuizLevel,
@@ -209,6 +210,7 @@ export const attemptAnswers = pgTable(
     result: questionResult(),
     pointsAwarded: doublePrecision(),
     maxPoints: doublePrecision().notNull(),
+    parentMark: jsonb().$type<MarkInput | null>(),
   },
   (table) => [
     primaryKey({ columns: [table.attemptId, table.questionId] }),

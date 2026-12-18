@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { BookOpenCheckIcon, ChevronRightIcon, PlusIcon, TriangleAlertIcon, UsersIcon } from "lucide-react";
+import { BookOpenCheckIcon, ChevronRightIcon, PenLineIcon, PlusIcon, TriangleAlertIcon, UsersIcon } from "lucide-react";
 import { AppHeader, CrumbPage, PageBody, PageTitle } from "@/components/page-header";
 import { QuizStatusBadge } from "@/components/quiz/quiz-status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { listQuizzes } from "@/lib/api";
-import { levelText } from "@/lib/quiz-labels";
+import { levelText, toMarkText } from "@/lib/quiz-labels";
 import { useAccount } from "@/lib/use-account";
 
 export const Route = createFileRoute("/_app/quizzes/")({
@@ -93,6 +93,17 @@ function QuizListPage() {
                               <TriangleAlertIcon className="size-3.5" />
                               {quiz.unansweredCount} {quiz.unansweredCount === 1 ? "question needs" : "questions need"}{" "}
                               an answer
+                            </span>
+                          )}
+                          {quiz.toMark.length > 0 && (
+                            <span className="flex items-center gap-1.5 font-medium text-primary">
+                              <PenLineIcon className="size-3.5" />
+                              {quiz.toMark
+                                .map(
+                                  (entry) =>
+                                    `${childName.get(entry.profileId) ?? "A child"}: ${toMarkText(entry.count)}`,
+                                )
+                                .join(" · ")}
                             </span>
                           )}
                           {quiz.status === "published" && (

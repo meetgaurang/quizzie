@@ -441,6 +441,7 @@ describe("taking a quiz", () => {
 
     await setQuizLevel("nothing");
     expect(await seen()).toEqual({ marks: null, listed: null, result: { level: "nothing" } });
+    expect((await call("GET", base, undefined, device)).json()).toMatchObject({ earlier: [], timeZone: null });
 
     await setQuizLevel("score_only");
     const scoreOnly = await seen();
@@ -486,6 +487,7 @@ describe("reassigning a quiz", () => {
         attemptsSubmitted: 1,
         lastSubmittedAt: expect.any(String),
         marks: expect.objectContaining({ maxScore: expect.any(Number) }),
+        toMark: 0,
         next: "nothing",
       },
     ]);
@@ -494,7 +496,11 @@ describe("reassigning a quiz", () => {
     expect(reassigned.statusCode).toBe(200);
     expect(reassigned.json().quiz.finished[0].next).toBe("reassigned");
     expect((await home()).attempt).toBeNull();
-    expect((await call("GET", base, undefined, device)).json()).toMatchObject({ attempt: null, result: null });
+    expect((await call("GET", base, undefined, device)).json()).toMatchObject({
+      attempt: null,
+      result: null,
+      earlier: [],
+    });
 
     const first2 = quiz.questions.find((q) => q.type !== "descriptive");
     if (!first2) throw new Error("Expected a question with its own points");
@@ -506,7 +512,16 @@ describe("reassigning a quiz", () => {
     expect((await parentQuiz()).finished[0].next).toBe("taking_again");
     expect((await api("POST", reassignUrl)).json().error).toBe("taking_it");
 
-    await call("POST", `${base}/attempt/submit`, skipEverything(quiz.questions), device);
+    const submitted = (await call("POST", `${base}/attempt/submit`, skipEverything(quiz.questions), device)).json();
+    expect(submitted.earlier).toEqual([
+      {
+        attempt: expect.objectContaining({ attemptId: first.attemptId, status: "submitted" }),
+        result: expect.objectContaining({ level: "score_results_and_answers" }),
+      },
+    ]);
+    const page = (await call("GET", base, undefined, device)).json();
+    expect(page.earlier.map((e: { attempt: { attemptId: string } }) => e.attempt.attemptId)).toEqual([first.attemptId]);
+    expect(page.earlier[0].attempt.marks.maxScore).not.toBe(page.attempt.marks.maxScore);
     const done = (await parentQuiz()).finished[0];
     expect(done).toMatchObject({ attemptsSubmitted: 2, next: "nothing" });
     expect(done.marks.maxScore).toBe((await home()).attempt.marks.maxScore);
@@ -540,5 +555,118 @@ describe("reassigning a quiz", () => {
     const bob = await signedIn(sam);
     const other = await addChild(bob, "Bob");
     expect((await api("POST", `/quizzes/${quiz.quizId}/children/${other}/reassign`)).statusCode).toBe(404);
+  });
+});
+
+describe("marking answers by the parent", () => {
+  type Row = {
+    questionId: string;
+    marking: { by: string; form?: { kind: string; parts?: { id: string; matched: boolean }[] } };
+  };
+
+  const submitted = async (settings: Record<string, string>) => {
+    const api = await signedIn(alex);
+    const leo = await addChild(api, "Leo");
+    const device = await setUpDevice(api, leo);
+    const given = await giveQuiz(api, leo);
+    const current = (await api("GET", `/quizzes/${given.quizId}`)).json().quiz;
+    const quiz = (await api("PUT", `/quizzes/${given.quizId}/settings`, { ...current.settings, ...settings })).json()
+      .quiz;
+    const byType = (type: string) => quiz.questions.find((q: { type: string }) => q.type === type);
+    const short = byType("short_answer");
+    const blanks = byType("fill_in_blanks");
+    const written = byType("descriptive");
+    const answers = quiz.questions.map((q: { id: string }) => {
+      if (q.id === short.id) return { questionId: q.id, answer: { type: "short_answer", text: "chlorofyll" } };
+      if (q.id === blanks.id) {
+        const typed = [
+          { id: "b1", text: "Carbon dioxide" },
+          { id: "b2", text: "O2" },
+        ];
+        return { questionId: q.id, answer: { type: "fill_in_blanks", blanks: typed } };
+      }
+      if (q.id === written.id) {
+        return { questionId: q.id, answer: { type: "descriptive", kind: "text", text: "Plants use sunlight" } };
+      }
+      return { questionId: q.id, answer: null };
+    });
+    const base = `/child/quizzes/${quiz.quizId}`;
+    await call("POST", `${base}/attempt`, undefined, device);
+    await call("POST", `${base}/attempt/submit`, { answers }, device);
+    const resultsUrl = `/quizzes/${quiz.quizId}/children/${leo}/attempts`;
+    const results = async () => (await api("GET", resultsUrl)).json().attempts;
+    const [attempt] = await results();
+    const markUrl = (questionId: string) =>
+      `/quizzes/${quiz.quizId}/attempts/${attempt.attemptId}/questions/${questionId}/mark`;
+    const row = (questionId: string): Row => attempt.questions.find((r: Row) => r.questionId === questionId);
+    return { api, leo, device, quiz, base, short, blanks, written, attempt, results, resultsUrl, markUrl, row };
+  };
+
+  it("lets the parent mark written answers and unmatched short answers, then gives the child the score", async () => {
+    const { api, leo, device, quiz, base, short, blanks, written, attempt, results, resultsUrl, markUrl, row } =
+      await submitted({ shortAnswerEvaluation: "accepted_answers_then_parent", descriptiveEvaluation: "manual" });
+
+    expect(attempt).toMatchObject({ attemptNumber: 1, toMark: 3, marks: { score: null, awaitingMarking: true } });
+    expect(row(short.id).marking).toEqual({ by: "you", form: { kind: "right_or_wrong" }, mark: null });
+    expect(row(blanks.id).marking.form?.parts?.map((part) => [part.id, part.matched])).toEqual([
+      ["b1", true],
+      ["b2", false],
+    ]);
+    expect(row(written.id).marking.form?.kind).toBe("rubric");
+    expect(quiz.questions.filter((q: { id: string }) => row(q.id).marking.by === "automatic")).toHaveLength(3);
+    const parentQuiz = async () => (await api("GET", `/quizzes/${quiz.quizId}`)).json().quiz;
+    expect((await parentQuiz()).finished[0].toMark).toBe(3);
+    const listed = (await api("GET", "/quizzes"))
+      .json()
+      .quizzes.find((q: { quizId: string }) => q.quizId === quiz.quizId);
+    expect(listed.toMark).toEqual([{ profileId: leo, count: 3 }]);
+
+    const single = quiz.questions.find((q: { type: string }) => q.type === "single_choice");
+    expect((await api("PUT", markUrl(single.id), { kind: "right_or_wrong", right: true })).json().error).toBe(
+      "not_yours",
+    );
+    expect((await api("PUT", markUrl(short.id), { kind: "parts", rightPartIds: [] })).json().error).toBe("wrong_kind");
+    expect((await api("PUT", markUrl(blanks.id), { kind: "parts", rightPartIds: ["b1"] })).json().error).toBe(
+      "out_of_range",
+    );
+    expect((await api("PUT", markUrl(written.id), { kind: "rubric", criterionPoints: [2, 0] })).json().error).toBe(
+      "out_of_range",
+    );
+
+    const afterShort = (await api("PUT", markUrl(short.id), { kind: "right_or_wrong", right: true })).json()
+      .attempts[0];
+    expect(afterShort.toMark).toBe(2);
+    await api("PUT", markUrl(blanks.id), { kind: "parts", rightPartIds: ["b2"] });
+    const done = (await api("PUT", markUrl(written.id), { kind: "rubric", criterionPoints: [1, 0.5] })).json()
+      .attempts[0];
+    expect(done).toMatchObject({ toMark: 0, marks: { awaitingMarking: false } });
+    expect(done.questions.find((r: Row) => r.questionId === written.id)).toMatchObject({
+      outcome: { kind: "points", pointsAwarded: 1.5, maxPoints: 2 },
+      marking: { mark: { kind: "rubric", criterionPoints: [1, 0.5] } },
+    });
+    const childView = (await call("GET", base, undefined, device)).json();
+    expect(childView.attempt.marks).toEqual(done.marks);
+    expect((await parentQuiz()).finished[0].toMark).toBe(0);
+
+    const changed = (await api("PUT", markUrl(short.id), { kind: "right_or_wrong", right: false })).json().attempts[0];
+    expect(changed.marks.score).toBe(done.marks.score - short.points);
+    expect((await results())[0].marks).toEqual(changed.marks);
+
+    const samApi = await signedIn(sam);
+    expect((await samApi("GET", resultsUrl)).statusCode).toBe(404);
+    expect((await samApi("PUT", markUrl(short.id), { kind: "right_or_wrong", right: true })).statusCode).toBe(404);
+  });
+
+  it("leaves answers for the AI waiting, and doesn't count them for the parent", async () => {
+    const { written, short, attempt, markUrl, row, api } = await submitted({
+      shortAnswerEvaluation: "accepted_answers_then_ai",
+      descriptiveEvaluation: "ai_auto",
+    });
+    expect(attempt).toMatchObject({ toMark: 0, marks: { awaitingMarking: true } });
+    expect(row(written.id).marking).toEqual({ by: "ai" });
+    expect(row(short.id).marking).toEqual({ by: "ai" });
+    expect((await api("PUT", markUrl(written.id), { kind: "rubric", criterionPoints: [1, 1] })).json().error).toBe(
+      "not_yours",
+    );
   });
 });

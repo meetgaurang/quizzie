@@ -1,6 +1,6 @@
 # Quizzie design docs
 
-Status: **being built.** Implemented so far: sign-in (development and Supabase), account details, child profiles and settings, quiz review, setting answers by hand, publishing, assigning quizzes to children and child preview, making quizzes from uploaded PDFs and photos through OpenRouter, text-only questions for now ([Making a quiz from files](data-and-accounts.md#making-a-quiz-from-files)), plus a model comparison command ([Calling the model](ai-contract.md#calling-the-model)) and, for the app owner, importing contract A JSON. The code is described in the [repository README](../README.md).
+Status: **being built.** Implemented so far: sign-in (development and Supabase), account details, child profiles and settings, quiz review, setting answers by hand, publishing, assigning, unassigning and reassigning quizzes, child preview, children taking quizzes with a sidebar and results, the parent marking answers left to them, making quizzes from uploaded PDFs and photos through OpenRouter, text-only questions for now ([Making a quiz from files](data-and-accounts.md#making-a-quiz-from-files)), plus a model comparison command ([Calling the model](ai-contract.md#calling-the-model)) and, for the app owner, importing contract A JSON. The code is described in the [repository README](../README.md).
 
 In v1 a **parent** makes and manages quizzes, a **child** takes them, and the **app owner** makes the global quizzes anyone can browse. [Accounts, profiles and quiz ownership](data-and-accounts.md#accounts-profiles-and-quiz-ownership) has the details.
 
@@ -11,7 +11,7 @@ In v1 a **parent** makes and manages quizzes, a **child** takes them, and the **
 | [Product rules](product-rules.md) | Evaluation settings and scoring, descriptive answers, images and settings |
 | [Data and accounts](data-and-accounts.md) | Roles, accounts, global quizzes and copies, personal details, database tables, quizzes and attempts |
 | [Architecture](architecture.md) | Tech stack, AWS hosting, sign-in with Supabase Auth, temporary uploads and upload limits |
-| [End-to-end test scenarios](e2e-scenarios.md) | The journeys and corner cases end-to-end tests should cover: quiz edits, assigning quizzes to children, taking a quiz, results, and the child's menu and sidebar so far |
+| [End-to-end test scenarios](e2e-scenarios.md) | The journeys and corner cases end-to-end tests should cover: quiz edits, assigning and reassigning quizzes, taking a quiz, results, marking answers, and the child's menu and sidebar so far |
 | [Roadmap](roadmap.md) | Future enhancements beyond v1 |
 
 ## Still open

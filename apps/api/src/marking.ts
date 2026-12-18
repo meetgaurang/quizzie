@@ -27,7 +27,7 @@ export type MarkedAnswer = {
 
 type Mark = Pick<MarkedAnswer, "gradedBy" | "gradingStatus" | "result" | "pointsAwarded">;
 
-function roundPoints(points: number): number {
+export function roundPoints(points: number): number {
   return Math.round(points * 100) / 100;
 }
 
@@ -35,14 +35,22 @@ export function normalizeText(text: string): string {
   return text.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
-function matchesAccepted(text: string, accepted: string[] | null): boolean {
+export function matchesAccepted(text: string, accepted: string[] | null): boolean {
   const given = normalizeText(text);
   return given !== "" && (accepted ?? []).some((candidate) => normalizeText(candidate) === given);
 }
 
+export function resultForShare(share: number): QuestionResult {
+  return share >= 1 ? "correct" : share > 0 ? "partially_correct" : "incorrect";
+}
+
 function graded(gradedBy: GradedBy, points: number, share: number): Mark {
-  const result: QuestionResult = share >= 1 ? "correct" : share > 0 ? "partially_correct" : "incorrect";
-  return { gradedBy, gradingStatus: "graded", result, pointsAwarded: roundPoints(points * share) };
+  return {
+    gradedBy,
+    gradingStatus: "graded",
+    result: resultForShare(share),
+    pointsAwarded: roundPoints(points * share),
+  };
 }
 
 const pending = (gradedBy: GradedBy): Mark => ({
@@ -77,6 +85,12 @@ function orderingShare(q: StoredQuestionOf<"ordering">, answer: AnswerOf<"orderi
   return order.filter((id, index) => correct[index] === id).length / q.items.length;
 }
 
+function unmatchedWaitsFor(marking: Marking): GradedBy | null {
+  if (marking.shortAnswerEvaluation === "accepted_answers_then_ai") return "ai";
+  if (marking.shortAnswerEvaluation === "accepted_answers_then_parent") return "parent";
+  return null;
+}
+
 function markParts(
   parts: { id: string; acceptedAnswers: string[] | null }[],
   given: { id: string; text: string }[],
@@ -90,7 +104,8 @@ function markParts(
       !matchesAccepted(texts.get(part.id) ?? "", part.acceptedAnswers) &&
       normalizeText(texts.get(part.id) ?? "") !== "",
   );
-  if (unmatchedTyped && marking.shortAnswerEvaluation === "accepted_answers_then_ai") return pending("ai");
+  const waitsFor = unmatchedWaitsFor(marking);
+  if (unmatchedTyped && waitsFor) return pending(waitsFor);
   return graded("accepted_answer", points, right / parts.length);
 }
 
@@ -102,7 +117,8 @@ function markShortAnswer(
   const text = answer?.text ?? "";
   const points = q.points ?? 0;
   if (matchesAccepted(text, q.acceptedAnswers)) return graded("accepted_answer", points, 1);
-  if (normalizeText(text) !== "" && marking.shortAnswerEvaluation === "accepted_answers_then_ai") return pending("ai");
+  const waitsFor = unmatchedWaitsFor(marking);
+  if (normalizeText(text) !== "" && waitsFor) return pending(waitsFor);
   return graded("accepted_answer", points, 0);
 }
 

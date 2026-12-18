@@ -9,7 +9,7 @@ How answers are marked is set for the whole quiz, never per question. Every ques
 | Question type | Quiz setting | Values | Copied from the account's |
 |---|---|---|---|
 | `single_choice`, `multi_select`, `true_false`, `matching`, `ordering` | None: always `automatic` | `automatic` | — |
-| `short_answer`, `diagram_labelling`, `fill_in_blanks` | `shortAnswerEvaluation` | `accepted_answers_only`, `accepted_answers_then_ai` | `shortAnswerEvaluationDefault` |
+| `short_answer`, `diagram_labelling`, `fill_in_blanks` | `shortAnswerEvaluation` | `accepted_answers_only`, `accepted_answers_then_ai`, `accepted_answers_then_parent` | `shortAnswerEvaluationDefault` |
 | `descriptive` | `descriptiveEvaluation` | `ai_auto`, `ai_suggest`, `manual` | `descriptiveEvaluationDefault` |
 
 What each value does:
@@ -19,6 +19,7 @@ What each value does:
 | `automatic` | Compared with the correct option(s), true/false answer, pairs or order. Multi-select, matching and ordering can earn part of the points (below) |
 | `accepted_answers_only` | Matched against `acceptedAnswers` (per label or blank, for diagram labelling and fill in the blanks), ignoring case, surrounding spaces and repeated spaces. With a `wordBank`, the child picks a word, so it's an exact match |
 | `accepted_answers_then_ai` | Same match first; if there's no match, contract B decides |
+| `accepted_answers_then_parent` | Same match first; if something typed doesn't match, the parent marks it ([Marking by the parent](#marking-by-the-parent)) |
 | `ai_auto` | AI grade goes straight to the child, unless `needsReview` is true, in which case it waits for the parent |
 | `ai_suggest` | AI grade is a suggestion; the parent accepts or changes it before the child sees it |
 | `manual` | No AI call; the parent grades with the rubric |
@@ -46,6 +47,36 @@ Picking every option of a multi-select question scores 0, unless every option is
   - The parent changes them for the whole quiz, in the quiz's settings. Each applies to every question of its kind in the quiz, including ones added later. They change how answers are graded, so changing one increments `quizVersion` and follows the usual edit rules ([Quizzes](data-and-accounts.md#quizzes)); attempts already submitted keep their grades.
   - A global quiz has its own values, set by the app owner, and they are copied with the quiz.
 - **The AI extraction response says nothing about marking.** How to grade is the parent's decision.
+
+## Marking by the parent
+
+The parent marks an answer only when the quiz leaves it to them: a written answer when `descriptiveEvaluation` is `manual`, and a typed short answer, blank or label that matches no accepted answer when `shortAnswerEvaluation` is `accepted_answers_then_parent`. Blank answers are marked wrong without waiting. Answers left to the AI wait for AI marking, which isn't built yet; the parent can't mark those.
+
+- **Where:** a finished child's name on the quiz's Children tab opens that child's results. The page shows one attempt at a time. When there are several, a dropdown lists them latest first, each with when it was finished (in the parent's time zone) and its score, "N to mark" or "Waiting for AI"; the latest is selected. It shows the score or "Waiting to be marked", and every question with the child's answer and the correct answer, whatever the quiz's `resultVisibility`. Answers waiting for the parent are highlighted.
+- **How many are waiting:** "N answers to mark" shows on the child's row on the Children tab, in the attempt's summary, and per child on the Quizzes list. Only answers waiting for the parent count.
+- **How each kind is marked:**
+
+  | Question | Mark | Points |
+  |---|---|---|
+  | `short_answer` | Right or Wrong | All or none |
+  | `fill_in_blanks`, `diagram_labelling` | Right or Wrong for each blank or label that didn't match; matched ones are already right | A share per right blank or label, as in automatic marking |
+  | `descriptive` | Points for each rubric criterion, from 0 to its `maxPoints` | The sum |
+
+- Each answer saves on its own. Once nothing in the attempt is waiting, it gets its score, and the child sees it as `resultVisibility` allows.
+- **Change mark** reopens a mark the parent gave, filled in as it was, and saving recalculates the score. Automatic marks can't be changed.
+- Marking right doesn't add the child's text to the accepted answers.
+- Marks are given against the attempt's own version of the quiz, and are stored on the answer with what the parent chose (`parentMark`).
+
+## Seeing earlier attempts
+
+When a child has submitted a quiz more than once, both the parent's results page for that child and the child's own result screen have an **Attempt** dropdown, the same on both:
+
+- It sits on the right of the page header, or on its own line under the title on a phone. With one attempt there's no dropdown.
+- The attempts are listed latest first, and the latest is selected. Each shows when it was finished ("Today, 4:05 pm (latest)", "Yesterday, 9:12 am", "Tue 16 Dec, 7:40 pm", with the year once it isn't this year), in the account's time zone, then its status.
+- **Status for the parent:** "N to mark", "Waiting for AI" or the score.
+- **Status for the child:** "Waiting to be marked" or the score.
+- The child sees each attempt as `resultVisibility` allows now. With "Nothing, only that it's done" there's no dropdown.
+- While a reassigned quiz is in the child's To do list, it isn't in Done, so the child can't open earlier attempts during a retake.
 
 ## Answering descriptive questions: type or upload
 

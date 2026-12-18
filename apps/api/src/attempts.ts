@@ -26,7 +26,7 @@ import {
 import { attemptTotals, markQuestion, submissionProblems } from "./marking.ts";
 import { buildResultView } from "./result-view.ts";
 
-type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 type VersionContent = Pick<
   QuizRow,
@@ -120,7 +120,11 @@ export async function findAttempt(db: Database, profileId: string, quizId: strin
   return currentOf(rows, await attemptsAllowed(db, profileId, quizId));
 }
 
-async function versionContent(db: Database, quiz: QuizRow, version: number): Promise<VersionContent> {
+export async function versionContent(
+  db: Database | Transaction,
+  quiz: QuizRow,
+  version: number,
+): Promise<VersionContent> {
   if (version === quiz.quizVersion) return quiz;
   const [kept] = await db
     .select()
@@ -137,6 +141,33 @@ async function accountSettings(db: Database, child: ChildProfileRow) {
     .where(eq(accounts.id, child.accountId));
   if (!account) throw new Error(`Child ${child.id} has no account`);
   return account;
+}
+
+export async function accountTimeZone(db: Database, child: ChildProfileRow): Promise<string | null> {
+  const [account] = await db
+    .select({ timeZone: accounts.timeZone })
+    .from(accounts)
+    .where(eq(accounts.id, child.accountId));
+  return account?.timeZone ?? null;
+}
+
+export async function earlierResults(
+  db: Database,
+  quiz: QuizRow,
+  current: AttemptRow | null,
+  level: ResultVisibility,
+): Promise<{ attempt: AttemptState; result: ResultView }[]> {
+  if (current?.status !== "submitted" || level === "nothing") return [];
+  const rows = await attemptsOf(db, current.profileId, quiz.id);
+  const earlier = rows
+    .filter((row) => row.status === "submitted" && row.id !== current.id)
+    .sort((a, b) => b.attemptNumber - a.attemptNumber);
+  return Promise.all(
+    earlier.map(async (row) => ({
+      attempt: attemptState(row, level),
+      result: await resultViewFor(db, quiz, row, level),
+    })),
+  );
 }
 
 export async function resultLevel(db: Database, child: ChildProfileRow, quiz: QuizRow): Promise<ResultVisibility> {
@@ -299,7 +330,11 @@ export async function attemptsInProgress(db: Database, quizId: string): Promise<
   return rows.map((row) => ({ ...row, startedAt: row.startedAt.toISOString() }));
 }
 
-export async function finishedChildren(db: Database, quizId: string): Promise<FinishedChild[]> {
+export async function finishedChildren(
+  db: Database,
+  quizId: string,
+  toMark: Map<string, number>,
+): Promise<FinishedChild[]> {
   const rows = await db
     .select({ attempt: attempts, attemptsAllowed: quizAssignments.attemptsAllowed })
     .from(attempts)
@@ -326,6 +361,7 @@ export async function finishedChildren(db: Database, quizId: string): Promise<Fi
           maxScore: last.maxScore ?? 0,
           awaitingMarking: last.awaitingMarking,
         },
+        toMark: toMark.get(profileId) ?? 0,
         next: taking ? "taking_again" : allowed > submitted.length ? "reassigned" : "nothing",
       },
     ];

@@ -1,7 +1,8 @@
-import type { AnswerFreeView, ChildQuiz, InProgressAttempt, SubmittedAttemptResponse } from "@quizzie/contract";
+import type { AnswerFreeView, ChildQuiz, InProgressAttempt, Marks, SubmittedAttemptResponse } from "@quizzie/contract";
 import { createFileRoute, Link, notFound, redirect, useRouter } from "@tanstack/react-router";
 import { ClockIcon, SendIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AttemptPicker } from "@/components/attempt-picker";
 import { useQuizFocus } from "@/components/child-layout";
 import { ChildMessage } from "@/components/child-shell";
 import { AppHeader, CrumbLink, CrumbPage } from "@/components/page-header";
@@ -12,6 +13,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { DeviceSignedOutError, getChildQuiz, startQuiz, submitQuiz } from "@/lib/child-api";
+import { scoreText } from "@/lib/quiz-labels";
 import { forgetSavedAttempt, readSavedAttempt, saveAttempt } from "@/lib/saved-attempt";
 import { cn } from "@/lib/utils";
 
@@ -57,7 +59,7 @@ function ChildQuizPage() {
     return (
       <ResultScreen
         title={loaded.view.title}
-        response={{ attempt: loaded.attempt, result: loaded.result }}
+        response={{ ...loaded, attempt: loaded.attempt, result: loaded.result }}
         timedOut={false}
       />
     );
@@ -236,10 +238,30 @@ function TimeLeft({ msLeft, enforced }: { msLeft: number; enforced: boolean }) {
 type ResultProps = { title: string; response: SubmittedAttemptResponse; timedOut: boolean };
 
 function ResultScreen({ title, response, timedOut }: ResultProps) {
+  const latest = { attempt: response.attempt, result: response.result };
+  const all = [latest, ...response.earlier];
+  const [shownId, setShownId] = useState(latest.attempt.attemptId);
+  const shown = all.find((entry) => entry.attempt.attemptId === shownId) ?? latest;
+  const canPick = response.earlier.length > 0 && latest.attempt.marks !== null;
   return (
     <>
       <QuizHeader title={title} done />
-      <QuizResult marks={response.attempt.marks} result={response.result} timedOut={timedOut} />
+      {canPick && (
+        <div className="mx-auto flex w-full max-w-2xl flex-col px-4 pt-6 sm:flex-row sm:justify-end sm:px-6">
+          <AttemptPicker
+            options={all.map(({ attempt }) => ({ ...attempt, status: childAttemptStatus(attempt.marks) }))}
+            shownId={shown.attempt.attemptId}
+            timeZone={response.timeZone}
+            onPick={setShownId}
+          />
+        </div>
+      )}
+      <QuizResult marks={shown.attempt.marks} result={shown.result} timedOut={timedOut && shown === latest} />
     </>
   );
+}
+
+function childAttemptStatus(marks: Marks | null): string {
+  if (!marks || marks.score === null) return "Waiting to be marked";
+  return scoreText(marks);
 }

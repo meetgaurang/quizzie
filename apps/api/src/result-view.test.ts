@@ -94,6 +94,7 @@ const graded = (questionId: string, pointsAwarded: number, maxPoints: number): A
   result: null,
   pointsAwarded,
   maxPoints,
+  parentMark: null,
 });
 
 describe("result view", () => {
