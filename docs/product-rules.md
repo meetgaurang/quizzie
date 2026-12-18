@@ -52,8 +52,8 @@ Picking every option of a multi-select question scores 0, unless every option is
 
 The parent marks an answer only when the quiz leaves it to them: a written answer when `descriptiveEvaluation` is `manual`, and a typed short answer, blank or label that matches no accepted answer when `shortAnswerEvaluation` is `accepted_answers_then_parent`. Blank answers are marked wrong without waiting. Answers left to the AI wait for AI marking, which isn't built yet; the parent can't mark those.
 
-- **Where:** a finished child's name on the quiz's Children tab opens that child's results. The page shows one attempt at a time. When there are several, a dropdown lists them latest first, each with when it was finished (in the parent's time zone) and its score, "N to mark" or "Waiting for AI"; the latest is selected. It shows the score or "Waiting to be marked", and every question with the child's answer and the correct answer, whatever the quiz's `resultVisibility`. Answers waiting for the parent are highlighted.
-- **How many are waiting:** "N answers to mark" shows on the child's row on the Children tab, in the attempt's summary, and per child on the Quizzes list. Only answers waiting for the parent count.
+- **Where:** The **View results** link on a finished child's row of the quiz's Children tab opens that child's results. When answers are waiting for the parent, the link says **Mark answers** instead. The page shows one attempt at a time. When there are several, a dropdown lists them latest first, each with when it was finished (in the parent's time zone) and its score, "N to mark" or "Waiting for AI"; the latest is selected. It shows the score or "Waiting to be marked", and every question with the child's answer and the correct answer, whatever the quiz's `resultVisibility`. Answers waiting for the parent are highlighted.
+- **How many are waiting:** "N answers to mark" shows in the attempt's summary and per child on the Quizzes list; on the Children tab, the child's link says **Mark answers**. Only answers waiting for the parent count.
 - **How each kind is marked:**
 
   | Question | Mark | Points |

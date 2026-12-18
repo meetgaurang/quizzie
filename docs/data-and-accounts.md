@@ -103,14 +103,14 @@ A child takes quizzes on a device the parent sets up for them, such as their own
 **Assigning a quiz to children.** An account quiz has `assignedProfileIds[]`, the children it's given to; it starts empty, including for a copy.
 
 - A quiz must be published before it can be given to children, so a child always sees every quiz given to them. On a draft, the quiz's Children tab asks the parent to publish it first, and publishing opens that tab.
-- **"Who gets this quiz"** on the quiz's Children tab lists every child with where they're up to and one button, which acts straight away:
+- **"Who gets this quiz"** on the quiz's Children tab lists every child with where they're up to and one button, which acts straight away. A child who has finished at least once also has a **View results** link beside the button, or **Mark answers** when answers are waiting for the parent, which opens that child's results ([Marking by the parent](product-rules.md#marking-by-the-parent)):
 
   | The child | Shown as | Button |
   |---|---|---|
   | Not assigned | Not assigned | **Assign** |
   | Assigned, not started | To do | **Unassign** |
   | Taking it | Taking it now, and when they started | none |
-  | Finished | When they finished, the latest score, and the number of tries if more than one | **Reassign** |
+  | Finished | When they finished, the latest score, and the number of attempts if more than one | **Reassign** |
   | Reassigned, not started | Reassigned, and the last score | **Unassign** |
 
 - A child takes each quiz once. After submitting, the quiz moves to their **Done** list, with its score or "Waiting to be marked", until the parent reassigns it.

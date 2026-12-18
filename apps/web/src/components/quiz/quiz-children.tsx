@@ -4,7 +4,7 @@ import { Fragment, useState } from "react";
 import { ChildAvatar } from "@/components/child-avatar";
 import { Button } from "@/components/ui/button";
 import { assignQuiz, cancelReassign, errorText, reassignQuiz, unassignQuiz } from "@/lib/api";
-import { agoText, scoreText, toMarkText } from "@/lib/quiz-labels";
+import { agoText, scoreText } from "@/lib/quiz-labels";
 
 type Props = { quiz: ParentQuiz; profiles: ChildProfile[]; onChanged: () => Promise<void> };
 
@@ -78,7 +78,7 @@ function statusParts(status: Status, now: number): string[] {
       return [
         `Finished ${agoText(finished.lastSubmittedAt, now)}`,
         scoreText(finished.marks),
-        ...(finished.attemptsSubmitted > 1 ? [`${finished.attemptsSubmitted} tries`] : []),
+        ...(finished.attemptsSubmitted > 1 ? [`${finished.attemptsSubmitted} attempts`] : []),
       ];
     }
   }
@@ -111,48 +111,50 @@ function ChildRow({ quizId, profile, status, now, onChanged }: RowProps) {
   }
 
   return (
-    <li className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-      <ChildAvatar name={profile.name} color={profile.avatarColor} />
-      <div className="min-w-0 flex-1">
-        {finished ? (
-          <Link
-            to="/quizzes/$quizId/children/$profileId"
-            params={{ quizId, profileId: profile.profileId }}
-            className="block truncate text-sm font-medium underline underline-offset-4"
-          >
-            {profile.name}
-          </Link>
-        ) : (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0">
+      <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
+        <ChildAvatar name={profile.name} color={profile.avatarColor} />
+        <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{profile.name}</p>
-        )}
-        <p className="text-sm text-muted-foreground">
-          {statusParts(status, now).map((part, index) => (
-            <Fragment key={part}>
-              {index > 0 && " · "}
-              <span className="whitespace-nowrap">{part}</span>
-            </Fragment>
-          ))}
-        </p>
-        {finished && finished.toMark > 0 && (
-          <p className="text-sm font-medium text-primary">{toMarkText(finished.toMark)}</p>
-        )}
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
+          <p className="text-sm text-muted-foreground">
+            {statusParts(status, now).map((part, index) => (
+              <Fragment key={part}>
+                {index > 0 && " · "}
+                <span className="whitespace-nowrap">{part}</span>
+              </Fragment>
+            ))}
           </p>
-        )}
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+        </div>
       </div>
-      {action && (
-        <Button
-          variant="outline"
-          size="sm"
-          className="shrink-0"
-          disabled={pending}
-          aria-label={`${action.label} ${profile.name}`}
-          onClick={() => void act(action)}
-        >
-          {pending ? action.pendingLabel : action.label}
-        </Button>
+      {(finished || action) && (
+        <div className="ml-auto flex shrink-0 items-center gap-4">
+          {finished && (
+            <Link
+              to="/quizzes/$quizId/children/$profileId"
+              params={{ quizId, profileId: profile.profileId }}
+              aria-label={`${finished.toMark > 0 ? "Mark answers" : "View results"} for ${profile.name}`}
+              className="rounded-sm text-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {finished.toMark > 0 ? "Mark answers" : "View results"}
+            </Link>
+          )}
+          {action && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={pending}
+              aria-label={`${action.label} ${profile.name}`}
+              onClick={() => void act(action)}
+            >
+              {pending ? action.pendingLabel : action.label}
+            </Button>
+          )}
+        </div>
       )}
     </li>
   );

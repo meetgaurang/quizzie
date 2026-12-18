@@ -139,7 +139,7 @@ Expect: after step 2 Leo's row says "Reassigned · last time" and the score, wit
 1. Leo submits the quiz, and the parent reassigns it.
 2. The parent changes a question's points, then Leo takes the quiz and submits.
 
-Expect: Leo's second attempt shows the new points and is marked against them. Leo's row shows the new score and "2 tries", with Reassign again.
+Expect: Leo's second attempt shows the new points and is marked against them. Leo's row shows the new score and "2 attempts", with Reassign again.
 
 **REASSIGN-3: Unassign before the child starts**
 1. The parent reassigns the quiz to Leo, then taps Unassign.
@@ -236,15 +236,15 @@ These start from a quiz whose settings are "Accepted answers, then you" for shor
 **MARK-1: See what's waiting**
 1. The parent opens Quizzes, then the quiz's Children tab.
 
-Expect: the Quizzes list shows "Leo: 3 answers to mark". On the Children tab, Leo's row shows the result and "3 answers to mark", and Leo's name is a link.
+Expect: the Quizzes list shows "Leo: 3 answers to mark". On the Children tab, Leo's row shows the result, with a Mark answers link beside Reassign.
 
 **MARK-2: Mark everything**
-1. The parent taps Leo's name. Leo's results show "Waiting to be marked" and "3 answers to mark", with the three questions highlighted.
+1. The parent taps Mark answers. Leo's results show "Waiting to be marked" and "3 answers to mark", with the three questions highlighted.
 2. The parent taps Right on the short answer.
 3. On the blanks question, the first blank shows "Accepted answer". The parent taps Right for "O2" and Save mark.
 4. On the written answer, the parent enters points for each rubric criterion and taps Save mark.
 
-Expect: each question changes to "Marked by you" with Change mark as it's saved, and the count goes down. After step 4 the page shows the score. Leo's Done list shows "Scored" with the score, and Leo's result screen shows the marks, as far as the quiz's result setting allows. "Answers to mark" disappears from the Quizzes list and the Children tab.
+Expect: each question changes to "Marked by you" with Change mark as it's saved, and the count goes down. After step 4 the page shows the score, and Leo's row on the Children tab has View results instead of Mark answers. Leo's Done list shows "Scored" with the score, and Leo's result screen shows the marks, as far as the quiz's result setting allows. "Answers to mark" disappears from the Quizzes list and the Children tab.
 
 **MARK-3: Change a mark**
 1. After MARK-2, the parent taps Change mark on the short answer, then Wrong.
@@ -261,7 +261,7 @@ Expect: both questions say "Waiting for AI marking", with nothing to mark, and n
 
 | Id | Scenario | Expect |
 |---|---|---|
-| MARK-C1 | Leo has two attempts, each with answers to mark | A dropdown lists both, latest first and selected, each with when it was finished and "3 to mark"; the Children tab and Quizzes list show the total |
+| MARK-C1 | Leo has two attempts, each with answers to mark | A dropdown lists both, latest first and selected, each with when it was finished and "3 to mark"; the Quizzes list shows the total |
 | MARK-C2 | Leo leaves the short answer, a blank or the written answer empty | It's marked wrong (0 points) straight away and doesn't wait for the parent |
 | MARK-C3 | The parent enters more points than a rubric criterion is worth | Save mark stays greyed out |
 | MARK-C4 | The parent edits the quiz after Leo submitted and before marking | Marking uses the questions and rubric of the version Leo took |
