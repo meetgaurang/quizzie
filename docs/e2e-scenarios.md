@@ -268,6 +268,22 @@ Expect: both questions say "Waiting for AI marking", with nothing to mark, and n
 | MARK-C5 | Leo is reassigned the quiz while answers are still waiting | The earlier attempt can still be marked by picking it in the dropdown |
 | MARK-C6 | The parent marks one answer and leaves the rest | Leo still sees "Waiting to be marked"; the marked question shows its result |
 
+## Removing a child
+
+**REMOVE-1: Remove a child with results**
+1. Leo has a device, two quizzes, a finished attempt with answers waiting to be marked, and a quiz Leo is in the middle of.
+2. The parent opens Children and taps Remove on Leo.
+
+Expect: "Remove Leo?" lists Leo's profile, "1 device, which will be signed out", "2 quizzes from Leo's To do and Done lists", "1 finished attempt with all their answers, scores and your marks, including 3 answers you haven't marked yet" and "The quiz Leo is in the middle of". Continue shows "This can't be undone" with Remove Leo greyed out until the box is ticked. After Remove Leo, Leo is gone from the Children page and every quiz's Children tab, and Leo's device shows the signed-out screen.
+
+### Removing a child: corner cases
+
+| Id | Scenario | Expect |
+|---|---|---|
+| REMOVE-C1 | The parent removes a child who was just added | One confirmation, "Leo's profile will be deleted. This can't be undone.", with no tick box |
+| REMOVE-C2 | The parent taps Keep Leo at either step | Nothing is deleted; opening Remove again starts at the first step with the box unticked |
+| REMOVE-C3 | The counts can't be loaded (offline) | The dialog says Leo can't be removed right now, and offers only Keep Leo |
+
 ## The child's menu and sidebar
 
 **CHILD-1: Finding quizzes**

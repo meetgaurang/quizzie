@@ -19,7 +19,9 @@ import {
   meResponseSchema,
   type ParentAttempt,
   type ParentQuiz,
+  type ProfileRemoval,
   parentQuizResponseSchema,
+  profileRemovalSchema,
   type QuestionAnswerInput,
   type QuestionPointsInput,
   type QuizDetailsInput,
@@ -100,6 +102,10 @@ export async function getDeviceLink(profileId: string): Promise<string> {
 export async function resetDeviceLink(profileId: string): Promise<string> {
   const path = `${profilePath(profileId)}/device-link/reset`;
   return deviceLinkSchema.parse(await apiFetch(path, { method: "POST" })).token;
+}
+
+export async function getProfileRemoval(profileId: string): Promise<ProfileRemoval> {
+  return profileRemovalSchema.parse(await apiFetch(`${profilePath(profileId)}/removal`));
 }
 
 export async function listDevices(profileId: string): Promise<ChildDevice[]> {

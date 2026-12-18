@@ -59,7 +59,10 @@ Quizzie collects only the personal details it uses:
 - Names can be up to 50 characters and the city up to 100.
 - An account can have up to 10 child profiles (`MAX_CHILD_PROFILES` in the contract), which can be raised later.
 - **Each child has a colour** (`avatarColor`), shown as a round avatar with their initial on the Children page, in "Who gets this quiz" and in the child's own sidebar. It's chosen when the child is added, as the first of the 10 colours (`AVATAR_COLORS` in the contract) that no brother or sister has, so children in a family never share one while there are 10 or fewer. It never changes after that; a removed child's colour is free for the next child added.
-- **Removing a child profile deletes it** and signs out the child's devices. Once attempts exist, it will also delete that child's attempts and results, and the confirmation will say so.
+- **Removing a child profile deletes it**, with everything that belongs to it: the child's devices are signed out, their quizzes leave their To do and Done lists, and all their attempts, answers, scores and the parent's marks are deleted. The quizzes themselves and other children's results stay.
+  - **A child with nothing to lose** (no devices, quizzes or attempts) is removed after one confirmation: "Leo's profile will be deleted. This can't be undone."
+  - **Otherwise it takes two steps.** First, "Remove Leo?" lists what will be deleted, with counts, and only the lines that apply: the profile, devices, quizzes, finished attempts (and how many answers the parent hasn't marked yet), and any quiz the child is in the middle of. Continue leads to "This can't be undone", where Remove Leo stays greyed out until the parent ticks "I understand that Leo's profile, 2 devices and all 7 attempts and their results will be permanently deleted, and can't be recovered."
+  - The counts come from `GET /profiles/:profileId/removal`, which changes nothing. If they can't be read, the child can't be removed until they can.
 - Not collected: street address, phone number, and a child's last name, full date of birth, school or photo. If paid plans arrive, the payment provider collects the billing address.
 
 A child profile can later be linked to its own login ([Roadmap](roadmap.md)); the data model doesn't change, because the login points to the existing `profileId`.

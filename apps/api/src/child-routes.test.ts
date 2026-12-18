@@ -657,6 +657,37 @@ describe("marking answers by the parent", () => {
     expect((await samApi("PUT", markUrl(short.id), { kind: "right_or_wrong", right: true })).statusCode).toBe(404);
   });
 
+  it("says what removing a child deletes before it's removed", async () => {
+    const { api, leo } = await submitted({
+      shortAnswerEvaluation: "accepted_answers_then_parent",
+      descriptiveEvaluation: "manual",
+    });
+    const removalUrl = `/profiles/${leo}/removal`;
+    await setUpDevice(api, leo);
+    const second = await giveQuiz(api, leo, "shapes-and-fractions");
+    const device = await setUpDevice(api, leo);
+    await call("POST", `/child/quizzes/${second.quizId}/attempt`, undefined, device);
+
+    expect((await api("GET", removalUrl)).json()).toEqual({
+      devices: 3,
+      quizzes: 2,
+      finishedAttempts: 1,
+      attemptsInProgress: 1,
+      answersToMark: 3,
+    });
+
+    const mia = await addChild(api, "Mia");
+    expect((await api("GET", `/profiles/${mia}/removal`)).json()).toEqual({
+      devices: 0,
+      quizzes: 0,
+      finishedAttempts: 0,
+      attemptsInProgress: 0,
+      answersToMark: 0,
+    });
+    const bob = await addChild(await signedIn(sam), "Bob");
+    expect((await api("GET", `/profiles/${bob}/removal`)).statusCode).toBe(404);
+  });
+
   it("leaves answers for the AI waiting, and doesn't count them for the parent", async () => {
     const { written, short, attempt, markUrl, row, api } = await submitted({
       shortAnswerEvaluation: "accepted_answers_then_ai",

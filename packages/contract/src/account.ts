@@ -82,6 +82,16 @@ export const childProfileSchema = z.object({
 });
 export type ChildProfile = z.infer<typeof childProfileSchema>;
 
+const countSchema = z.number().int().min(0);
+export const profileRemovalSchema = z.object({
+  devices: countSchema,
+  quizzes: countSchema,
+  finishedAttempts: countSchema,
+  attemptsInProgress: countSchema,
+  answersToMark: countSchema,
+});
+export type ProfileRemoval = z.infer<typeof profileRemovalSchema>;
+
 export const accountSchema = z.object({
   accountId: z.uuid(),
   email: z.email().nullable(),
