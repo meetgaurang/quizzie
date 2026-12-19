@@ -320,5 +320,5 @@ Expect: the sidebar opens as a drawer, closes when Leo picks Done, and the Done 
 | CHILD-C3 | Leo taps Sign out in the child's menu, then "Stay signed in" | Nothing changes |
 | CHILD-C4 | Leo signs out from the child's menu | The device shows "This device isn't set up yet", and the parent's Devices list no longer shows it |
 | CHILD-C5 | Leo has nothing given yet | To do says quizzes from the parent will show up there, and both counts are 0 |
-| CHILD-C6 | Everything given to Leo is done | To do says "All done. Nice work!" with a button to see what's been done |
+| CHILD-C6 | Everything given to Leo is done | To do says "All done. Nice work!", with no button; Done is in the sidebar or the menu |
 

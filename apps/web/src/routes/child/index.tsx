@@ -1,8 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useChildHome } from "@/components/child-layout";
 import { ChildQuizList } from "@/components/child-quiz-list";
 import { AppHeader, CrumbPage } from "@/components/page-header";
-import { Button } from "@/components/ui/button";
 import { splitQuizzes } from "@/lib/child-quizzes";
 
 export const Route = createFileRoute("/child/")({
@@ -25,12 +24,7 @@ function ToDoPage() {
             done.length === 0 ? (
               <p>Nothing to do yet. Quizzes from your parent will show up here.</p>
             ) : (
-              <>
-                <p>All done. Nice work!</p>
-                <Button variant="outline" nativeButton={false} render={<Link to="/child/done" />}>
-                  See what you've done
-                </Button>
-              </>
+              <p>All done. Nice work!</p>
             )
           }
         />
