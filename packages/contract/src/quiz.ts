@@ -44,6 +44,16 @@ export const finishedChildSchema = z.object({
   next: z.enum(FINISHED_NEXT),
 });
 export type FinishedChild = z.infer<typeof finishedChildSchema>;
+
+export const profileQuizSchema = z.object({
+  quizId: z.uuid(),
+  title: z.string().min(1),
+  assigned: z.boolean(),
+  takingSince: z.iso.datetime({ offset: true }).nullable(),
+  finished: finishedChildSchema.nullable(),
+});
+export type ProfileQuiz = z.infer<typeof profileQuizSchema>;
+export const profileQuizzesResponseSchema = z.object({ quizzes: z.array(profileQuizSchema) });
 export type QuizStatus = (typeof QUIZ_STATUSES)[number];
 
 export const pointsSchema = z

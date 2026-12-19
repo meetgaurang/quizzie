@@ -701,3 +701,50 @@ describe("marking answers by the parent", () => {
     );
   });
 });
+
+describe("a child's quizzes for the parent", () => {
+  it("lists every quiz given to or taken by the child, with where they're up to", async () => {
+    const api = await signedIn(alex);
+    const leo = await addChild(api, "Leo");
+    const device = await setUpDevice(api, leo);
+    const toDo = await giveQuiz(api, leo, "shapes-and-fractions");
+    const taken = await giveQuiz(api, leo);
+    const base = `/child/quizzes/${taken.quizId}`;
+    await call("POST", `${base}/attempt`, undefined, device);
+    await call("POST", `${base}/attempt/submit`, skipEverything(taken.questions), device);
+    const list = async () =>
+      Object.fromEntries(
+        (await api("GET", `/profiles/${leo}/quizzes`))
+          .json()
+          .quizzes.map((quiz: { quizId: string }) => [quiz.quizId, quiz]),
+      );
+
+    expect(await list()).toEqual({
+      [toDo.quizId]: {
+        quizId: toDo.quizId,
+        title: expect.any(String),
+        assigned: true,
+        takingSince: null,
+        finished: null,
+      },
+      [taken.quizId]: {
+        quizId: taken.quizId,
+        title: expect.any(String),
+        assigned: true,
+        takingSince: null,
+        finished: expect.objectContaining({ profileId: leo, attemptsSubmitted: 1, next: "nothing" }),
+      },
+    });
+
+    await api("POST", `/quizzes/${taken.quizId}/children/${leo}/reassign`);
+    await call("POST", `${base}/attempt`, undefined, device);
+    const retaking = (await list())[taken.quizId];
+    expect(retaking.takingSince).toEqual(expect.any(String));
+    expect(retaking.finished.next).toBe("taking_again");
+
+    const mia = await addChild(api, "Mia");
+    expect((await api("GET", `/profiles/${mia}/quizzes`)).json()).toEqual({ quizzes: [] });
+    const bob = await addChild(await signedIn(sam), "Bob");
+    expect((await api("GET", `/profiles/${bob}/quizzes`)).statusCode).toBe(404);
+  });
+});

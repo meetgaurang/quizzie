@@ -1,16 +1,8 @@
 import { type ChildDevice, type ChildProfile, MAX_DEVICE_NAME_LENGTH } from "@quizzie/contract";
 import { CheckIcon, CopyIcon, RotateCcwIcon, Share2Icon } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { QrCode } from "@/components/qr-code";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { errorText, getDeviceLink, listDevices, renameDevice, resetDeviceLink, signOutDevice } from "@/lib/api";
 
@@ -24,7 +16,7 @@ function dayText(iso: string): string {
   return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
-export function ChildDevicesDialog({ profile }: { profile: ChildProfile }) {
+export function ChildDevices({ profile }: { profile: ChildProfile }) {
   const [devices, setDevices] = useState<ChildDevice[] | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -44,17 +36,19 @@ export function ChildDevicesDialog({ profile }: { profile: ChildProfile }) {
     }
   }
 
-  function onOpenChange(open: boolean) {
-    setCopied(false);
-    setConfirmingReset(false);
-    setError(null);
-    if (!open) return;
-    void run(async () => {
-      const [link, list] = await Promise.all([getDeviceLink(profile.profileId), listDevices(profile.profileId)]);
-      setToken(link);
-      setDevices(list);
-    });
-  }
+  useEffect(() => {
+    let current = true;
+    Promise.all([getDeviceLink(profile.profileId), listDevices(profile.profileId)])
+      .then(([link, list]) => {
+        if (!current) return;
+        setToken(link);
+        setDevices(list);
+      })
+      .catch((caught: unknown) => current && setError(errorText(caught)));
+    return () => {
+      current = false;
+    };
+  }, [profile.profileId]);
 
   const resetLink = () =>
     run(async () => {
@@ -74,19 +68,18 @@ export function ChildDevicesDialog({ profile }: { profile: ChildProfile }) {
   const link = token && `${window.location.origin}/device/${token}`;
 
   return (
-    <Dialog onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button variant="ghost" size="sm" />}>Devices</DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-md overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{profile.name}'s devices</DialogTitle>
-          <DialogDescription>
+    <div className="flex flex-col gap-6">
+      <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="font-heading text-lg font-semibold">Set up a device</h2>
+          <p className="text-sm text-muted-foreground">
             Scan the code with {profile.name}'s tablet, phone or computer, or open the link on it. Use it on as many
             devices as you like.
-          </DialogDescription>
-        </DialogHeader>
+          </p>
+        </div>
 
         {link && (
-          <div className="flex flex-col gap-3 rounded-lg border bg-muted/40 p-3">
+          <div className="flex max-w-md flex-col gap-3 rounded-lg border bg-muted/40 p-3">
             <QrCode
               value={link}
               label={`QR code to set up ${profile.name}'s device`}
@@ -139,31 +132,31 @@ export function ChildDevicesDialog({ profile }: { profile: ChildProfile }) {
             {error}
           </p>
         )}
+      </section>
 
-        <section className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium">Signed in</h3>
-          {devices === null ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
-          ) : devices.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No devices yet.</p>
-          ) : (
-            <ul className="flex flex-col divide-y rounded-lg border">
-              {devices.map((device) => (
-                <DeviceRow
-                  key={device.deviceId}
-                  device={device}
-                  pending={pending}
-                  onRename={(name) =>
-                    run(async () => setDevices(await renameDevice(profile.profileId, device.deviceId, name)))
-                  }
-                  onSignOut={() => void signOut(device.deviceId)}
-                />
-              ))}
-            </ul>
-          )}
-        </section>
-      </DialogContent>
-    </Dialog>
+      <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+        <h2 className="font-heading text-lg font-semibold">Signed in</h2>
+        {devices === null ? (
+          <p className="text-sm text-muted-foreground">Loading…</p>
+        ) : devices.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No devices yet.</p>
+        ) : (
+          <ul className="flex flex-col divide-y rounded-lg border">
+            {devices.map((device) => (
+              <DeviceRow
+                key={device.deviceId}
+                device={device}
+                pending={pending}
+                onRename={(name) =>
+                  run(async () => setDevices(await renameDevice(profile.profileId, device.deviceId, name)))
+                }
+                onSignOut={() => void signOut(device.deviceId)}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
   );
 }
 

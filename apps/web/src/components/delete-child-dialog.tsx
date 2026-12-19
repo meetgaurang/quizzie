@@ -1,5 +1,5 @@
 import type { ChildProfile, ProfileRemoval } from "@quizzie/contract";
-import { useId, useState } from "react";
+import { type ReactElement, type ReactNode, useId, useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { errorText, getProfileRemoval, removeProfile } from "@/lib/api";
 
-type Props = { profile: ChildProfile; onRemoved: () => Promise<void> };
+type Props = { profile: ChildProfile; trigger?: ReactElement; children?: ReactNode; onDeleted: () => Promise<void> };
 
 type Step =
   | { kind: "checking" }
@@ -24,7 +24,7 @@ type Step =
   | { kind: "summary"; removal: ProfileRemoval }
   | { kind: "confirm"; removal: ProfileRemoval };
 
-export function RemoveChildDialog({ profile, onRemoved }: Props) {
+export function DeleteChildDialog({ profile, trigger, children, onDeleted }: Props) {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>({ kind: "checking" });
   const [agreed, setAgreed] = useState(false);
@@ -52,8 +52,8 @@ export function RemoveChildDialog({ profile, onRemoved }: Props) {
     setError(null);
     try {
       await removeProfile(profile.profileId);
-      await onRemoved();
       setOpen(false);
+      await onDeleted();
     } catch (caught) {
       setError(errorText(caught));
     } finally {
@@ -63,37 +63,39 @@ export function RemoveChildDialog({ profile, onRemoved }: Props) {
 
   const removeButton = (disabled: boolean) => (
     <AlertDialogAction variant="destructive" disabled={disabled || pending} onClick={() => void remove()}>
-      {pending ? "Removing…" : `Remove ${name}`}
+      {pending ? "Deleting…" : `Delete ${name}`}
     </AlertDialogAction>
   );
 
   return (
     <AlertDialog open={open} onOpenChange={(next) => void openDialog(next)}>
-      <AlertDialogTrigger render={<Button variant="ghost" size="sm" />}>Remove</AlertDialogTrigger>
+      <AlertDialogTrigger render={trigger ?? <Button variant="ghost" size="sm" />}>
+        {children ?? "Delete"}
+      </AlertDialogTrigger>
       <AlertDialogContent>
         {step.kind === "checking" && (
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove {name}?</AlertDialogTitle>
+            <AlertDialogTitle>Delete {name}?</AlertDialogTitle>
             <AlertDialogDescription>Checking what {name} has…</AlertDialogDescription>
           </AlertDialogHeader>
         )}
         {step.kind === "unreadable" && (
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove {name}?</AlertDialogTitle>
+            <AlertDialogTitle>Delete {name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              We couldn't check what would be deleted with {name}, so {name} can't be removed right now. {step.error}
+              We couldn't check what would be deleted with {name}, so {name} can't be deleted right now. {step.error}
             </AlertDialogDescription>
           </AlertDialogHeader>
         )}
         {step.kind === "nothing_to_lose" && (
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove {name}?</AlertDialogTitle>
+            <AlertDialogTitle>Delete {name}?</AlertDialogTitle>
             <AlertDialogDescription>{name}'s profile will be deleted. This can't be undone.</AlertDialogDescription>
           </AlertDialogHeader>
         )}
         {step.kind === "summary" && (
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove {name}?</AlertDialogTitle>
+            <AlertDialogTitle>Delete {name}?</AlertDialogTitle>
             <AlertDialogDescription render={<div />} className="flex flex-col gap-2 text-left">
               <p>This deletes:</p>
               <ul className="flex list-disc flex-col gap-1 pl-5 text-left">

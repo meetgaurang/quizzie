@@ -122,7 +122,7 @@ Expect: Leo's row says when Leo finished and the score, with a View results link
 | ASSIGN-C3 | Leo is mid-quiz; Leo's device is signed out and set up again | Carry on brings back Leo's answers, which are kept on the device |
 | ASSIGN-C4 | Leo starts on one device and opens the quiz on another | Carry on continues the same attempt with blank answers. The time left counts from when Leo first started |
 | ASSIGN-C5 | Leo is mid-quiz on two different quizzes | Leo's row says "Taking it now" with no button on both |
-| ASSIGN-C6 | The parent removes Leo's profile while Leo is mid-quiz or has results | Two-step confirmation listing what's deleted, then everything goes; see REMOVE-1 |
+| ASSIGN-C6 | The parent deletes Leo's profile while Leo is mid-quiz or has results | Two-step confirmation listing what's deleted, then everything goes; see REMOVE-1 |
 | ASSIGN-C7 | The parent unassigns Leo at the same moment Leo taps Start | Leo can still finish and submit. Accepted, since such clashes are rare |
 | ASSIGN-C8 | The parent looks at "Who gets this quiz" | Each child's avatar shows their initial in their own colour, the same colour as on the Children page and in their own sidebar |
 
@@ -272,21 +272,48 @@ Expect: both questions say "Waiting for AI marking", with nothing to mark, and n
 | MARK-C9 | Leo's attempts were finished yesterday, earlier this year and last year | The dropdown says "Yesterday, 9:12 am", "Wed 16 Dec, 7:40 pm" and "Tue 16 Dec 2025, 7:40 pm", in the account's time zone |
 | MARK-C10 | At phone width, Leo has two attempts | "Attempt" and the dropdown sit on one line under the title; on a wide screen they're on the right of the title |
 
-## Removing a child
+## A child's page
 
-**REMOVE-1: Remove a child with results**
-1. Leo has a device, two quizzes, a finished attempt with answers waiting to be marked, and a quiz Leo is in the middle of.
-2. The parent opens Children and taps Remove on Leo.
+**CHILD-PAGE-1: Open a child's page**
+1. Leo has one quiz to do, one Leo is taking, and one finished with answers waiting to be marked.
+2. The parent opens Children and taps Leo.
 
-Expect: "Remove Leo?" lists Leo's profile, "1 device, which will be signed out", "2 quizzes from Leo's To do and Done lists", "1 finished attempt with all their answers, scores and your marks, including 3 answers you haven't marked yet" and "The quiz Leo is in the middle of". Continue shows "This can't be undone" with Remove Leo greyed out until the box is ticked. After Remove Leo, Leo is gone from the Children page and every quiz's Children tab, and Leo's device shows the signed-out screen.
+Expect: Leo's page opens on Quizzes, with Leo's name, avatar and age. The quiz Leo is taking comes first ("Taking it now · started …"), then the one to do ("To do"), then the finished one ("Finished … · Waiting to be marked") with a Mark answers link, which opens Leo's results for that quiz. Each title opens the quiz.
 
-### Removing a child: corner cases
+**CHILD-PAGE-2: Add a child and set up their device**
+1. The parent taps Add child on the Children page, enters Mia and a birth year, and taps Add child.
+
+Expect: Mia's page opens on the Devices tab, with the QR code and setup link. Quizzes says "No quizzes yet".
+
+**CHILD-PAGE-3: Change a child's details**
+1. On Leo's Details tab, the parent changes the name to Leon and taps Save.
+
+Expect: "Saved", and the new name shows in the page heading, the Children list, every quiz's Children tab and Leon's own sidebar.
+
+### A child's page: corner cases
 
 | Id | Scenario | Expect |
 |---|---|---|
-| REMOVE-C1 | The parent removes a child who was just added | One confirmation, "Leo's profile will be deleted. This can't be undone.", with no tick box |
-| REMOVE-C2 | The parent taps Keep Leo at either step | Nothing is deleted; opening Remove again starts at the first step with the box unticked |
-| REMOVE-C3 | The counts can't be loaded (offline) | The dialog says Leo can't be removed right now, and offers only Keep Leo |
+| CHILD-PAGE-C1 | The parent opens a link to Leo's Devices tab (`?tab=devices`) | The page opens on that tab; switching tabs updates the address |
+| CHILD-PAGE-C2 | The parent deletes Leo from the Details tab | The two-step confirmation (REMOVE-1), then the Children page without Leo |
+| CHILD-PAGE-C3 | The parent opens another account's child, or a removed child, by address | Not found |
+| CHILD-PAGE-C4 | Leo was unassigned from a quiz Leo had finished | It's still listed, with its result and View results |
+
+## Deleting a child
+
+**REMOVE-1: Delete a child with results**
+1. Leo has a device, two quizzes, a finished attempt with answers waiting to be marked, and a quiz Leo is in the middle of.
+2. The parent opens Leo's page, then Details, and taps Delete Leo.
+
+Expect: "Delete Leo?" lists Leo's profile, "1 device, which will be signed out", "2 quizzes from Leo's To do and Done lists", "1 finished attempt with all their answers, scores and your marks, including 3 answers you haven't marked yet" and "The quiz Leo is in the middle of". Continue shows "This can't be undone" with Delete Leo greyed out until the box is ticked. After Delete Leo, Leo is gone from the Children page and every quiz's Children tab, and Leo's device shows the signed-out screen.
+
+### Deleting a child: corner cases
+
+| Id | Scenario | Expect |
+|---|---|---|
+| REMOVE-C1 | The parent deletes a child who was just added | One confirmation, "Leo's profile will be deleted. This can't be undone.", with no tick box |
+| REMOVE-C2 | The parent taps Keep Leo at either step | Nothing is deleted; opening Delete again starts at the first step with the box unticked |
+| REMOVE-C3 | The counts can't be loaded (offline) | The dialog says Leo can't be deleted right now, and offers only Keep Leo |
 
 ## The child's menu and sidebar
 

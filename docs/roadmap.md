@@ -10,7 +10,7 @@
 3. **Adding images** — adding a picture to a question or option that has none. In v1 a parent can only replace or remove the images the model picked ([Images in questions, options and contexts](product-rules.md#images-in-questions-options-and-contexts)).
 4. **Teachers, schools and classes** — new account types beyond parents and children. Teachers and students would take the parent and child roles ([Accounts, profiles and quiz ownership](data-and-accounts.md#accounts-profiles-and-quiz-ownership)), with classes in place of child profiles.
 5. **Several children on one device** — a shared family tablet holds more than one child's sign-in, with a "Who's doing a quiz?" picker that lists only those children ([Children's devices](data-and-accounts.md#childrens-devices)).
-6. **Setup PIN** — an optional 4–6 digit PIN per child, set under Devices, that the setup page asks for, so a forwarded or leaked setup link isn't enough to set up a device ([Children's devices](data-and-accounts.md#childrens-devices)):
+6. **Setup PIN** — an optional 4–6 digit PIN per child, set on the Devices tab of the child's page, that the setup page asks for, so a forwarded or leaked setup link isn't enough to set up a device ([Children's devices](data-and-accounts.md#childrens-devices)):
    - Only a scrambled copy of the PIN is stored. After 5 wrong tries the link locks for 15 minutes, or until the parent resets it, since a 4-digit PIN can otherwise be guessed.
    - Devices already set up don't need it.
    - A lighter alternative to weigh first: tell the parent when a new device is set up, by email or by marking it "New" in the Devices list.
@@ -23,11 +23,4 @@
     3. Add a question (choose a type, then the same form), and edit passages.
 
     Adding questions stays within `maxQuestionsPerQuiz`. Diagram labelling questions can't be created until pictures can be added (item 3). Reordering questions comes later.
-10. **A page for each child** — today the Children page is a list, and a child's devices, editing and removal open in dialogs over it. Instead, tapping a child would open their own page with:
-    - their details (name, birth year, colour), edited on the page
-    - their devices: the setup link, renaming and signing out
-    - every quiz they've been given or have taken, with where they're up to and their latest result, each linking to that child's results for the quiz ([Marking by the parent](product-rules.md#marking-by-the-parent))
-    - removing the child, with the same two-step confirmation
-
-    The Children page itself stays a list of children for opening these pages and adding new ones.
-11. **Another look at the child's review screen** — the screen a child reaches after the last question, before Submit. Today it says "You've answered N of M questions", lists "Not finished" and "Flagged to come back to" as Question N buttons, then the Submit button with "Once you submit, you can't change your answers." What to change is still to be decided.
+10. **Another look at the child's review screen** — the screen a child reaches after the last question, before Submit. Today it says "You've answered N of M questions", lists "Not finished" and "Flagged to come back to" as Question N buttons, then the Submit button with "Once you submit, you can't change your answers." What to change is still to be decided.

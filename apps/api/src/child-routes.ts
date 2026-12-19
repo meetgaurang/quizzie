@@ -8,6 +8,7 @@ import {
   deviceRenameSchema,
   deviceSetupInputSchema,
   deviceSignInSchema,
+  profileQuizzesResponseSchema,
   profileRemovalSchema,
   startedAttemptSchema,
   submissionSchema,
@@ -43,6 +44,7 @@ import {
   signOutDevice,
 } from "./child-devices.ts";
 import { type ChildProfileRow, quizzes } from "./db/schema.ts";
+import { profileQuizzes } from "./profile-quizzes.ts";
 import { whatRemovalDeletes } from "./profile-removal.ts";
 import type { RouteHelpers } from "./quiz-routes.ts";
 
@@ -119,6 +121,12 @@ export function registerChildRoutes(
       return reply.code(404).send(DEVICE_NOT_FOUND);
     }
     return childDevicesResponseSchema.parse({ devices: await listDevices(db, profile.id) });
+  });
+
+  app.get("/profiles/:profileId/quizzes", async (request, reply) => {
+    const profile = await requireOwnProfile(request, reply);
+    if (!profile) return reply;
+    return profileQuizzesResponseSchema.parse({ quizzes: await profileQuizzes(db, profile.id) });
   });
 
   app.get("/profiles/:profileId/removal", async (request, reply) => {

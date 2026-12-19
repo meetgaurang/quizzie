@@ -1,23 +1,16 @@
-import type { ChildProfile, FinishedChild, ParentQuiz } from "@quizzie/contract";
+import type { ChildProfile, ParentQuiz } from "@quizzie/contract";
 import { Link } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
 import { ChildAvatar } from "@/components/child-avatar";
 import { Button } from "@/components/ui/button";
 import { assignQuiz, cancelReassign, errorText, reassignQuiz, unassignQuiz } from "@/lib/api";
-import { agoText, scoreText } from "@/lib/quiz-labels";
+import { type ChildQuizStatus, childQuizStatus, finishedOf, statusParts } from "@/lib/child-quiz-status";
 
 type Props = { quiz: ParentQuiz; profiles: ChildProfile[]; onChanged: () => Promise<void> };
 
-type Status =
-  | { kind: "not_assigned" }
-  | { kind: "to_do" }
-  | { kind: "taking"; startedAt: string; finished: FinishedChild | undefined }
-  | { kind: "finished"; finished: FinishedChild }
-  | { kind: "reassigned"; finished: FinishedChild };
-
 type Action = { label: string; pendingLabel: string; run: (quizId: string, profileId: string) => Promise<ParentQuiz> };
 
-const ACTIONS: Record<Status["kind"], Action | null> = {
+const ACTIONS: Record<ChildQuizStatus["kind"], Action | null> = {
   not_assigned: { label: "Assign", pendingLabel: "Assigning…", run: assignQuiz },
   to_do: { label: "Unassign", pendingLabel: "Unassigning…", run: unassignQuiz },
   taking: null,
@@ -55,39 +48,19 @@ export function QuizChildren({ quiz, profiles, onChanged }: Props) {
   );
 }
 
-function statusOf(quiz: ParentQuiz, profileId: string): Status {
+function statusOf(quiz: ParentQuiz, profileId: string): ChildQuizStatus {
   const taking = quiz.attemptsInProgress.find((notice) => notice.profileId === profileId);
-  const finished = quiz.finished.find((entry) => entry.profileId === profileId);
-  if (taking) return { kind: "taking", startedAt: taking.startedAt, finished };
-  if (finished) return { kind: finished.next === "reassigned" ? "reassigned" : "finished", finished };
-  return quiz.assignedProfileIds.includes(profileId) ? { kind: "to_do" } : { kind: "not_assigned" };
-}
-
-function statusParts(status: Status, now: number): string[] {
-  switch (status.kind) {
-    case "not_assigned":
-      return ["Not assigned"];
-    case "to_do":
-      return ["To do"];
-    case "taking":
-      return ["Taking it now", `started ${agoText(status.startedAt, now)}`];
-    case "reassigned":
-      return ["Reassigned", `last time ${scoreText(status.finished.marks)}`];
-    case "finished": {
-      const { finished } = status;
-      return [
-        `Finished ${agoText(finished.lastSubmittedAt, now)}`,
-        scoreText(finished.marks),
-        ...(finished.attemptsSubmitted > 1 ? [`${finished.attemptsSubmitted} attempts`] : []),
-      ];
-    }
-  }
+  return childQuizStatus({
+    assigned: quiz.assignedProfileIds.includes(profileId),
+    takingSince: taking?.startedAt ?? null,
+    finished: quiz.finished.find((entry) => entry.profileId === profileId),
+  });
 }
 
 type RowProps = {
   quizId: string;
   profile: ChildProfile;
-  status: Status;
+  status: ChildQuizStatus;
   now: number;
   onChanged: () => Promise<void>;
 };
@@ -96,7 +69,7 @@ function ChildRow({ quizId, profile, status, now, onChanged }: RowProps) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const action = ACTIONS[status.kind];
-  const finished = status.kind === "not_assigned" || status.kind === "to_do" ? undefined : status.finished;
+  const finished = finishedOf(status);
 
   async function act(chosen: Action) {
     setPending(true);
@@ -116,14 +89,7 @@ function ChildRow({ quizId, profile, status, now, onChanged }: RowProps) {
         <ChildAvatar name={profile.name} color={profile.avatarColor} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{profile.name}</p>
-          <p className="text-sm text-muted-foreground">
-            {statusParts(status, now).map((part, index) => (
-              <Fragment key={part}>
-                {index > 0 && " · "}
-                <span className="whitespace-nowrap">{part}</span>
-              </Fragment>
-            ))}
-          </p>
+          <StatusLine status={status} now={now} />
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}
@@ -134,14 +100,12 @@ function ChildRow({ quizId, profile, status, now, onChanged }: RowProps) {
       {(finished || action) && (
         <div className="ml-auto flex shrink-0 items-center gap-4">
           {finished && (
-            <Link
-              to="/quizzes/$quizId/children/$profileId"
-              params={{ quizId, profileId: profile.profileId }}
-              aria-label={`${finished.toMark > 0 ? "Mark answers" : "View results"} for ${profile.name}`}
-              className="rounded-sm text-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {finished.toMark > 0 ? "Mark answers" : "View results"}
-            </Link>
+            <ResultsLink
+              quizId={quizId}
+              profileId={profile.profileId}
+              toMark={finished.toMark}
+              label={`for ${profile.name}`}
+            />
           )}
           {action && (
             <Button
@@ -157,5 +121,34 @@ function ChildRow({ quizId, profile, status, now, onChanged }: RowProps) {
         </div>
       )}
     </li>
+  );
+}
+
+export function StatusLine({ status, now }: { status: ChildQuizStatus; now: number }) {
+  return (
+    <p className="text-sm text-muted-foreground">
+      {statusParts(status, now).map((part, index) => (
+        <Fragment key={part}>
+          {index > 0 && " · "}
+          <span className="whitespace-nowrap">{part}</span>
+        </Fragment>
+      ))}
+    </p>
+  );
+}
+
+type ResultsLinkProps = { quizId: string; profileId: string; toMark: number; label: string };
+
+export function ResultsLink({ quizId, profileId, toMark, label }: ResultsLinkProps) {
+  const text = toMark > 0 ? "Mark answers" : "View results";
+  return (
+    <Link
+      to="/quizzes/$quizId/children/$profileId"
+      params={{ quizId, profileId }}
+      aria-label={`${text} ${label}`}
+      className="rounded-sm text-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      {text}
+    </Link>
   );
 }

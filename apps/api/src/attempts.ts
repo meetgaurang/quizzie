@@ -334,6 +334,7 @@ export async function finishedChildren(
   db: Database,
   quizId: string,
   toMark: Map<string, number>,
+  profileId?: string,
 ): Promise<FinishedChild[]> {
   const rows = await db
     .select({ attempt: attempts, attemptsAllowed: quizAssignments.attemptsAllowed })
@@ -342,7 +343,7 @@ export async function finishedChildren(
       quizAssignments,
       and(eq(quizAssignments.quizId, attempts.quizId), eq(quizAssignments.profileId, attempts.profileId)),
     )
-    .where(eq(attempts.quizId, quizId))
+    .where(and(eq(attempts.quizId, quizId), profileId ? eq(attempts.profileId, profileId) : undefined))
     .orderBy(asc(attempts.profileId), asc(attempts.attemptNumber));
   const byChild = Map.groupBy(rows, (row) => row.attempt.profileId);
   return [...byChild.entries()].flatMap(([profileId, childRows]) => {

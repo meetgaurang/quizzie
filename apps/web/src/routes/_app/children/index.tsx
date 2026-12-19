@@ -1,26 +1,36 @@
-import { MAX_CHILD_PROFILES } from "@quizzie/contract";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { PlusIcon, UsersIcon } from "lucide-react";
+import { MAX_CHILD_PROFILES, type MeResponse } from "@quizzie/contract";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { ChevronRightIcon, PlusIcon, UsersIcon } from "lucide-react";
 import { ChildAvatar } from "@/components/child-avatar";
-import { ChildDevicesDialog } from "@/components/child-devices-dialog";
 import { ChildProfileDialog } from "@/components/child-profile-dialog";
 import { AppHeader, CrumbPage, PageBody, PageTitle } from "@/components/page-header";
-import { RemoveChildDialog } from "@/components/remove-child-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ageLabel } from "@/lib/labels";
 import { useAccount } from "@/lib/use-account";
 
-export const Route = createFileRoute("/_app/children")({
+export const Route = createFileRoute("/_app/children/")({
   component: ChildrenPage,
 });
 
 function ChildrenPage() {
   const account = useAccount();
   const router = useRouter();
-  const reload = () => router.invalidate();
   const canAdd = account.profiles.length < MAX_CHILD_PROFILES;
+
+  async function openAdded(me: MeResponse) {
+    const known = new Set(account.profiles.map((profile) => profile.profileId));
+    const added = me.account.profiles.find((profile) => !known.has(profile.profileId));
+    await router.invalidate();
+    if (added) {
+      await router.navigate({
+        to: "/children/$profileId",
+        params: { profileId: added.profileId },
+        search: { tab: "devices" },
+      });
+    }
+  }
 
   return (
     <>
@@ -30,10 +40,10 @@ function ChildrenPage() {
       <PageBody>
         <PageTitle
           title="Children"
-          description="Children take the quizzes you assign them on their own device. Use Devices to set one up; they don't need a password."
+          description="Children take the quizzes you assign them on their own device, which you set up from their page. They don't need a password."
           actions={
             canAdd && (
-              <ChildProfileDialog trigger={<Button />} onSaved={reload}>
+              <ChildProfileDialog trigger={<Button />} onAdded={openAdded}>
                 <PlusIcon />
                 Add child
               </ChildProfileDialog>
@@ -54,23 +64,19 @@ function ChildrenPage() {
           <Card className="py-0">
             <ul className="divide-y">
               {account.profiles.map((profile) => (
-                <li key={profile.profileId} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                  <ChildAvatar name={profile.name} color={profile.avatarColor} />
-                  <span className="flex min-w-40 flex-1 items-center gap-2">
-                    <span className="truncate font-medium">{profile.name}</span>
-                    <Badge variant="secondary">{ageLabel(profile.birthYear)}</Badge>
-                  </span>
-                  <span className="flex gap-1">
-                    <ChildDevicesDialog profile={profile} />
-                    <ChildProfileDialog
-                      profile={profile}
-                      trigger={<Button variant="ghost" size="sm" />}
-                      onSaved={reload}
-                    >
-                      Edit
-                    </ChildProfileDialog>
-                    <RemoveChildDialog profile={profile} onRemoved={reload} />
-                  </span>
+                <li key={profile.profileId}>
+                  <Link
+                    to="/children/$profileId"
+                    params={{ profileId: profile.profileId }}
+                    className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-muted/50 focus-visible:bg-muted/50"
+                  >
+                    <ChildAvatar name={profile.name} color={profile.avatarColor} />
+                    <span className="flex min-w-0 flex-1 items-center gap-2">
+                      <span className="truncate font-medium underline underline-offset-4">{profile.name}</span>
+                      <Badge variant="secondary">{ageLabel(profile.birthYear)}</Badge>
+                    </span>
+                    <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
+                  </Link>
                 </li>
               ))}
             </ul>
