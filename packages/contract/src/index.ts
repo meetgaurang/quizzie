@@ -1,4 +1,5 @@
 export * from "./account.ts";
+export * from "./answer-grading.ts";
 export * from "./answers.ts";
 export * from "./attempt.ts";
 export * from "./auth.ts";

@@ -1,17 +1,21 @@
 import {
+  type AiComment,
+  type AiNotes,
   type Answer,
   type ChildResultsResponse,
+  type GradingResult,
   type MarkForm,
   type MarkInput,
   type ParentAttempt,
   type ParentMarking,
   type ParentResultRow,
   type QuestionResult,
+  rubricFor,
   rubricTotal,
   type StoredQuestion,
 } from "@quizzie/contract";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
-import { versionContent } from "./attempts.ts";
+import { marksOf, versionContent } from "./attempts.ts";
 import type { Database } from "./db/client.ts";
 import { type AttemptAnswerRow, attemptAnswers, attempts, childProfiles, type QuizRow } from "./db/schema.ts";
 import { attemptTotals, matchesAccepted, resultForShare, roundPoints } from "./marking.ts";
@@ -42,13 +46,9 @@ function typedParts(answer: Answer | null): Map<string, string> {
   return new Map();
 }
 
-function criteriaOf(question: Extract<StoredQuestion, { type: "descriptive" }>, maxPoints: number) {
-  return question.rubric ?? [{ criterion: "Points", description: "The whole answer", maxPoints }];
-}
-
 function markForm(question: StoredQuestion, row: AttemptAnswerRow): MarkForm | null {
   if (question.type === "short_answer") return { kind: "right_or_wrong" };
-  if (question.type === "descriptive") return { kind: "rubric", criteria: criteriaOf(question, row.maxPoints) };
+  if (question.type === "descriptive") return { kind: "rubric", criteria: rubricFor(question, row.maxPoints) };
   const parts = partsOf(question);
   if (!parts) return null;
   const typed = typedParts(row.answer);
@@ -61,11 +61,53 @@ function markForm(question: StoredQuestion, row: AttemptAnswerRow): MarkForm | n
   };
 }
 
+export function aiMarkOf(result: GradingResult): MarkInput {
+  if (result.kind === "short_answer") return { kind: "right_or_wrong", right: result.isCorrect };
+  if (result.kind === "descriptive") {
+    return {
+      kind: "rubric",
+      criterionPoints: result.criteria.map((criterion) => roundPoints(criterion.pointsAwarded)),
+    };
+  }
+  return { kind: "parts", rightPartIds: result.parts.filter((part) => part.isCorrect).map((part) => part.id) };
+}
+
+function aiComments(question: StoredQuestion, result: GradingResult): AiComment[] {
+  if (result.kind === "short_answer") return [{ label: null, text: result.reasoning }];
+  if (result.kind === "descriptive") {
+    return [
+      ...result.criteria.map((criterion) => ({ label: criterion.criterion, text: criterion.feedback })),
+      { label: "Overall", text: result.overallFeedback },
+    ];
+  }
+  const labels = new Map((partsOf(question) ?? []).map((part) => [part.id, part.label]));
+  return result.parts.map((part) => ({ label: labels.get(part.id) ?? part.id, text: part.reasoning }));
+}
+
+const CONFIRM_AI_MARK = "This quiz has AI suggest marks for written answers, for you to confirm or change.";
+
+function aiNotes(question: StoredQuestion, row: AttemptAnswerRow): AiNotes | null {
+  const grade = row.aiGrade;
+  if (!grade) return null;
+  const waiting = row.gradingStatus === "pending";
+  if (grade.status === "failed") return { mark: null, comments: [], waitingBecause: waiting ? grade.reason : null };
+  const { result } = grade;
+  const flagged = result.kind === "descriptive" && result.needsReview ? result.reviewReason : null;
+  return {
+    mark: aiMarkOf(result),
+    comments: aiComments(question, result),
+    waitingBecause: waiting ? (flagged ?? CONFIRM_AI_MARK) : null,
+  };
+}
+
 function markingFor(question: StoredQuestion, row: AttemptAnswerRow | undefined): ParentMarking {
-  if (row?.gradedBy === "ai") return { by: "ai" };
-  const form = row?.gradedBy === "parent" ? markForm(question, row) : null;
-  if (!row || !form) return { by: "automatic" };
-  return { by: "you", form, mark: row.gradingStatus === "graded" ? row.parentMark : null };
+  if (!row) return { by: "automatic" };
+  if (row.gradedBy === "ai" && row.gradingStatus === "pending") return { by: "ai_marking" };
+  const form = row.gradedBy === "ai" || row.gradedBy === "parent" ? markForm(question, row) : null;
+  if (!form) return { by: "automatic" };
+  const ai = aiNotes(question, row);
+  if (row.gradedBy === "ai") return ai?.mark ? { by: "ai", form, mark: ai.mark, ai } : { by: "automatic" };
+  return { by: "you", form, mark: row.gradingStatus === "graded" ? row.parentMark : null, ai };
 }
 
 export type MarkProblem = "not_yours" | "wrong_kind" | "out_of_range";
@@ -153,11 +195,7 @@ export async function childResults(db: Database, quiz: QuizRow, profileId: strin
         attemptNumber: attempt.attemptNumber,
         startedAt: attempt.startedAt.toISOString(),
         submittedAt: attempt.submittedAt.toISOString(),
-        marks: {
-          score: attempt.awaitingMarking ? null : attempt.score,
-          maxScore: attempt.maxScore ?? 0,
-          awaitingMarking: attempt.awaitingMarking,
-        },
+        marks: marksOf(attempt),
         toMark: rows.filter((row) => row.gradedBy === "parent" && row.gradingStatus === "pending").length,
         questions: resultRows(content.questions, rows),
       };
@@ -195,16 +233,19 @@ export async function markAnswer(
     const content = await versionContent(tx, quiz, attempt.quizVersion);
     const question = content.questions.find((candidate) => candidate.id === questionId);
     if (!row || !question) return "not_found";
-    if (row.gradedBy !== "parent") return "not_yours";
+    const changingAiMark = row.gradedBy === "ai" && row.gradingStatus === "graded";
+    if (row.gradedBy !== "parent" && !changingAiMark) return "not_yours";
     const points = pointsForMark(question, row, mark);
     if (typeof points === "string") return points;
     await tx
       .update(attemptAnswers)
-      .set({ gradingStatus: "graded", ...points, parentMark: mark })
+      .set({ gradedBy: "parent", gradingStatus: "graded", ...points, parentMark: mark })
       .where(and(eq(attemptAnswers.attemptId, attempt.id), eq(attemptAnswers.questionId, questionId)));
     const totals = attemptTotals(
       rows.map((candidate) =>
-        candidate.questionId === questionId ? { ...candidate, gradingStatus: "graded" as const, ...points } : candidate,
+        candidate.questionId === questionId
+          ? { ...candidate, gradedBy: "parent" as const, gradingStatus: "graded" as const, ...points }
+          : candidate,
       ),
     );
     await tx.update(attempts).set(totals).where(eq(attempts.id, attempt.id));

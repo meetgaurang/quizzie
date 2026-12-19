@@ -262,10 +262,12 @@ export function submissionProblems(
 
 export function attemptTotals(marked: MarkedAnswer[]) {
   const awaitingMarking = marked.some((answer) => answer.gradingStatus === "pending");
+  const aiMarking = marked.some((answer) => answer.gradedBy === "ai" && answer.gradingStatus === "pending");
   const sum = (values: number[]) => roundPoints(values.reduce((total, value) => total + value, 0));
   return {
     score: sum(marked.map((answer) => answer.pointsAwarded ?? 0)),
     maxScore: sum(marked.map((answer) => answer.maxPoints)),
     awaitingMarking,
+    aiMarking,
   };
 }

@@ -111,5 +111,5 @@ Rules:
 - The child's screen leaves out the correct answer when theirs was fully right.
 - The setting is applied when the result is viewed, using the current effective setting. Changing it changes what children see for past attempts too.
 - Changing `resultVisibility` is not a change to the quiz's questions, so it does not increment `quizVersion`.
-- While any grade is pending, `score` is not shown; the view says the result is awaiting grading.
+- While any grade is pending, `score` is not shown; the view says the result is awaiting grading. `marks.aiMarking` is true while AI is marking the attempt, so the screens can say it's being marked and check back.
 - Results are shown against the attempt's own version, using the copy kept in `quiz_versions` when the quiz has changed since ([Attempts](data-and-accounts.md#attempts)).

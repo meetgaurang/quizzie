@@ -69,6 +69,7 @@ export const aiModelsResponseSchema = z.object({ models: z.array(aiModelSchema) 
 
 export const appSettingsSchema = z.object({
   extractionModel: z.string().trim().min(1).max(200).nullable(),
+  gradingModel: z.string().trim().min(1).max(200).nullable(),
 });
 export type AppSettings = z.infer<typeof appSettingsSchema>;
 export const appSettingsResponseSchema = z.object({ settings: appSettingsSchema });

@@ -8,7 +8,8 @@ import {
   extractionResponseShape,
 } from "@quizzie/contract";
 import { z } from "zod";
-import type { AiCallStatus } from "./call-record.ts";
+import type { AiCallLog } from "./call-record.ts";
+import { completeWithRetries, defaultSleep, issuePath, NO_USAGE, type SchemaSent, stripFences } from "./complete.ts";
 import { toModelSchema } from "./model-schema.ts";
 import { builtInPrompt, fillPrompt, type PromptTemplate } from "./prompts.ts";
 import {
@@ -17,8 +18,6 @@ import {
   type AiMessage,
   type AiProvider,
   AiProviderError,
-  type AiReply,
-  type AiUsage,
   type ModelCapabilities,
 } from "./provider.ts";
 
@@ -31,20 +30,7 @@ export type ExtractionInput = {
   prompt?: PromptTemplate;
 };
 
-export type ExtractionCall = {
-  runId: string;
-  attempt: number;
-  provider: string;
-  model: string;
-  promptVersion: string;
-  status: AiCallStatus;
-  problems: string[];
-  error: string | null;
-  response: unknown;
-  replyText: string | null;
-  usage: AiUsage;
-  durationMs: number;
-};
+export type ExtractionCall = AiCallLog;
 
 export type ExtractionResult =
   | {
@@ -63,7 +49,7 @@ export type ExtractionResult =
       schemaSent: SchemaSent | null;
     };
 
-export type SchemaSent = "as_output_format" | "in_prompt";
+export type { SchemaSent };
 
 export type ExtractionDependencies = {
   provider: AiProvider;
@@ -74,11 +60,7 @@ export type ExtractionDependencies = {
 
 export const SCHEMA_NAME = "quiz_extraction";
 const CORRECTIVE_ATTEMPTS = 1;
-const TRANSPORT_RETRIES = 2;
-const MAX_WAIT_SECONDS = 60;
 const MAX_PROBLEMS_SENT_BACK = 40;
-
-const NO_USAGE: AiUsage = { inputTokens: null, cachedInputTokens: null, outputTokens: null, costUsd: null };
 
 const modelSchema = toModelSchema(z.toJSONSchema(extractionResponseShape, { target: "draft-2020-12" })) as Record<
   string,
@@ -101,19 +83,6 @@ function describeSource(source: ExtractionSource): string {
   const kind = source.kind === "pdf" ? "PDF" : "image";
   const pages = source.pageCount === null ? "" : `, ${source.pageCount} ${source.pageCount === 1 ? "page" : "pages"}`;
   return `- ${source.sourceId}: ${source.filename} (${kind}${pages})`;
-}
-
-function stripFences(text: string): string {
-  const trimmed = text.trim();
-  const fenced = /^```(?:json)?\s*\n([\s\S]*?)\n?```$/.exec(trimmed);
-  return fenced?.[1] ?? trimmed;
-}
-
-function issuePath(path: PropertyKey[]): string {
-  return path
-    .map((part) => (typeof part === "number" ? `[${part}]` : `.${String(part)}`))
-    .join("")
-    .replace(/^\./, "");
 }
 
 function checkReply(text: string, check: Parameters<typeof extractionResponseSchema>[0]) {
@@ -144,7 +113,7 @@ function correction(problems: string[]): string {
 
 export async function extractQuiz(deps: ExtractionDependencies, input: ExtractionInput): Promise<ExtractionResult> {
   const { provider } = deps;
-  const sleep = deps.sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
+  const sleep = deps.sleep ?? defaultSleep;
   const record = deps.recordCall ?? (async () => {});
   const prompt = input.prompt ?? builtInPrompt("quiz-extraction");
   const runId = randomUUID();
@@ -172,7 +141,9 @@ export async function extractQuiz(deps: ExtractionDependencies, input: Extractio
 
   const instructions = fillPrompt(prompt, { maxQuestions: input.maxQuestions, contractVersion: CONTRACT_VERSION });
   const schemaInPrompt = fillPrompt(builtInPrompt("json-output"), { schema: JSON.stringify(modelSchema) });
-  let schemaSent: SchemaSent = capabilities.enforcesJsonSchema ? "as_output_format" : "in_prompt";
+  const schemaSent: { current: SchemaSent } = {
+    current: capabilities.enforcesJsonSchema ? "as_output_format" : "in_prompt",
+  };
   const messages: AiMessage[] = [
     {
       role: "user",
@@ -194,41 +165,30 @@ export async function extractQuiz(deps: ExtractionDependencies, input: Extractio
     await record(full);
   }
 
-  async function complete(): Promise<{ reply: AiReply; durationMs: number } | { error: AiProviderError }> {
-    for (let retry = 0; ; retry++) {
-      const started = performance.now();
-      try {
-        const reply = await provider.complete({
-          model: input.model,
-          system: schemaSent === "in_prompt" ? `${instructions}\n\n${schemaInPrompt}` : instructions,
-          files: input.files,
-          messages,
-          jsonSchema: schemaSent === "as_output_format" ? { name: SCHEMA_NAME, schema: modelSchema } : null,
-          maxOutputTokens,
-        });
-        return { reply, durationMs: Math.round(performance.now() - started) };
-      } catch (caught) {
-        const error =
-          caught instanceof AiProviderError ? caught : new AiProviderError("unexpected", (caught as Error).message);
-        await saveCall({
+  function complete() {
+    return completeWithRetries({
+      provider,
+      schemaSent,
+      sleep,
+      request: (sent) => ({
+        model: input.model,
+        system: sent === "in_prompt" ? `${instructions}\n\n${schemaInPrompt}` : instructions,
+        files: input.files,
+        messages,
+        jsonSchema: sent === "as_output_format" ? { name: SCHEMA_NAME, schema: modelSchema } : null,
+        maxOutputTokens,
+      }),
+      onFailure: (error, durationMs) =>
+        saveCall({
           status: "failed",
           problems: [],
           error: `${error.kind}: ${error.message}`,
           response: null,
           replyText: null,
           usage: NO_USAGE,
-          durationMs: Math.round(performance.now() - started),
-        });
-        if (error.kind === "bad_request" && schemaSent === "as_output_format") {
-          schemaSent = "in_prompt";
-          retry--;
-          continue;
-        }
-        if (!error.retryable || retry >= TRANSPORT_RETRIES) return { error };
-        const waitSeconds = Math.min(error.retryAfterSeconds ?? 2 * 4 ** retry, MAX_WAIT_SECONDS);
-        await sleep(waitSeconds * 1000);
-      }
-    }
+          durationMs,
+        }),
+    });
   }
 
   for (let correctiveAttempt = 0; ; correctiveAttempt++) {
@@ -240,7 +200,7 @@ export async function extractQuiz(deps: ExtractionDependencies, input: Extractio
         problems: [],
         calls,
         capabilities,
-        schemaSent,
+        schemaSent: schemaSent.current,
       };
     }
     const { reply, durationMs } = outcome;
@@ -248,7 +208,7 @@ export async function extractQuiz(deps: ExtractionDependencies, input: Extractio
 
     if (reply.ending === "refused") {
       await saveCall({ ...base, status: "failed", problems: [], error: "refused", response: null });
-      return { ok: false, reason: REASONS.refused, problems: [], calls, capabilities, schemaSent };
+      return { ok: false, reason: REASONS.refused, problems: [], calls, capabilities, schemaSent: schemaSent.current };
     }
     if (reply.ending === "truncated") {
       const problem = `The reply was cut off at the output limit (${maxOutputTokens} tokens)`;
@@ -259,7 +219,7 @@ export async function extractQuiz(deps: ExtractionDependencies, input: Extractio
         problems: [problem],
         calls,
         capabilities,
-        schemaSent,
+        schemaSent: schemaSent.current,
       };
     }
 
@@ -267,7 +227,7 @@ export async function extractQuiz(deps: ExtractionDependencies, input: Extractio
     const replyText = checked.json === null ? reply.text : null;
     if (checked.response) {
       await saveCall({ ...base, replyText, status: "succeeded", problems: [], error: null, response: checked.json });
-      return { ok: true, response: checked.response, calls, capabilities, schemaSent };
+      return { ok: true, response: checked.response, calls, capabilities, schemaSent: schemaSent.current };
     }
     await saveCall({
       ...base,
@@ -284,7 +244,7 @@ export async function extractQuiz(deps: ExtractionDependencies, input: Extractio
         problems: checked.problems,
         calls,
         capabilities,
-        schemaSent,
+        schemaSent: schemaSent.current,
       };
     }
     messages.push({ role: "assistant", text: reply.text }, { role: "user", text: correction(checked.problems) });

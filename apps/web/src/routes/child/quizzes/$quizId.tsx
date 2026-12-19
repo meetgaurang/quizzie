@@ -54,13 +54,23 @@ function ChildQuizPage() {
   const { quizId } = Route.useParams();
   const router = useRouter();
   const [submitted, setSubmitted] = useState<{ response: SubmittedAttemptResponse; timedOut: boolean } | null>(null);
+  const shownAttempt = loaded.attempt?.status === "submitted" ? loaded.attempt : submitted?.response.attempt;
+  const aiMarking = shownAttempt?.marks?.aiMarking ?? false;
+
+  useEffect(() => {
+    if (!aiMarking) return;
+    const timer = setInterval(() => {
+      void router.invalidate({ filter: (match) => match.routeId === Route.id });
+    }, AI_CHECK_MS);
+    return () => clearInterval(timer);
+  }, [aiMarking, router]);
 
   if (loaded.attempt?.status === "submitted" && loaded.result) {
     return (
       <ResultScreen
         title={loaded.view.title}
         response={{ ...loaded, attempt: loaded.attempt, result: loaded.result }}
-        timedOut={false}
+        timedOut={submitted?.timedOut ?? false}
       />
     );
   }
@@ -261,7 +271,10 @@ function ResultScreen({ title, response, timedOut }: ResultProps) {
   );
 }
 
+const AI_CHECK_MS = 3000;
+
 function childAttemptStatus(marks: Marks | null): string {
+  if (marks?.aiMarking) return "Being marked";
   if (!marks || marks.score === null) return "Waiting to be marked";
   return scoreText(marks);
 }

@@ -14,6 +14,7 @@
     "db:seed": "pnpm --filter @quizzie/api db:seed",
     "db:studio": "pnpm --filter @quizzie/api db:studio",
     "ai:compare": "pnpm --filter @quizzie/api ai:compare",
+    "ai:compare-marking": "pnpm --filter @quizzie/api ai:compare-marking",
     "lint": "biome check .",
     "format": "biome check --write .",
     "typecheck": "pnpm -r typecheck",

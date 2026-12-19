@@ -201,10 +201,10 @@ The parent can change points in review or when editing. For a descriptive questi
 
 | Field | Notes |
 |---|---|
-| `runId`, `attempt` | One extraction is one run. A retry after a busy service or a rule failure is another attempt in the same run |
-| `origin` | `upload` (a parent's upload), `import` (an imported response) or `comparison` (`pnpm ai:compare`) |
-| `kind` | `extraction` or `answer_filling` |
-| `accountId`, `quizId` | Whose call it was and the quiz it made. Both empty for comparisons. Deleting the account deletes its calls; deleting the quiz keeps them |
+| `runId`, `attempt` | One extraction, or the marking of one attempt, is one run. A retry after a busy service or a rule failure is another attempt in the same run |
+| `origin` | `upload` (a parent's upload), `import` (an imported response), `comparison` (`pnpm ai:compare` and `pnpm ai:compare-marking`) or `submission` (marking a child's submitted answers) |
+| `kind` | `extraction`, `answer_filling` or `grading` |
+| `accountId`, `quizId` | Whose call it was and the quiz it made or marked. Both empty for comparisons. Deleting the account deletes its calls; deleting the quiz keeps them |
 | `provider`, `model`, `promptVersion` | e.g. `openrouter`, `google/gemini-3-pro`, `quiz-extraction@3f2a9c1b04de`. Empty for imports |
 | `status` | `succeeded` (passed the contract check), `invalid` (a reply that broke the rules, listed in `problems`) or `failed` (no usable reply, explained in `error`) |
 | `response` | The reply as JSON, when it was JSON |
@@ -221,8 +221,9 @@ A per-account activity log, shown to parents, is planned separately ([Roadmap](r
 | `profileId` | The child who made the attempt. Only a child the quiz is given to can start one ([Accounts, profiles and quiz ownership](#accounts-profiles-and-quiz-ownership)) |
 | `quizVersion` | The quiz's version when the attempt started. The child answers and is marked against that version, even if the quiz is edited meanwhile |
 | `startedAt`, `submittedAt` | |
-| `answers[]` | Per question, including skipped ones: `questionId`, the child's `answer` (see [Answer shapes](app-contract.md#answer-shapes)), how it was graded (`automatic`, `accepted_answer`, `ai` or `parent`), `gradingStatus` (`graded` \| `pending`), `result`, `pointsAwarded`, `maxPoints` at the time of grading, the parent's mark when the parent marked it (`parentMark`: right or wrong, the blanks or labels marked right, or points per rubric criterion; [Marking by the parent](product-rules.md#marking-by-the-parent)), and any AI grading response (contract B) |
+| `answers[]` | Per question, including skipped ones: `questionId`, the child's `answer` (see [Answer shapes](app-contract.md#answer-shapes)), how it was graded (`automatic`, `accepted_answer`, `ai` or `parent`), `gradingStatus` (`graded` \| `pending`), `result`, `pointsAwarded`, `maxPoints` at the time of grading, the AI's result when AI marked or tried to mark it (`aiGrade`: the checked contract B result, or why AI couldn't mark it; [Marking by AI](product-rules.md#marking-by-ai)), the parent's mark when the parent marked it (`parentMark`: right or wrong, the blanks or labels marked right, or points per rubric criterion; [Marking by the parent](product-rules.md#marking-by-the-parent)), and any AI grading response (contract B) |
 | `score`, `maxScore` | Calculated by the server from the answers |
+| `awaitingMarking`, `aiMarking` | Whether any answer is still waiting to be marked, and whether AI is marking any of them now |
 
 The shape of each answer, the submission format and the text limits are in the app contract ([Answer shapes](app-contract.md#answer-shapes)).
 

@@ -28,6 +28,7 @@ import type { Database } from "./db/client.ts";
 import type { AccountRow } from "./db/schema.ts";
 import { type AiService, createJobRunner } from "./extraction-jobs.ts";
 import { registerExtractionRoutes } from "./extraction-routes.ts";
+import { createGradingRunner } from "./grading.ts";
 import { registerQuizRoutes } from "./quiz-routes.ts";
 
 export type AppDependencies = {
@@ -63,6 +64,7 @@ export function buildApp({
   const app = Fastify({ logger: { level: logLevel } });
   const jobs = ai ? createJobRunner(db, ai, app.log) : null;
   app.decorate("jobs", jobs);
+  app.decorate("grading", createGradingRunner(db, ai, app.log));
 
   async function requireCaller(request: FastifyRequest, reply: FastifyReply): Promise<Caller | null> {
     const token = bearerToken(request);

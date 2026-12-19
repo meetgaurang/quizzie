@@ -150,8 +150,10 @@ export function registerExtractionRoutes(
     if (!(await requireAppOwner(request, reply))) return reply;
     const settings = await parse(appSettingsSchema, request.body, reply);
     if (!settings) return reply;
-    const missing = settings.extractionModel ? await unknownModel(settings.extractionModel) : null;
-    if (missing) return reply.code(400).send({ error: "unknown_model", message: missing });
+    for (const model of [settings.extractionModel, settings.gradingModel]) {
+      const missing = model ? await unknownModel(model) : null;
+      if (missing) return reply.code(400).send({ error: "unknown_model", message: missing });
+    }
     return appSettingsResponseSchema.parse({ settings: await updateAppSettings(db, settings) });
   });
 }

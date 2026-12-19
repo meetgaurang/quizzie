@@ -4,6 +4,7 @@ import {
   type AttemptState,
   type ChildQuizSummary,
   type FinishedChild,
+  type Marks,
   type ResultView,
   type ResultVisibility,
   type Submission,
@@ -199,14 +200,16 @@ export function attemptState(attempt: AttemptRow, level: ResultVisibility): Atte
     attemptId: attempt.id,
     startedAt,
     submittedAt: attempt.submittedAt?.toISOString() ?? startedAt,
-    marks:
-      level === "nothing"
-        ? null
-        : {
-            score: attempt.awaitingMarking ? null : attempt.score,
-            maxScore: attempt.maxScore ?? 0,
-            awaitingMarking: attempt.awaitingMarking,
-          },
+    marks: level === "nothing" ? null : marksOf(attempt),
+  };
+}
+
+export function marksOf(attempt: AttemptRow): Marks {
+  return {
+    score: attempt.awaitingMarking ? null : attempt.score,
+    maxScore: attempt.maxScore ?? 0,
+    awaitingMarking: attempt.awaitingMarking,
+    aiMarking: attempt.aiMarking,
   };
 }
 
@@ -357,11 +360,7 @@ export async function finishedChildren(
         profileId,
         attemptsSubmitted: submitted.length,
         lastSubmittedAt: last.submittedAt.toISOString(),
-        marks: {
-          score: last.awaitingMarking ? null : last.score,
-          maxScore: last.maxScore ?? 0,
-          awaitingMarking: last.awaitingMarking,
-        },
+        marks: marksOf(last),
         toMark: toMark.get(profileId) ?? 0,
         next: taking ? "taking_again" : allowed > submitted.length ? "reassigned" : "nothing",
       },

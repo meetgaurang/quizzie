@@ -1,5 +1,5 @@
 import type { AnsweredRow, Marks, QuestionOutcome, ResultView } from "@quizzie/contract";
-import { CheckIcon, CircleDotIcon, HourglassIcon, XIcon } from "lucide-react";
+import { CheckIcon, CircleDotIcon, HourglassIcon, LoaderCircleIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { ChildMessage } from "@/components/child-shell";
 import { scoreText } from "@/lib/quiz-labels";
@@ -46,6 +46,14 @@ export function QuizResult({ marks, result, timedOut }: Props) {
 }
 
 function Score({ marks }: { marks: Marks }) {
+  if (marks.aiMarking) {
+    return (
+      <p className="flex items-center gap-2 text-muted-foreground [&>svg]:size-4 [&>svg]:shrink-0">
+        <LoaderCircleIcon className="animate-spin" />
+        Your answers are being marked. Your score will show here in a minute or so.
+      </p>
+    );
+  }
   if (marks.score === null) {
     return (
       <p className="text-muted-foreground">Some answers need marking. Your score will show here once they're marked.</p>

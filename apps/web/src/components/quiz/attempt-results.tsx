@@ -1,5 +1,5 @@
-import type { MarkForm, MarkInput, ParentAttempt, ParentResultRow } from "@quizzie/contract";
-import { CheckIcon, XIcon } from "lucide-react";
+import type { AiComment, MarkForm, MarkInput, ParentAttempt, ParentResultRow } from "@quizzie/contract";
+import { CheckIcon, LoaderCircleIcon, SparklesIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { AnswerLines, OutcomeBadge } from "@/components/quiz-result";
 import { Button } from "@/components/ui/button";
@@ -62,46 +62,95 @@ function Marking({ quizId, attemptId, row, onMarked }: MarkingProps) {
   const [editing, setEditing] = useState(false);
 
   if (marking.by === "automatic") return null;
-  if (marking.by === "ai") {
-    return row.outcome.kind === "awaiting_marking" ? (
-      <p className="text-sm text-muted-foreground">Waiting for AI marking.</p>
-    ) : (
-      <p className="text-sm text-muted-foreground">Marked by AI.</p>
-    );
-  }
-  if (marking.mark && !editing) {
+  if (marking.by === "ai_marking") {
     return (
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">Marked by you.</p>
-        <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-          Change mark
-        </Button>
-      </div>
+      <p className="flex items-center gap-1.5 text-sm text-muted-foreground [&>svg]:size-4">
+        <LoaderCircleIcon className="animate-spin" />
+        AI is marking this…
+      </p>
     );
   }
+  const ai = marking.ai;
+  const save = async (mark: MarkInput) => {
+    onMarked(await saveMark(quizId, attemptId, row.questionId, mark));
+    setEditing(false);
+  };
+  const marked = marking.mark !== null && !editing;
   return (
-    <MarkEditor
-      form={marking.form}
-      initial={marking.mark}
-      maxPoints={row.maxPoints}
-      onCancel={marking.mark ? () => setEditing(false) : undefined}
-      onSave={async (mark) => {
-        onMarked(await saveMark(quizId, attemptId, row.questionId, mark));
-        setEditing(false);
-      }}
-    />
+    <div className="flex flex-col gap-3">
+      {!marked && ai?.waitingBecause && <WaitingNote text={ai.waitingBecause} />}
+      {marked && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">{marking.by === "ai" ? "Marked by AI." : "Marked by you."}</p>
+          <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+            Change mark
+          </Button>
+        </div>
+      )}
+      {ai && ai.comments.length > 0 && <AiComments comments={ai.comments} />}
+      {!marked && (
+        <MarkEditor
+          form={marking.form}
+          initial={marking.mark}
+          suggested={marking.mark === null ? (ai?.mark ?? null) : null}
+          maxPoints={row.maxPoints}
+          onCancel={marking.mark ? () => setEditing(false) : undefined}
+          onSave={save}
+        />
+      )}
+    </div>
   );
+}
+
+function WaitingNote({ text }: { text: string }) {
+  return (
+    <p className="flex items-start gap-1.5 text-sm text-muted-foreground [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0">
+      <SparklesIcon />
+      {text}
+    </p>
+  );
+}
+
+function AiComments({ comments }: { comments: AiComment[] }) {
+  return (
+    <section className="flex flex-col gap-1.5 rounded-lg bg-muted/50 p-3 text-sm">
+      <h3 className="flex items-center gap-1.5 font-medium [&>svg]:size-4">
+        <SparklesIcon />
+        AI's comments
+      </h3>
+      <ul className="flex flex-col gap-1">
+        {comments.map((comment) => (
+          <li key={`${comment.label}-${comment.text}`} className="text-muted-foreground">
+            {comment.label && <span className="font-medium text-foreground">{comment.label}: </span>}
+            {comment.text}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function suggestionText(mark: MarkInput, form: MarkForm): string {
+  if (mark.kind === "right_or_wrong") return `AI suggests ${mark.right ? "Right" : "Wrong"}.`;
+  if (mark.kind === "rubric" && form.kind === "rubric") {
+    const total = mark.criterionPoints.reduce((sum, points) => sum + points, 0);
+    const max = form.criteria.reduce((sum, criterion) => sum + criterion.maxPoints, 0);
+    return `AI's suggestion, ${Math.round(total * 100) / 100} out of ${max}, is filled in. Change it if you disagree.`;
+  }
+  return "AI's suggestion is filled in. Change it if you disagree.";
 }
 
 type EditorProps = {
   form: MarkForm;
   initial: MarkInput | null;
+  suggested: MarkInput | null;
   maxPoints: number;
   onSave: (mark: MarkInput) => Promise<void>;
   onCancel: (() => void) | undefined;
 };
 
-function MarkEditor({ form, initial, maxPoints, onSave, onCancel }: EditorProps) {
+function MarkEditor({ form, initial, suggested, maxPoints, onSave, onCancel }: EditorProps) {
+  const prefill = initial ?? suggested;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -120,6 +169,7 @@ function MarkEditor({ form, initial, maxPoints, onSave, onCancel }: EditorProps)
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-dashed p-3">
       <h3 className="font-medium">Your mark</h3>
+      {suggested && <p className="text-sm text-muted-foreground">{suggestionText(suggested, form)}</p>}
       {form.kind === "right_or_wrong" && (
         <RightOrWrongEditor
           initial={initial?.kind === "right_or_wrong" ? initial.right : null}
@@ -131,7 +181,7 @@ function MarkEditor({ form, initial, maxPoints, onSave, onCancel }: EditorProps)
       {form.kind === "parts" && (
         <PartsEditor
           form={form}
-          initial={initial?.kind === "parts" ? initial.rightPartIds : []}
+          initial={prefill?.kind === "parts" ? prefill.rightPartIds : []}
           pending={pending}
           onSave={(rightPartIds) => void save({ kind: "parts", rightPartIds })}
         />
@@ -139,7 +189,7 @@ function MarkEditor({ form, initial, maxPoints, onSave, onCancel }: EditorProps)
       {form.kind === "rubric" && (
         <RubricEditor
           form={form}
-          initial={initial?.kind === "rubric" ? initial.criterionPoints : null}
+          initial={prefill?.kind === "rubric" ? prefill.criterionPoints : null}
           pending={pending}
           onSave={(criterionPoints) => void save({ kind: "rubric", criterionPoints })}
         />

@@ -1,13 +1,20 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import { extractionRequestSchema, extractionResponseShape } from "../src/index.ts";
+import {
+  extractionRequestSchema,
+  extractionResponseShape,
+  gradingRequestSchema,
+  gradingResponseShape,
+} from "../src/index.ts";
 
 const outputDir = join(import.meta.dirname, "..", "json-schema");
 
 const schemas: Record<string, z.ZodType> = {
   "quiz-extraction-request.schema.json": extractionRequestSchema,
   "quiz-extraction-response.schema.json": extractionResponseShape,
+  "answer-grading-request.schema.json": gradingRequestSchema,
+  "answer-grading-response.schema.json": gradingResponseShape,
 };
 
 function render(schema: z.ZodType): string {

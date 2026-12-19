@@ -52,6 +52,8 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
 }
 
 await app.listen({ host: config.host, port: config.port });
+const resumed = await app.grading.resumeWaiting();
+if (resumed > 0) app.log.info({ resumed }, "Carrying on AI marking of submitted attempts");
 if (devIssuer) app.log.warn("Development sign-in is enabled");
 else app.log.info({ issuer: config.auth.issuer }, "Signing in with Supabase");
 if (config.ai) app.log.info({ provider: config.ai.provider }, "Making quizzes from files is on");

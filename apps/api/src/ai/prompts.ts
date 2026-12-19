@@ -11,7 +11,7 @@ export function loadPrompt(path: string): PromptTemplate {
   return { name, text, version: `${name}@${hash}` };
 }
 
-export function builtInPrompt(name: "quiz-extraction" | "json-output"): PromptTemplate {
+export function builtInPrompt(name: "quiz-extraction" | "answer-grading" | "json-output"): PromptTemplate {
   return loadPrompt(join(import.meta.dirname, "prompts", `${name}.md`));
 }
 

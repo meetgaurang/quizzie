@@ -15,11 +15,15 @@ export async function getMaxQuestionsPerQuiz(db: Database): Promise<number> {
 }
 
 export async function getAppSettings(db: Database): Promise<AppSettings> {
-  return { extractionModel: (await settingsRow(db)).extractionModel };
+  const { extractionModel, gradingModel } = await settingsRow(db);
+  return { extractionModel, gradingModel };
 }
 
 export async function updateAppSettings(db: Database, settings: AppSettings): Promise<AppSettings> {
   await settingsRow(db);
-  await db.update(appSettings).set({ extractionModel: settings.extractionModel }).where(eq(appSettings.id, 1));
+  await db
+    .update(appSettings)
+    .set({ extractionModel: settings.extractionModel, gradingModel: settings.gradingModel })
+    .where(eq(appSettings.id, 1));
   return getAppSettings(db);
 }

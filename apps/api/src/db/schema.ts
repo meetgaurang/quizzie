@@ -1,4 +1,5 @@
 import {
+  type AiGrade,
   type Answer,
   ATTEMPT_STATUSES,
   AVATAR_COLORS,
@@ -183,6 +184,7 @@ export const attempts = pgTable(
     score: doublePrecision(),
     maxScore: doublePrecision(),
     awaitingMarking: boolean().notNull().default(false),
+    aiMarking: boolean().notNull().default(false),
   },
   (table) => [
     unique().on(table.quizId, table.profileId, table.attemptNumber),
@@ -211,6 +213,7 @@ export const attemptAnswers = pgTable(
     pointsAwarded: doublePrecision(),
     maxPoints: doublePrecision().notNull(),
     parentMark: jsonb().$type<MarkInput | null>(),
+    aiGrade: jsonb().$type<AiGrade | null>(),
   },
   (table) => [
     primaryKey({ columns: [table.attemptId, table.questionId] }),
@@ -297,6 +300,7 @@ export const appSettings = pgTable(
     id: smallint().primaryKey().default(1),
     maxQuestionsPerQuiz: integer().notNull().default(75),
     extractionModel: text(),
+    gradingModel: text(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
       .defaultNow()

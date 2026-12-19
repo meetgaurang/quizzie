@@ -11,6 +11,7 @@ import { createTokenVerifier } from "./auth/verify.ts";
 import { createDatabase } from "./db/client.ts";
 import { runMigrations } from "./db/migrate.ts";
 import { accounts, appSettings } from "./db/schema.ts";
+import { NOT_SET_UP } from "./grading.ts";
 
 const databaseUrl = process.env.DATABASE_URL ?? "";
 const auth = { issuer: "http://test.local/dev/auth", audience: "authenticated" };
@@ -593,6 +594,7 @@ describe("marking answers by the parent", () => {
     const base = `/child/quizzes/${quiz.quizId}`;
     await call("POST", `${base}/attempt`, undefined, device);
     await call("POST", `${base}/attempt/submit`, { answers }, device);
+    await app.grading.idle();
     const resultsUrl = `/quizzes/${quiz.quizId}/children/${leo}/attempts`;
     const results = async () => (await api("GET", resultsUrl)).json().attempts;
     const [attempt] = await results();
@@ -607,7 +609,7 @@ describe("marking answers by the parent", () => {
       await submitted({ shortAnswerEvaluation: "accepted_answers_then_parent", descriptiveEvaluation: "manual" });
 
     expect(attempt).toMatchObject({ attemptNumber: 1, toMark: 3, marks: { score: null, awaitingMarking: true } });
-    expect(row(short.id).marking).toEqual({ by: "you", form: { kind: "right_or_wrong" }, mark: null });
+    expect(row(short.id).marking).toEqual({ by: "you", form: { kind: "right_or_wrong" }, mark: null, ai: null });
     expect(row(blanks.id).marking.form?.parts?.map((part) => [part.id, part.matched])).toEqual([
       ["b1", true],
       ["b2", false],
@@ -688,17 +690,15 @@ describe("marking answers by the parent", () => {
     expect((await api("GET", `/profiles/${bob}/removal`)).statusCode).toBe(404);
   });
 
-  it("leaves answers for the AI waiting, and doesn't count them for the parent", async () => {
-    const { written, short, attempt, markUrl, row, api } = await submitted({
+  it("hands answers meant for AI to the parent when the server has no AI", async () => {
+    const { written, short, attempt, row } = await submitted({
       shortAnswerEvaluation: "accepted_answers_then_ai",
       descriptiveEvaluation: "ai_auto",
     });
-    expect(attempt).toMatchObject({ toMark: 0, marks: { awaitingMarking: true } });
-    expect(row(written.id).marking).toEqual({ by: "ai" });
-    expect(row(short.id).marking).toEqual({ by: "ai" });
-    expect((await api("PUT", markUrl(written.id), { kind: "rubric", criterionPoints: [1, 1] })).json().error).toBe(
-      "not_yours",
-    );
+    expect(attempt).toMatchObject({ toMark: 3, marks: { awaitingMarking: true, aiMarking: false } });
+    for (const id of [written.id, short.id]) {
+      expect(row(id).marking).toMatchObject({ by: "you", mark: null, ai: { waitingBecause: NOT_SET_UP } });
+    }
   });
 });
 

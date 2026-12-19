@@ -29,6 +29,7 @@ export const marksSchema = z.object({
   score: z.number().nonnegative().nullable(),
   maxScore: z.number().nonnegative(),
   awaitingMarking: z.boolean(),
+  aiMarking: z.boolean(),
 });
 export type Marks = z.infer<typeof marksSchema>;
 
@@ -109,10 +110,26 @@ export const markFormSchema = z.discriminatedUnion("kind", [
 ]);
 export type MarkForm = z.infer<typeof markFormSchema>;
 
+export const aiCommentSchema = z.object({ label: z.string().nullable(), text: z.string() });
+export type AiComment = z.infer<typeof aiCommentSchema>;
+
+export const aiNotesSchema = z.object({
+  mark: markInputSchema.nullable(),
+  comments: z.array(aiCommentSchema),
+  waitingBecause: z.string().nullable(),
+});
+export type AiNotes = z.infer<typeof aiNotesSchema>;
+
 export const parentMarkingSchema = z.discriminatedUnion("by", [
   z.object({ by: z.literal("automatic") }),
-  z.object({ by: z.literal("ai") }),
-  z.object({ by: z.literal("you"), form: markFormSchema, mark: markInputSchema.nullable() }),
+  z.object({ by: z.literal("ai_marking") }),
+  z.object({ by: z.literal("ai"), form: markFormSchema, mark: markInputSchema, ai: aiNotesSchema }),
+  z.object({
+    by: z.literal("you"),
+    form: markFormSchema,
+    mark: markInputSchema.nullable(),
+    ai: aiNotesSchema.nullable(),
+  }),
 ]);
 export type ParentMarking = z.infer<typeof parentMarkingSchema>;
 

@@ -191,7 +191,7 @@ describe("marking", () => {
       markQuestion(single, { type: "single_choice", optionId: "b" }, acceptedOnly),
       markQuestion(written, { type: "descriptive", kind: "text", text: "An answer" }, acceptedOnly),
     ];
-    expect(attemptTotals(marked)).toEqual({ score: 2, maxScore: 7, awaitingMarking: true });
+    expect(attemptTotals(marked)).toEqual({ score: 2, maxScore: 7, awaitingMarking: true, aiMarking: true });
   });
 });
 

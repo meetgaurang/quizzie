@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "contractVersion": {
+      "type": "string",
+      "const": "1"
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "questionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "kind": {
+                "type": "string",
+                "const": "short_answer"
+              },
+              "isCorrect": {
+                "type": "boolean"
+              },
+              "reasoning": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "questionId",
+              "kind",
+              "isCorrect",
+              "reasoning"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "questionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "diagram_labelling",
+                  "fill_in_blanks"
+                ]
+              },
+              "parts": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "isCorrect": {
+                      "type": "boolean"
+                    },
+                    "reasoning": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "isCorrect",
+                    "reasoning"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "questionId",
+              "kind",
+              "parts"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "questionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "kind": {
+                "type": "string",
+                "const": "descriptive"
+              },
+              "transcription": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "criteria": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "criterion": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "pointsAwarded": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "feedback": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "criterion",
+                    "pointsAwarded",
+                    "feedback"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "overallFeedback": {
+                "type": "string",
+                "minLength": 1
+              },
+              "needsReview": {
+                "type": "boolean"
+              },
+              "reviewReason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "questionId",
+              "kind",
+              "transcription",
+              "criteria",
+              "overallFeedback",
+              "needsReview",
+              "reviewReason"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "contractVersion",
+    "results"
+  ],
+  "additionalProperties": false
+}

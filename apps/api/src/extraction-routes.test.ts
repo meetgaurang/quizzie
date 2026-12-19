@@ -119,12 +119,18 @@ describe("making quizzes from files", () => {
       inputUsdPerMillion: 1,
     });
 
-    const unknown = await owner.send("PUT", "/app-settings", { extractionModel: "other/model" });
+    const unknown = await owner.send("PUT", "/app-settings", { extractionModel: "other/model", gradingModel: null });
     expect(unknown.statusCode).toBe(400);
     expect(unknown.json().message).toBe("There's no model called other/model");
 
-    const saved = await owner.send("PUT", "/app-settings", { extractionModel: "fake/model" });
-    expect(saved.json()).toEqual({ settings: { extractionModel: "fake/model" } });
+    const badGrader = await owner.send("PUT", "/app-settings", { extractionModel: null, gradingModel: "other/grader" });
+    expect(badGrader.json().message).toBe("There's no model called other/grader");
+
+    const saved = await owner.send("PUT", "/app-settings", {
+      extractionModel: "fake/model",
+      gradingModel: "fake/model",
+    });
+    expect(saved.json()).toEqual({ settings: { extractionModel: "fake/model", gradingModel: "fake/model" } });
     expect((await owner.send("GET", "/app-settings")).json().settings.extractionModel).toBe("fake/model");
   });
 
@@ -136,7 +142,9 @@ describe("making quizzes from files", () => {
       canChooseModel: false,
     });
     expect((await parent.send("GET", "/ai/models")).statusCode).toBe(403);
-    expect((await parent.send("PUT", "/app-settings", { extractionModel: "fake/model" })).statusCode).toBe(403);
+    expect(
+      (await parent.send("PUT", "/app-settings", { extractionModel: "fake/model", gradingModel: null })).statusCode,
+    ).toBe(403);
     const noModel = await parent.send("POST", "/extraction-jobs", upload([{ name: "page.png", data: PNG }]));
     expect(noModel.statusCode).toBe(409);
   });
@@ -179,7 +187,7 @@ describe("making quizzes from files", () => {
   });
 
   it("uses the default model for parents, whatever they send", async () => {
-    await (await signedIn(alex)).send("PUT", "/app-settings", { extractionModel: "fake/default" });
+    await (await signedIn(alex)).send("PUT", "/app-settings", { extractionModel: "fake/default", gradingModel: null });
     const parent = await signedIn(sam);
     expect((await parent.send("GET", "/quiz-making")).json().available).toBe(true);
     const started = await parent.send("POST", "/extraction-jobs", upload([{ name: "p.png", data: PNG }], "fake/other"));

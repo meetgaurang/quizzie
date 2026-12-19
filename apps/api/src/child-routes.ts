@@ -231,6 +231,7 @@ export function registerChildRoutes(
         problems: outcome.problems,
       });
     }
+    if (outcome.attempt.aiMarking) app.grading.start(outcome.attempt.id);
     const level = await resultLevel(db, child, quiz);
     return submittedAttemptResponseSchema.parse({
       attempt: attemptState(outcome.attempt, level),

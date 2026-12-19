@@ -1,7 +1,6 @@
 import type { Database } from "../db/client.ts";
 import { aiCalls } from "../db/schema.ts";
-import type { AiCallKind, AiCallOrigin } from "./call-record.ts";
-import type { ExtractionCall } from "./extraction.ts";
+import type { AiCallKind, AiCallLog, AiCallOrigin } from "./call-record.ts";
 
 export type CallContext = {
   origin: AiCallOrigin;
@@ -11,7 +10,7 @@ export type CallContext = {
 };
 
 export function recordCallsIn(db: Database, context: CallContext) {
-  return async (call: ExtractionCall): Promise<void> => {
+  return async (call: AiCallLog): Promise<void> => {
     await db.insert(aiCalls).values({
       runId: call.runId,
       attempt: call.attempt,

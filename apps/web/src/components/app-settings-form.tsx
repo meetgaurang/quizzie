@@ -9,10 +9,24 @@ import { errorText, getAppSettings, getQuizMaking, listAiModels, saveAppSettings
 
 type Loaded = { settings: AppSettings; models: AiModel[] | null };
 
+const MODEL_FIELDS: { key: keyof AppSettings; label: string; description: string }[] = [
+  {
+    key: "extractionModel",
+    label: "Making quizzes",
+    description: "Turns parents' uploaded files into quizzes.",
+  },
+  {
+    key: "gradingModel",
+    label: "Marking answers",
+    description:
+      "Marks short and written answers when a quiz asks AI to. With no model chosen, those answers go to the parent to mark.",
+  },
+];
+
 export function AppSettingsForm() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [model, setModel] = useState<string | null>(null);
+  const [models, setModels] = useState<AppSettings>({ extractionModel: null, gradingModel: null });
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ kind: "saved" | "error"; text: string } | null>(null);
 
@@ -21,10 +35,10 @@ export function AppSettingsForm() {
     void (async () => {
       try {
         const [settings, making] = await Promise.all([getAppSettings(), getQuizMaking()]);
-        const models = making.available ? await listAiModels() : null;
+        const available = making.available ? await listAiModels() : null;
         if (!current) return;
-        setLoaded({ settings, models });
-        setModel(settings.extractionModel);
+        setLoaded({ settings, models: available });
+        setModels(settings);
       } catch (caught) {
         if (current) setLoadError(errorText(caught));
       }
@@ -38,7 +52,7 @@ export function AppSettingsForm() {
     setPending(true);
     setMessage(null);
     try {
-      const settings = await saveAppSettings({ extractionModel: model });
+      const settings = await saveAppSettings(models);
       setLoaded((current) => current && { ...current, settings });
       setMessage({ kind: "saved", text: "Saved." });
     } catch (caught) {
@@ -51,10 +65,8 @@ export function AppSettingsForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Making quizzes</CardTitle>
-        <CardDescription>
-          For the whole app. Only you, as the app owner, see this. Parents' uploads use this model.
-        </CardDescription>
+        <CardTitle>AI models</CardTitle>
+        <CardDescription>For the whole app. Only you, as the app owner, see this.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {loadError && (
@@ -70,24 +82,34 @@ export function AppSettingsForm() {
         )}
         {loaded?.models && (
           <>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="extraction-model">Default model</Label>
-              <div className="w-full sm:w-[28rem]">
-                <SearchableSelect
-                  id="extraction-model"
-                  options={modelOptions(loaded.models, model)}
-                  value={model}
-                  onChange={(value) => {
-                    setModel(value);
-                    setMessage(null);
-                  }}
-                  placeholder="Search models, e.g. claude or gemini"
-                />
+            {MODEL_FIELDS.map((field) => (
+              <div key={field.key} className="flex flex-col gap-2">
+                <Label htmlFor={field.key}>{field.label}</Label>
+                <p className="text-sm text-muted-foreground">{field.description}</p>
+                <div className="w-full sm:w-[28rem]">
+                  <SearchableSelect
+                    id={field.key}
+                    options={modelOptions(loaded.models ?? [], models[field.key])}
+                    value={models[field.key]}
+                    onChange={(value) => {
+                      setModels((current) => ({ ...current, [field.key]: value }));
+                      setMessage(null);
+                    }}
+                    placeholder="Search models, e.g. claude or gemini"
+                  />
+                </div>
               </div>
-              <p className="text-sm text-muted-foreground">{MODEL_PRICE_NOTE}</p>
-            </div>
+            ))}
+            <p className="text-sm text-muted-foreground">{MODEL_PRICE_NOTE}</p>
             <div className="flex items-center gap-3">
-              <Button onClick={() => void save()} disabled={pending || model === loaded.settings.extractionModel}>
+              <Button
+                onClick={() => void save()}
+                disabled={
+                  pending ||
+                  (models.extractionModel === loaded.settings.extractionModel &&
+                    models.gradingModel === loaded.settings.gradingModel)
+                }
+              >
                 {pending ? "Saving…" : "Save"}
               </Button>
               {message && (

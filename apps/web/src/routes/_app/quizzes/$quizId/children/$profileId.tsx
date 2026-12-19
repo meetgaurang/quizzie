@@ -1,6 +1,6 @@
 import type { ParentAttempt } from "@quizzie/contract";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AttemptPicker } from "@/components/attempt-picker";
 import { ChildAvatar } from "@/components/child-avatar";
 import { AppHeader, CrumbLink, CrumbPage, PageBody } from "@/components/page-header";
@@ -37,6 +37,15 @@ function ChildResultsPage() {
   const shown = attempts.find((attempt) => attempt.attemptId === shownId) ?? attempts[0];
   const name = profile?.name ?? "This child";
   const { quiz } = loaded;
+  const aiMarking = attempts.some((attempt) => attempt.marks.aiMarking);
+
+  useEffect(() => {
+    if (!aiMarking) return;
+    const timer = setInterval(() => {
+      getChildResults(quiz.quizId, profileId).then(setAttempts, () => undefined);
+    }, AI_CHECK_MS);
+    return () => clearInterval(timer);
+  }, [aiMarking, quiz.quizId, profileId]);
 
   return (
     <>
@@ -85,9 +94,12 @@ function ChildResultsPage() {
   );
 }
 
+const AI_CHECK_MS = 3000;
+
 function attemptStatus(attempt: ParentAttempt): string {
+  if (attempt.marks.aiMarking) return "Being marked by AI";
   if (attempt.toMark > 0) return `${attempt.toMark} to mark`;
-  if (attempt.marks.score === null) return "Waiting for AI";
+  if (attempt.marks.score === null) return "Waiting to be marked";
   return scoreText(attempt.marks);
 }
 
@@ -101,7 +113,7 @@ function AttemptSummary({ attempt, timeZone }: { attempt: ParentAttempt; timeZon
         Finished {day} at {when.time}
       </p>
       <p className="font-heading text-2xl font-semibold">
-        {marks.score === null ? "Waiting to be marked" : scoreText(marks)}
+        {marks.aiMarking ? "Being marked by AI…" : marks.score === null ? "Waiting to be marked" : scoreText(marks)}
       </p>
       {attempt.toMark > 0 && <p className="font-medium text-primary">{toMarkText(attempt.toMark)}</p>}
     </section>

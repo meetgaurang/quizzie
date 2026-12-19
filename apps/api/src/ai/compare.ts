@@ -5,6 +5,7 @@ import { imagesIn } from "@quizzie/contract";
 import { loadConfig } from "../config.ts";
 import { createDatabase } from "../db/client.ts";
 import { getMaxQuestionsPerQuiz } from "../quizzes.ts";
+import { inParallel, markdownTable, money, parseModels, slug } from "./compare-shared.ts";
 import { type ExtractionFile, type ExtractionResult, extractQuiz } from "./extraction.ts";
 import { loadPrompt } from "./prompts.ts";
 import { createAiProvider } from "./providers.ts";
@@ -68,25 +69,6 @@ async function findQuizzes(folder: string): Promise<{ quizzes: Quiz[]; skipped: 
   return { quizzes, skipped };
 }
 
-async function inParallel<T>(items: T[], limit: number, run: (item: T) => Promise<void>): Promise<void> {
-  let next = 0;
-  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (next < items.length) {
-      const item = items[next++];
-      if (item !== undefined) await run(item);
-    }
-  });
-  await Promise.all(workers);
-}
-
-function slug(model: string): string {
-  return model.replace(/[^a-zA-Z0-9.-]+/g, "_");
-}
-
-function money(value: number): string {
-  return value === 0 ? "-" : `$${value.toFixed(4)}`;
-}
-
 function summarise(row: Row) {
   const { result } = row;
   const cost = result.calls.reduce((sum, call) => sum + (call.usage.costUsd ?? 0), 0);
@@ -110,12 +92,10 @@ function summarise(row: Row) {
 
 function table(rows: ReturnType<typeof summarise>[]): string {
   const header = ["Quiz", "Model", "Result", "Questions", "With images", "Calls", "Cost", "Time"];
-  const lines = rows.map((r) => [r.quiz, r.model, r.outcome, r.questions, r.withImages, r.calls, r.cost, r.time]);
-  return [
-    `| ${header.join(" | ")} |`,
-    `|${header.map(() => "---").join("|")}|`,
-    ...lines.map((line) => `| ${line.join(" | ")} |`),
-  ].join("\n");
+  return markdownTable(
+    header,
+    rows.map((r) => [r.quiz, r.model, r.outcome, r.questions, r.withImages, r.calls, r.cost, r.time]),
+  );
 }
 
 const { values, positionals } = parseArgs({
@@ -133,10 +113,7 @@ const startDir = process.env.INIT_CWD ?? process.cwd();
 const repoRoot = resolve(import.meta.dirname, "..", "..", "..", "..");
 const [folderArg] = positionals;
 if (!folderArg) fail("Give a folder of quiz files.");
-const models = (values.models ?? "")
-  .split(",")
-  .map((model) => model.trim())
-  .filter(Boolean);
+const models = parseModels(values.models);
 if (models.length === 0) fail("Give at least one model with --models.");
 const concurrency = Number(values.concurrency);
 if (!Number.isInteger(concurrency) || concurrency < 1) fail("--concurrency must be a whole number of 1 or more.");
