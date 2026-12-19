@@ -24,3 +24,4 @@
 
     Adding questions stays within `maxQuestionsPerQuiz`. Diagram labelling questions can't be created until pictures can be added (item 3). Reordering questions comes later.
 10. **Another look at the child's review screen** — the screen a child reaches after the last question, before Submit. Today it says "You've answered N of M questions", lists "Not finished" and "Flagged to come back to" as Question N buttons, then the Submit button with "Once you submit, you can't change your answers." What to change is still to be decided.
+11. **Tables instead of lists** — assess showing lists of things, such as quizzes, children and attempts, as tables rather than today's stacked lists. Tables could make columns like status, score, attempts and dates easier to compare and sort on wide screens. To weigh: how a table works on a phone (Quizzie is used on phones first), whether every list benefits or only the longer ones, and keeping one look across pages.
